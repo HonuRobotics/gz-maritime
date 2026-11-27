@@ -147,8 +147,10 @@ class UnderwaterRendering
     // builds one from the recipe. Smoothed over 0.5 s of simulation time,
     // whatever the step.
     const double t = std::chrono::duration<double>(_info.simTime).count();
-    // Only for caustics: with none, the default, nothing to sample
-    if (o.caustics > 0.0 && _ecm.Component<components::Wavefield>(world))
+    // Only for caustics and light shafts: with neither, the default,
+    // nothing to sample
+    if ((o.caustics > 0.0 || o.lightShafts > 0.0) &&
+        _ecm.Component<components::Wavefield>(world))
     {
       const math::Vector3d centre = this->cameraCentre;
       double sum = 0, sum2 = 0;
@@ -194,6 +196,9 @@ class UnderwaterRendering
     v.caustics = static_cast<float>(o.caustics *
                                     std::clamp(this->waveHeight / 0.5, 0.0, 1.0));
     v.snow = static_cast<float>(o.marineSnow);
+    // So do the shafts: the same waves draw both.
+    v.shafts = static_cast<float>(o.lightShafts *
+                                  std::clamp(this->waveHeight / 0.5, 0.0, 1.0));
     v.time = t;
     // The surface over each camera, asked by the renderer for each pass:
     // depth is below the wave there, as the reference camera measures it,

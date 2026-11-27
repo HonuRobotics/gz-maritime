@@ -37,6 +37,7 @@ The plugin takes a `<quality>`: `low`, `medium` (the default) or `high`.
 |---|---|---|---|
 | Steps in each lamp's beam | 8 | 12 | 16 |
 | Marine snow drawn out to | 1.5 m | 3 m | 3 m |
+| Steps in the light shafts' march | 6 | 10 | 16 |
 | Lamps used (the first by name) | 2 | 4 | 4 |
 
 The `underwater_optics` model has no `<quality>`, so it is medium. For
@@ -65,7 +66,10 @@ Intel Iris Xe, nothing measurable for the water and the caustics, about
 3 ms a frame for two lamps' beams, 4 to 12 ms for marine snow (more with
 the lamps on and the denser it is); on an NVIDIA RTX 4090 Laptop, about
 1 ms for everything. Lamps that are off, and snow at 0, cost nothing. At
-low quality the snow costs the Intel 1 to 4 ms.
+low quality the snow costs the Intel 1 to 4 ms. Light shafts: on an
+NVIDIA RTX 3080, a 1920x1080 camera at 30 Hz 4 m deep under FFT waves runs
+at the same real time factor with them as without (2.02 and 2.03,
+unthrottled, 4 ms steps, the same session, toggled twice).
 
 With it, a reference underwater camera (`gz_underwater_camera`) in the same
 world applies only its own response: the renderer has already drawn the
@@ -147,6 +151,21 @@ off, set its intensity to 0: it then costs nothing.
   the GUI, whose wave field has no engine of its own, shows them too. None
   on flat water. The pattern's phases are wrapped on the CPU in double, so
   it moves on smoothly however long the simulation runs.
+- **Light shafts**: the water's `<light_shafts>`, off by default, scaled
+  by the waves' height like the caustics. The waves focus the sunlight, so
+  the veil is brighter along some sun rays than others: along each view ray
+  the shader averages the caustic pattern where each point's sun ray crossed
+  the surface (the sun's direction bent by Snell's law, from the scene's
+  first directional light), less the pattern's mean, with a weight that
+  falls off over 6 m, and scales the veil by it; they are brighter looking
+  towards the sun. An effect for the eye, not a radiometric model: the veil
+  with its shafts is never below zero, so where the shafts are stronger than
+  the veil built so far (clear water, or towards the sun) they add light on
+  the whole (`effects_test` holds the mean brightness between 0.9 and 1.3
+  of the same view without them). The march starts at an offset
+  fixed per pixel, so its few steps show as grain, not bands. The surface
+  seen from below draws the same shafts in `gz_waves_rendering`'s shader (8
+  steps), from the sun and the wave height `WaterVisual` reads each frame.
 - **Marine snow**: the water's `<marine_snow>` is the fraction of 25 cm
   cells near the camera holding a speck. Specks are fixed in the world
   (hashed per cell, found by walking the cells each view ray crosses, up to

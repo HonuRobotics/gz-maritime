@@ -14,7 +14,7 @@
  * limitations under the License.
  *
  */
-// Caustics and marine snow, in the GPU path.
+// Caustics, light shafts and marine snow, in the GPU path.
 #include <gtest/gtest.h>
 
 #include <gz/msgs/annotated_axis_aligned_2d_box_v.pb.h>
@@ -225,6 +225,20 @@ double Contrast(const msgs::Image &_m)
   return std::sqrt(std::max(0.0, sum2 / n - mean * mean)) / mean;
 }
 
+/// \brief Mean linear green of the central half.
+double MeanGreen(const msgs::Image &_m)
+{
+  double sum = 0;
+  int n = 0;
+  for (std::uint32_t v = _m.height() / 4; v < 3 * _m.height() / 4; ++v)
+    for (std::uint32_t u = _m.width() / 4; u < 3 * _m.width() / 4; ++u)
+    {
+      sum += G(_m, u, v);
+      ++n;
+    }
+  return sum / n;
+}
+
 /// \brief How alike the pattern of two frames is, in the middle half of
 /// the image: the correlation of their linear green about each one's mean.
 /// A frame brighter or darker all over, as when the camera bobs under a
@@ -327,6 +341,84 @@ TEST(Caustics, FadeWithDepthAndNeedWaves)
     ASSERT_EQ(a.size(), 1u);
     std::cout << "flat water contrast " << Contrast(a[0]) << "\n";
     EXPECT_LT(Contrast(a[0]), 0.01) << "caustics on flat water";
+  }
+}
+
+//////////////////////////////////////////////////
+// Light shafts under waves: open water shows a pattern, ahead (the water
+// behind everything) and looking up (the surface from below); the pattern
+// moves; the view is about as bright as without them (0.9 to 1.3 times: the
+// shafts brighten and dim, and never dim below zero); with <light_shafts>
+// at 0 the open water is flat again; and flat water has none.
+TEST(LightShafts, PatternMovesAndKeepsTheBrightness)
+{
+  // Averaged over 3 s
+  const std::size_t kFrames = 30;
+  {
+    Capture c("light_shafts.sdf", {"/uwshafts/ahead", "/uwshafts/up"});
+    // Let the wave height estimate settle.
+    c.Next("/uwshafts/ahead", 20);
+    const auto a = c.Next("/uwshafts/ahead", kFrames);
+    const auto up = c.Next("/uwshafts/up", kFrames);
+    if (!c.Rendered())
+      GTEST_SKIP() << "nothing rendered: no GPU?";
+    ASSERT_EQ(a.size(), kFrames);
+    ASSERT_EQ(up.size(), kFrames);
+    double ca = 0, cu = 0, ma = 0, mu = 0;
+    for (std::size_t i = 0; i < kFrames; ++i)
+    {
+      ca += Contrast(a[i]) / kFrames;
+      cu += Contrast(up[i]) / kFrames;
+      ma += MeanGreen(a[i]) / kFrames;
+      mu += MeanGreen(up[i]) / kFrames;
+    }
+    const double moved = Alike(a[0], a[10]);
+    std::cout << "shafts: contrast ahead " << ca << ", up " << cu
+              << "; a second apart " << moved << " alike\n";
+    EXPECT_GT(ca, 0.03) << "no shafts in the open water";
+    EXPECT_LT(moved, 0.8) << "the shafts do not move";
+
+    // Off, while it runs: the same views without them
+    ASSERT_TRUE(c.SetNumber("uwshafts", "light_shafts", 0.0));
+    c.Next("/uwshafts/ahead", 5);
+    const auto a0 = c.Next("/uwshafts/ahead", kFrames);
+    const auto up0 = c.Next("/uwshafts/up", kFrames);
+    c.server.reset();
+    ASSERT_EQ(a0.size(), kFrames);
+    ASSERT_EQ(up0.size(), kFrames);
+    double ca0 = 0, cu0 = 0, ma0 = 0, mu0 = 0;
+    for (std::size_t i = 0; i < kFrames; ++i)
+    {
+      ca0 += Contrast(a0[i]) / kFrames;
+      cu0 += Contrast(up0[i]) / kFrames;
+      ma0 += MeanGreen(a0[i]) / kFrames;
+      mu0 += MeanGreen(up0[i]) / kFrames;
+    }
+    std::cout << "without: contrast ahead " << ca0 << ", up " << cu0
+              << "; mean ahead " << ma << " (" << ma0 << " without), up "
+              << mu << " (" << mu0 << " without)\n";
+    // Without them the open water is all but flat: what is left is the
+    // surface far ahead
+    EXPECT_LT(ca0, 0.02) << "shafts with <light_shafts> at 0";
+    EXPECT_GT(ca, 4.0 * ca0) << "the shafts do not stand out";
+    EXPECT_GT(cu, cu0 + 0.02) << "no shafts under the surface";
+    for (const auto &[with, without] :
+         {std::make_pair(ma, ma0), std::make_pair(mu, mu0)})
+    {
+      EXPECT_GT(with, 0.9 * without) << "the shafts darken the water";
+      EXPECT_LT(with, 1.3 * without) << "the shafts light the water up";
+    }
+  }
+  {
+    Capture c("light_shafts_flat.sdf", {"/uwshaftsflat/ahead"});
+    c.Next("/uwshaftsflat/ahead", 20);
+    const auto a = c.Next("/uwshaftsflat/ahead", 1);
+    if (!c.Rendered())
+      GTEST_SKIP() << "nothing rendered: no GPU?";
+    c.server.reset();
+    ASSERT_EQ(a.size(), 1u);
+    std::cout << "flat water contrast " << Contrast(a[0]) << "\n";
+    EXPECT_LT(Contrast(a[0]), 0.01) << "shafts on flat water";
   }
 }
 

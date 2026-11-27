@@ -205,6 +205,7 @@ struct Water
   float daylight{1};
   float caustics{0};
   float snow{0};
+  float shafts{0};
   double time{0};
   int quality{1};
   bool active{false};
@@ -219,9 +220,9 @@ constexpr int kMaxLamps = 4;
 constexpr int kLampFloat4 = 5;
 
 /// \brief Bytes the underwater block adds: the water (8 float4), the beam
-/// (2), the effects (2) and the lamps.
+/// (2), the effects (2), the sun (1) and the lamps.
 constexpr Ogre::uint32 kBlockBytes =
-    (12u + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
+    (13u + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
 
 /// \brief Henyey-Greenstein asymmetry of the water's scattering, and the
 /// beam's ray march.
@@ -234,6 +235,10 @@ constexpr float kBeamRange = 20.0f;
 constexpr float kBeamSteps[3] = {8.0f, 12.0f, 16.0f};
 constexpr float kSnowRange[3] = {1.5f, 3.0f, 3.0f};
 constexpr int kQualityLamps[3] = {2, 4, 4};
+
+/// \brief The steps of the light shafts' march along each view ray, for
+/// low, medium and high.
+constexpr float kShaftSteps[3] = {6.0f, 10.0f, 16.0f};
 
 /// \brief A caustic wave's phase at a time: its rate times the time,
 /// wrapped to [0, 2 pi) in double before it becomes a float, so the shader's
@@ -854,6 +859,41 @@ class UnderwaterListener : public ChainedListener
   /// the shader takes; 0 for none
   private: int warnedLamps{0};
 
+  /// \brief The direction the sunlight comes from under the water, world
+  /// frame: towards the first directional light that is on, bent at the
+  /// surface by Snell's law (so never more than 48.6 degrees from the
+  /// vertical). Straight up without a sun, or with one below the horizon.
+  /// \param[in] _sm The scene.
+  /// \return A unit vector, z up and positive.
+  private: static Ogre::Vector3 SunInWater(Ogre::SceneManager *_sm)
+  {
+    auto it = _sm->getMovableObjectIterator(
+        Ogre::LightFactory::FACTORY_TYPE_NAME);
+    while (it.hasMoreElements())
+    {
+      auto *light = static_cast<Ogre::Light *>(it.getNext());
+      if (light->getType() != Ogre::Light::LT_DIRECTIONAL ||
+          !light->getParentNode() || !light->getVisible())
+      {
+        continue;
+      }
+      Ogre::Vector3 to = -light->getDerivedDirectionUpdated();
+      if (to.z <= 1e-3f || to.isNaN())
+        break;
+      to.normalise();
+      // sin in the water = sin in the air / 1.333
+      const float sinW =
+          std::sqrt(std::max(0.0f, 1.0f - to.z * to.z)) / 1.333f;
+      const float flat = std::sqrt(to.x * to.x + to.y * to.y);
+      if (flat < 1e-6f)
+        break;
+      const float k = sinW / flat;
+      return Ogre::Vector3(to.x * k, to.y * k,
+                           std::sqrt(1.0f - sinW * sinW));
+    }
+    return Ogre::Vector3::UNIT_Z;
+  }
+
   private: void CollectLamps(Ogre::SceneManager *_sm)
   {
     this->lamps.clear();
@@ -953,9 +993,13 @@ class UnderwaterListener : public ChainedListener
          w.veil[2] * w.attenuation[2], kPhaseG);
     put4(static_cast<float>(this->lamps.size()), kBeamSteps[w.quality],
          kBeamRange, 1.0f);
-    put4(w.caustics, w.snow, 0.0f, kSnowRange[w.quality]);
+    put4(w.caustics, w.snow, w.shafts, kSnowRange[w.quality]);
     put4(CausticPhase(0.8, w.time), CausticPhase(1.0, w.time),
          CausticPhase(0.9, w.time), CausticPhase(1.1, w.time));
+    // Where the sunlight comes from under the water, for the shafts.
+    const Ogre::Vector3 sun =
+        w.shafts > 0.0f ? this->SunInWater(_sm) : Ogre::Vector3::UNIT_Z;
+    put4(sun.x, sun.y, sun.z, kShaftSteps[w.quality]);
     // The lamps, in view space, as Ogre's own light buffer has them.
     Ogre::Matrix4 view = Ogre::Matrix4::IDENTITY;
     if (camera)
@@ -1225,6 +1269,7 @@ void SetWater(const UwWater *_v)
   w.daylight = _v->daylight;
   w.caustics = _v->caustics;
   w.snow = _v->snow;
+  w.shafts = _v->shafts;
   w.time = _v->time;
   s.listener.surface.Set(_v->surface, _v->surfaceContext);
 }

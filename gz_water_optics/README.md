@@ -35,6 +35,7 @@ world system:
 | `<daylight>` | How strong the daylight is, against the renderer's sun: it scales the veil. Default 1; 0 at night, when only the vehicle's lamps light the water. |
 | `<caustics>` | Strength of the caustics on what faces up, 0 to 1, default 0 (off); scaled by the waves' height (none on flat water). |
 | `<marine_snow>` | Fraction of 25 cm cells near the camera holding a speck of marine snow, 0 to 1, default 0. |
+| `<light_shafts>` | Strength of the light shafts the waves cast through the water, 0 to 1, default 0 (off); scaled by the waves' height like the caustics. |
 | `<publish_rate>` | Rate of the ground truth, Hz of wall time, so it keeps coming while paused; it is also published on every change. 0 publishes on a change only. Default 1. |
 
 Any other element is warned about. A water type nobody knows, a visibility

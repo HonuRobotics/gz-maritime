@@ -27,6 +27,7 @@
 #include <gz/math/Vector2.hh>
 #include <gz/plugin/Register.hh>
 
+#include <gz/rendering/Light.hh>
 #include <gz/rendering/Material.hh>
 #include <gz/rendering/Mesh.hh>
 #include <gz/rendering/MeshDescriptor.hh>
@@ -82,6 +83,12 @@ class WaterVisual::Implementation
   public: bool CreateHeightMapTexture(std::size_t _gridSize);
 
   /// \brief Render-thread entry point (SceneUpdate event).
+  /// \brief The direction the sunlight comes from under the water, world
+  /// frame: towards the scene's first directional light, bent at the
+  /// surface by Snell's law. Straight up without one. Render thread.
+  /// \return A unit vector, z up and positive.
+  public: math::Vector3d SunInWater() const;
+
   public: void OnSceneUpdate();
 
   /// \brief Render-thread entry point (RenderTeardown event). Resets render
@@ -141,15 +148,24 @@ class WaterVisual::Implementation
   /// \brief What the water does to the light of the surface seen from
   /// below, for the fragment shader: beta^D, beta^B, the veil just below
   /// the surface (scaled by the daylight) and K_d, each r g b, then the
-  /// daylight. Empty when the renderer does not draw the water (no
+  /// daylight and the light shafts' strength. Empty when the renderer does not draw the water (no
   /// gz_underwater_rendering in the world): the surface is then left as it
   /// is, for the per-sensor underwater camera to fade. Guarded by mutex_.
-  public: std::optional<std::array<float, 13>> underwater;
+  public: std::optional<std::array<float, 14>> underwater;
 
   /// \brief What the fragment shader's buffers hold: none until they are
   /// made, then the water last uploaded (itself none when not drawn).
   /// Render thread.
-  public: std::optional<std::optional<std::array<float, 13>>> uwUploaded;
+  public: std::optional<std::optional<std::array<float, 14>>> uwUploaded;
+
+  /// \brief Whether the light shafts' buffers hold shafts: they are filled
+  /// every frame while they do, and once more to clear them. Render thread.
+  public: bool shaftsUploaded{false};
+
+  /// \brief The waves' significant height, m, from the field last drawn,
+  /// and the frames since it was measured. Render thread.
+  public: double shaftWaveHeight{0.0};
+  public: int shaftWaveAge{1000};
 
   // Grid/displacement path state (engine + heightmap; its scalar cache is in
   // the 4-byte band). The engine is this visual's private instance, written by
@@ -540,6 +556,31 @@ bool WaterVisual::Implementation::CreateHeightMapTexture(std::size_t _gridSize)
 }
 
 //////////////////////////////////////////////////
+math::Vector3d WaterVisual::Implementation::SunInWater() const
+{
+  for (unsigned int i = 0; i < this->scene->LightCount(); ++i)
+  {
+    const auto light =
+        std::dynamic_pointer_cast<gz::rendering::DirectionalLight>(
+            this->scene->LightByIndex(i));
+    if (!light)
+      continue;
+    math::Vector3d to = -(light->WorldRotation() * light->Direction());
+    if (to.Z() <= 1e-3)
+      break;
+    to.Normalize();
+    // sin in the water = sin in the air / 1.333
+    const double sinW = std::sqrt(std::max(0.0, 1.0 - to.Z() * to.Z())) / 1.333;
+    const double flat = std::hypot(to.X(), to.Y());
+    if (flat < 1e-6)
+      break;
+    return math::Vector3d(to.X() * sinW / flat, to.Y() * sinW / flat,
+                          std::sqrt(1.0 - sinW * sinW));
+  }
+  return math::Vector3d::UnitZ;
+}
+
+//////////////////////////////////////////////////
 void WaterVisual::Implementation::OnSceneUpdate()
 {
   if (!this->active)
@@ -577,7 +618,7 @@ void WaterVisual::Implementation::OnSceneUpdate()
     if (!this->uwUploaded || *this->uwUploaded != this->underwater)
     {
       auto fsParams = this->material->FragmentShaderParams();
-      const std::array<float, 13> none{};
+      const std::array<float, 14> none{};
       const auto &u = this->underwater ? *this->underwater : none;
       const char *names[] = {"uwAttenuation", "uwBackscatter", "uwVeil",
                              "uwDiffuse"};
@@ -592,7 +633,40 @@ void WaterVisual::Implementation::OnSceneUpdate()
           (*fsParams)[names[k]].InitializeBuffer(4);
         (*fsParams)[names[k]].UpdateBuffer(v);
       }
+      if (!this->uwUploaded)
+      {
+        (*fsParams)["uwShafts"].InitializeBuffer(4);
+        (*fsParams)["uwShaftPhase"].InitializeBuffer(4);
+        float zero[4] = {0, 0, 1, 0};
+        (*fsParams)["uwShafts"].UpdateBuffer(zero);
+        (*fsParams)["uwShaftPhase"].UpdateBuffer(zero);
+        this->shaftsUploaded = false;
+      }
       this->uwUploaded = this->underwater;
+    }
+    // The light shafts under the surface move with the time, so their
+    // buffers are filled every frame, but only while there are shafts.
+    const float shafts = this->underwater ? (*this->underwater)[13] : 0.0f;
+    if (shafts > 0.0f || this->shaftsUploaded)
+    {
+      auto fsParams = this->material->FragmentShaderParams();
+      const math::Vector3d sun = this->SunInWater();
+      // Shafts need waves, as the caustics do: full strength from a 0.5 m
+      // sea.
+      float v[4] = {
+          static_cast<float>(sun.X()), static_cast<float>(sun.Y()),
+          static_cast<float>(sun.Z()),
+          shafts * static_cast<float>(
+              std::clamp(this->shaftWaveHeight / 0.5, 0.0, 1.0))};
+      const auto phase = [sceneTime](double _rate)
+      {
+        double p = std::fmod(_rate * sceneTime, 6.283185307179586);
+        return static_cast<float>(p < 0.0 ? p + 6.283185307179586 : p);
+      };
+      float ph[4] = {phase(0.8), phase(1.0), phase(0.9), phase(1.1)};
+      (*fsParams)["uwShafts"].UpdateBuffer(v);
+      (*fsParams)["uwShaftPhase"].UpdateBuffer(ph);
+      this->shaftsUploaded = shafts > 0.0f;
     }
   }
 
@@ -608,6 +682,24 @@ void WaterVisual::Implementation::OnSceneUpdate()
     this->sim->Update(sceneTime);
     const auto *f = this->sim->Field();
     bool ok = false;
+    // How high the waves are, for the light shafts: Hs = 4 sigma of the
+    // field, from every fourth cell, twice a second or so.
+    if (f && f->n > 0 && f->dz && this->underwater &&
+        (*this->underwater)[13] > 0.0f && ++this->shaftWaveAge > 15)
+    {
+      double sum = 0, sum2 = 0;
+      int count = 0;
+      for (int k = 0; k < f->n * f->n; k += 4)
+      {
+        sum += f->dz[k];
+        sum2 += f->dz[k] * f->dz[k];
+        ++count;
+      }
+      const double mean = sum / count;
+      this->shaftWaveHeight =
+          4.0 * std::sqrt(std::max(0.0, sum2 / count - mean * mean));
+      this->shaftWaveAge = 0;
+    }
     if (f && f->n > 0 && f->dz)
     {
       // A runtime set_parameters reconfigure can change grid_size. The GPU
@@ -845,7 +937,7 @@ void WaterVisual::PreUpdate(
       _ecm.Component<components::UnderwaterRendering>(worldEnt))
   {
     const auto &o = this->dataPtr->optics.Data();
-    std::array<float, 13> u{};
+    std::array<float, 14> u{};
     for (int c = 0; c < 3; ++c)
     {
       u[c] = static_cast<float>(o.attenuation[c]);
@@ -854,6 +946,7 @@ void WaterVisual::PreUpdate(
       u[9 + c] = static_cast<float>(o.diffuseAttenuation[c]);
     }
     u[12] = static_cast<float>(o.daylight);
+    u[13] = static_cast<float>(o.lightShafts);
     this->dataPtr->underwater = u;
   }
   else

@@ -27,7 +27,7 @@
 extern "C"
 {
 /// \brief The version of this interface. Change it with the struct.
-#define UW_OGRE2_BRIDGE_VERSION 5
+#define UW_OGRE2_BRIDGE_VERSION 6
 
 /// \brief The water's surface height, world z, m, at a place and time:
 /// the still level and the waves there.
@@ -59,6 +59,10 @@ struct UwWater
 
   /// \brief The marine snow's density, 0 to 1.
   float snow;
+
+  /// \brief The light shafts' strength, already scaled by the waves, 0 to
+  /// 1.
+  float shafts;
 
   /// \brief The caustics' time, s, simulation time, not wrapped.
   double time;
