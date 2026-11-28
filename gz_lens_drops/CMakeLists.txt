@@ -46,6 +46,7 @@ find_package(gz_atmosphere REQUIRED)
 add_library(${PROJECT_NAME}_core STATIC
   src/DropMap.cc
   src/Drops.cc
+  src/Film.cc
   src/Sea.cc
 )
 set_target_properties(${PROJECT_NAME}_core PROPERTIES
@@ -104,6 +105,12 @@ if(BUILD_TESTING)
   ament_add_gtest(lens_sea_test test/lens_sea_test.cc)
   if(TARGET lens_sea_test)
     target_link_libraries(lens_sea_test ${PROJECT_NAME}_core)
+  endif()
+
+  # The films on the port: condensation and growth
+  ament_add_gtest(lens_film_test test/lens_film_test.cc)
+  if(TARGET lens_film_test)
+    target_link_libraries(lens_film_test ${PROJECT_NAME}_core)
   endif()
 
   ament_add_gtest(drop_map_test test/drop_map_test.cc)

@@ -85,6 +85,10 @@ Ogre Next bridge. This package links no renderer.
 | `<spray_speed>` | 1.5 | 0.1 to 20 m/s | The speed the lens and the water close at that throws a full splash; from half of it, the first drops. |
 | `<salinity>` | 1 | 0 to 1 | How salty the water of the spray and the waves is: 1 is sea water, 0 fresh. |
 | `<water_level>` | 0 | m | World z of the still water, under the waves. |
+| `<fog>` | 0 | 0 to 1 | How fogged the port ends up: condensation inside the housing. |
+| `<fog_time>` | 20 | 0.1 to 3600 s | How long the fog takes to form or clear: 1 - 1/e of the way in this time. |
+| `<fouling>` | 0 | 0 to 1 | How much of the port growth covers at the start. |
+| `<fouling_rate>` | 0 | 0 to 3600 /h | How fast growth covers the port, in ports per hour of simulation time: 0.01 covers it in about four days. |
 | `<exposure>` | 1 | 0 to 1 | How open the lens is to the rain: less behind a hood. |
 | `<focus>` | 0.5 | 0 to 1 | 0 for drops on the lens itself, out of focus; 1 for drops on a window some way ahead, sharp. |
 | `<dry_time>` | 20 | 0.1 to 3600 s | How long a drop lasts; a trail lasts half that. |
@@ -109,6 +113,8 @@ With `<sensor>` the sensor's scoped name, for example
     `contact_angle` and `slide_radius`, each a number (a double, an integer
     or a boolean);
   - `clear`: non-zero wipes the lens, trails, salt and all;
+  - `fog`, `fog_time` and `fouling_rate`, as the elements; `fouling`
+    sets how much growth is on the port now: 0 cleans it;
   - `splash`: spray by hand, 0 to 1 of a full splash (48 drops);
   - `flood`: non-zero is a wave over the lens;
   - `add_x`, `add_y` and `add_radius`, together, put one still drop on the
@@ -127,6 +133,7 @@ With `<sensor>` the sensor's scoped name, for example
     wave left, 1 down to 0; `under`, whether the lens is under the water
     (with a `<spray_height>` only);
   - `rain_from_world`, true while the rain rate is the world's;
+  - `fog` and `fouling`, the films on the port now, each 0 to 1;
   - `covered`, the share of the drop map with water;
   - `flux`, the rain flux factor: 1 is a lens facing up in still air;
   - `gravity_x` and `gravity_y`, gravity along the lens, in g, to the
@@ -222,6 +229,21 @@ same seed gives the same drops whatever the world's step size.
   step: the sheet drains by its exact decay, and the watcher smooths the
   closing speed over 50 ms whatever the step.
 
+### Films on the port: fog and growth
+
+- **Fog** is condensation inside the housing. It moves towards `<fog>`
+  with the time constant `<fog_time>`, forming and clearing alike, by the
+  exact relaxation over each step. A wiper does not reach it.
+- **Growth** is what a port collects over a long mission: slime and
+  algae. It builds up at `<fouling_rate>`, stays when the rate goes, and
+  goes only when the port is cleaned (`fouling` 0 on the set topic).
+- **How they look** is the shader's, with no map: each film is a level,
+  and covers the port in patches that come from the rim inwards (smooth
+  noise placed by the camera's seed and name) and go the way they came.
+  Fog turns what is behind it soft and grey; growth turns it darker and
+  green-brown, thicker in places. With either on the port the pass is on,
+  dry lens or not.
+
 ### The camera's view
 
 - **The salt** is the pass's byte map (`gz_camera_effects`), a byte a
@@ -244,7 +266,8 @@ same seed gives the same drops whatever the world's step size.
   factor is 2.3 with a dry lens and 1.4 at 25 and at 100 mm/h, the same
   as before the salt, the spray and the watcher were added (measured
   against that build in the same sessions); watching the sea changes none
-  of the three.
+  of the three. A fogged or grown-over port costs about 3 % (2.39 clear,
+  2.32 with either or both).
 
 ## Limitations
 
@@ -259,6 +282,10 @@ same seed gives the same drops whatever the world's step size.
   the wind over the waves or the hull's wake, and lands all over the lens,
   whichever way it faces. The sheet a wave leaves is a uniform film: it
   does not run down the lens.
+- **Fog and growth** are levels, not physics: nothing makes the port fog
+  when it goes into cold water, and growth does not depend on light,
+  depth or the season. Their patches do not move. The mask does not mark
+  them.
 - **Salt** does not build up from fresh rain, and a sliding drop takes up
   only the stains it lands on, not those it slides over.
 - **The numbers are estimates.** Rates, sizes, speeds and blur are not
@@ -292,6 +319,10 @@ colcon test --packages-select gz_lens_drops && colcon test-result --verbose
   times, the stain's ring in the map, drawn again only for other stains,
   and the watcher: a flood as the lens comes out, spray by the closing
   speed, the same events in steps from 0.5 ms to 20 ms.
+- **`lens_film_test`** checks the films without a world: the parameters
+  made safe, nothing by default, fog forming and clearing by its time
+  constant and all the way, growth building up, staying and being
+  cleaned, and the same films in steps from 0.1 ms to 10 s.
 - **`lens_drops_test`** runs the system in worlds that do not render,
   stepped from the test:
   - the topics, a seeded run, bad values and bad drops, paused steps, a
@@ -306,13 +337,17 @@ colcon test --packages-select gz_lens_drops && colcon test-result --verbose
     covered that keeps the salt, one out of reach and one not watching
     the sea left dry; `splash`, `flood` and `clear` on the set topic;
   - the world's rain for a lens with none of its own, followed as it
-    changes, until one is set on the lens.
+    changes, until one is set on the lens;
+  - fog and growth on the set topic and in the state.
 - **`lens_drops_camera_test`** renders cameras, stepped from the test. It
   needs a GPU and skips without one, or fails with
   `GZ_LENS_DROPS_EXPECT_GPU` set:
   - drops change the image, a wipe gives the dry image back, and the pass
     is off with a dry lens;
   - `<enabled>`, maps drawn only when the drops change;
+  - a fogged port has under 0.6 of the contrast and is not darker, a
+    grown-over one is darker and greener, each with the pass on, and with
+    both gone the dry image is back and the pass off;
   - spray that dries leaves salt that shows, whiter, with the pass still
     on; a wave washes it off and a wipe gives the dry image back;
   - two cameras, one with noise and distortion; a camera removed while it

@@ -832,6 +832,44 @@ TEST(LensDropsSea, TheWorldsRainUnlessTheLensHasItsOwn)
 }
 
 //////////////////////////////////////////////////
+// The films on the port: fog asked for on the topic forms over its time
+// and clears again; growth set on the topic stays, and builds up at its
+// rate; a value that is not a number changes nothing.
+TEST(LensDropsSystem, FogAndGrowthOnTheSetTopic)
+{
+  State dry(Topic("dry", "state"));
+  Server server(Config());
+  ASSERT_TRUE(StepUntil(server, dry, 0.2));
+  EXPECT_DOUBLE_EQ(dry.Value("fog"), 0.0);
+  EXPECT_DOUBLE_EQ(dry.Value("fouling"), 0.0);
+
+  ASSERT_TRUE(Set(Topic("dry", "set"), {{"fog", 1.0}, {"fog_time", 1.0}}));
+  ASSERT_TRUE(StepUntil(server, dry, 1.4));
+  // About a second of forming: 1 - 1/e, give or take when it arrived
+  EXPECT_GT(dry.Value("fog"), 0.5);
+  EXPECT_LT(dry.Value("fog"), 0.75);
+  ASSERT_TRUE(StepUntil(server, dry, 8.0));
+  EXPECT_GT(dry.Value("fog"), 0.99);
+
+  ASSERT_TRUE(Set(Topic("dry", "set"), {{"fog", 0.0}}));
+  ASSERT_TRUE(StepUntil(server, dry, 20.0));
+  EXPECT_DOUBLE_EQ(dry.Value("fog"), 0.0) << "the fog never cleared";
+
+  // Growth: set, it stays; with a rate of a port a second (3600 an hour)
+  // it builds up to all of the port
+  ASSERT_TRUE(Set(Topic("dry", "set"), {{"fouling", 0.25}}));
+  ASSERT_TRUE(StepUntil(server, dry, 21.0));
+  EXPECT_DOUBLE_EQ(dry.Value("fouling"), 0.25);
+  ASSERT_TRUE(Set(Topic("dry", "set"), {{"fouling_rate", 3600.0}}));
+  ASSERT_TRUE(StepUntil(server, dry, 23.0));
+  EXPECT_DOUBLE_EQ(dry.Value("fouling"), 1.0);
+  ASSERT_TRUE(Set(Topic("dry", "set"), {{"fouling_rate", 0.0},
+                                        {"fouling", 0.0}}));
+  ASSERT_TRUE(StepUntil(server, dry, 24.0));
+  EXPECT_DOUBLE_EQ(dry.Value("fouling"), 0.0);
+}
+
+//////////////////////////////////////////////////
 int main(int _argc, char **_argv)
 {
   ::testing::InitGoogleTest(&_argc, _argv);

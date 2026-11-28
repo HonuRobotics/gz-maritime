@@ -453,6 +453,82 @@ TEST(LensDropsCamera, SaltStaysWhenTheSprayDries)
 }
 
 //////////////////////////////////////////////////
+// Fog on the port turns the image soft and grey: its contrast falls and it
+// is not darker; growth turns it darker and greener. Each keeps the pass
+// on with no drop on the lens, and with both gone the image is the dry
+// one again and the pass is off.
+TEST(LensDropsCamera, FogAndGrowthChangeTheImage)
+{
+  Images images("/lens_drops_camera/image");
+  State state(Topic("camera", "state"));
+  auto server = Start("lens_drops_camera.sdf");
+  const auto dry = Frame(*server, images, 3);
+  REQUIRE_RENDERING(dry);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+
+  // Mean and spread of the bytes of an image, and its mean green over red
+  const auto stats = [](const std::string &_image, double &_mean,
+                        double &_spread, double &_greenOverRed)
+  {
+    double sum = 0.0;
+    double sum2 = 0.0;
+    double red = 0.0;
+    double green = 0.0;
+    for (std::size_t k = 0; k < _image.size(); ++k)
+    {
+      const double v = static_cast<unsigned char>(_image[k]);
+      sum += v;
+      sum2 += v * v;
+      (k % 3 == 0 ? red : k % 3 == 1 ? green : sum2) += k % 3 == 2 ? 0.0 : v;
+    }
+    _mean = sum / _image.size();
+    _spread = std::sqrt(std::max(0.0, sum2 / _image.size() - _mean * _mean));
+    _greenOverRed = green / std::max(red, 1.0);
+  };
+  double mean0, spread0, gr0;
+  stats(*dry, mean0, spread0, gr0);
+
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"fog", 1.0}, {"fog_time", 0.2}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("fog") > 0.99; }, 60));
+  const auto fogged = Frame(*server, images, 3);
+  ASSERT_TRUE(fogged);
+  EXPECT_EQ(state.Value("drawing"), 1.0) << "the pass off with a fogged port";
+  EXPECT_EQ(state.Value("count"), 0.0);
+  double mean1, spread1, gr1;
+  stats(*fogged, mean1, spread1, gr1);
+  std::cout << "dry: mean " << mean0 << ", spread " << spread0
+            << "; fogged: mean " << mean1 << ", spread " << spread1 << "\n";
+  EXPECT_LT(spread1, 0.6 * spread0) << "fog left the contrast";
+  EXPECT_GT(mean1, 0.9 * mean0) << "fog made the image dark";
+
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"fog", 0.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("fog") == 0.0; }, 60));
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"fouling", 1.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("fouling") == 1.0; }, 30));
+  const auto grown = Frame(*server, images, 3);
+  ASSERT_TRUE(grown);
+  EXPECT_EQ(state.Value("drawing"), 1.0);
+  double mean2, spread2, gr2;
+  stats(*grown, mean2, spread2, gr2);
+  std::cout << "grown over: mean " << mean2 << ", green over red " << gr2
+            << " (dry " << gr0 << ")\n";
+  EXPECT_LT(mean2, 0.8 * mean0) << "growth did not darken the image";
+  EXPECT_GT(gr2, 1.03 * gr0) << "growth is not green";
+
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"fouling", 0.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("fouling") == 0.0; }, 30));
+  const auto clean = Frame(*server, images, 3);
+  ASSERT_TRUE(clean);
+  EXPECT_LT(Changed(*dry, *clean), 10);
+  EXPECT_EQ(state.Value("drawing"), 0.0) << "the pass on with a clean port";
+}
+
+//////////////////////////////////////////////////
 // <enabled> false keeps the drops but leaves the image as it is; true
 // shows them again.
 TEST(LensDropsCamera, DisabledLeavesTheImage)

@@ -105,6 +105,26 @@ spray reaches:
 Without `<spray_height>` the sea is not watched at all. Try it by hand
 with `splash` (0 to 1) and `flood` on the topic below.
 
+## A fogged or dirty port
+
+Two more things come between a camera and the scene on a long mission:
+
+```xml
+<fog>0.8</fog>
+<fog_time>30</fog_time>
+<fouling_rate>0.02</fouling_rate>
+```
+
+- **Fog** is condensation inside the housing: the image goes soft and
+  grey, from the edges inwards. `<fog>` is how fogged the port ends up, 0
+  to 1, and `<fog_time>` how long that takes, in seconds. Set `fog` to 0
+  on the topic below and it clears the same way.
+- **Growth** is the slime and algae a port collects: darker, green-brown
+  patches that spread from the rim. `<fouling_rate>` is how fast, in ports
+  per hour: 0.02 covers the port in about two days. It stays until the
+  port is cleaned: `fouling` 0 on the topic. `<fouling>` starts a mission
+  with some already there.
+
 ## Change the rain while it runs
 
 Each camera with the plugin takes changes on its own topic, named after the
@@ -117,7 +137,8 @@ gz topic -t /world/default/model/my_boat/link/camera_sensor/sensor/camera/lens_d
 ```
 
 - **Keys:** `enabled`, `rain_rate`, `exposure`, `focus`, `dry_time`,
-  `contact_angle`, `slide_radius`, `clear`, `splash` and `flood`. A
+  `contact_angle`, `slide_radius`, `clear`, `splash`, `flood`, `fog`,
+  `fog_time`, `fouling` and `fouling_rate`. A
   non-zero `clear` wipes the lens, salt and all, as a wiper would.
 - **One drop:** `add_x`, `add_y` and `add_radius` together put one drop on
   the lens, which is handy for testing a perception pipeline.
@@ -128,6 +149,7 @@ Five times a second of simulation time, the plugin reports the lens on
 
 - the values;
 - `count` and `sliding`, the drops on the lens and how many slide;
+- `fog` and `fouling`, how fogged and how grown over the port is;
 - `stains`, `sheet` and `under`: the salt stains, the sheet a wave left,
   and whether the lens is under the water;
 - `covered`, the share of the image with water;

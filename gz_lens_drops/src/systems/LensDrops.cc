@@ -51,6 +51,7 @@
 #include "gz/sim/components/AtmosphereOptics.hh"
 #include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/lens_drops/Drops.hh"
+#include "gz/sim/lens_drops/Film.hh"
 #include "gz/sim/lens_drops/Sea.hh"
 #include "gz/sim/waves/Eval.hh"
 #include "gz/sim/wind/WindSampler.hh"
@@ -146,6 +147,9 @@ class LensDropsPrivate
   /// \return The map if it was drawn again, else null.
   public: const float *DrawMap(double _stamp);
 
+  /// \brief The growth on the port as the world file had it, for a reset.
+  public: double initialFouling{0.0};
+
   /// \brief The version of the map's salt last handed to the pass. Render
   /// thread.
   public: std::uint64_t saltGiven{0};
@@ -205,6 +209,10 @@ class LensDropsPrivate
 
   /// \brief True to take the world's wind. Set in Configure.
   public: bool useWind{true};
+
+  /// \brief The films on the port: condensation and growth. Guarded by
+  /// mutex.
+  public: lens_drops::LensFilm film;
 
   /// \brief Watches the lens's height over the water, for spray and a wave
   /// over the lens. Simulation thread only.
@@ -297,6 +305,16 @@ void LensDrops::Configure(const Entity &_entity,
   }
   this->dataPtr->useWind = _sdf->Get<bool>("wind", true).first;
 
+  // The films on the port: condensation inside, growth outside
+  lens_drops::FilmParams film;
+  film.fog = _sdf->Get<double>("fog", film.fog).first;
+  film.fogTime = _sdf->Get<double>("fog_time", film.fogTime).first;
+  film.foulingRate =
+      _sdf->Get<double>("fouling_rate", film.foulingRate).first;
+  this->dataPtr->film = lens_drops::LensFilm(film);
+  this->dataPtr->initialFouling = _sdf->Get<double>("fouling", 0.0).first;
+  this->dataPtr->film.SetFouling(this->dataPtr->initialFouling);
+
   // The sea: spray near the water and a wave over the lens. Not watched
   // without a <spray_height>.
   lens_drops::SeaParams sea;
@@ -371,6 +389,13 @@ void LensDrops::Configure(const Entity &_entity,
   {
     const std::lock_guard<std::mutex> lock(self->mutex);
     _fx[0] = static_cast<float>(self->drops.Parameters().focus);
+    // The films, fx[1]: fog, growth, and where their patches are, from the
+    // seed and the camera's name, so two cameras differ and a run repeats
+    _fx[4] = static_cast<float>(self->film.Fog());
+    _fx[5] = static_cast<float>(self->film.Fouling());
+    _fx[6] = static_cast<float>(
+        (self->seed ^ lens_drops::Hash(self->client.CameraName())) % 4096u) /
+        4096.0f;
   };
   setup.map = [self](double _stamp)
   {
@@ -384,12 +409,13 @@ void LensDrops::Configure(const Entity &_entity,
     self->saltGiven = self->map->SaltVersion();
     return self->map->Salt().data();
   };
-  // The lens wet (or salty) and the drops enabled: asked before the
-  // frame's passes are chained, so the first wet frame has its drops
+  // The lens wet, salty, fogged or fouled, and the drops enabled: asked
+  // before the frame's passes are chained, so the first wet frame has its
+  // drops
   setup.wanted = [self]()
   {
     const std::lock_guard<std::mutex> lock(self->mutex);
-    return self->enabled && !self->drops.Clean();
+    return self->enabled && (!self->drops.Clean() || !self->film.Clear());
   };
   this->dataPtr->configured =
       this->dataPtr->client.Configure(_entity, _ecm, _eventMgr, setup);
@@ -496,6 +522,7 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
     else if (sea.splash > 0.0)
       this->dataPtr->drops.Splash(sea.splash, salinity);
     this->dataPtr->drops.Step(dt);
+    this->dataPtr->film.Step(dt);
   }
 
   if (!due)
@@ -520,6 +547,8 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
     SetInt(msg, "sliding", static_cast<int>(this->dataPtr->drops.Sliding()));
     SetInt(msg, "count",
            static_cast<int>(this->dataPtr->drops.List().size()));
+    SetDouble(msg, "fog", this->dataPtr->film.Fog());
+    SetDouble(msg, "fouling", this->dataPtr->film.Fouling());
     SetInt(msg, "stains",
            static_cast<int>(this->dataPtr->drops.Stains().size()));
     SetDouble(msg, "sheet", this->dataPtr->drops.Sheet());
@@ -548,6 +577,11 @@ void LensDrops::Reset(const UpdateInfo &, EntityComponentManager &)
         lens_drops::Hash(this->dataPtr->client.CameraName()));
   }
   this->dataPtr->sea.Forget();
+  {
+    const std::lock_guard<std::mutex> lock(this->dataPtr->mutex);
+    this->dataPtr->film.Reset();
+    this->dataPtr->film.SetFouling(this->dataPtr->initialFouling);
+  }
   this->dataPtr->lastState = std::chrono::steady_clock::duration::zero();
   this->dataPtr->published = false;
 }
@@ -606,6 +640,8 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
   bool clear = false;
   bool flood = false;
   double splash = 0.0;
+  lens_drops::FilmParams film = this->film.Parameters();
+  bool filmChanged = false;
   std::map<std::string, double> add;
   for (const auto &[key, value] : _msg.params())
   {
@@ -614,7 +650,8 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
         key == "exposure" || key == "focus" || key == "dry_time" ||
         key == "clear" || key == "contact_angle" || key == "slide_radius" ||
         key == "add_x" || key == "add_y" || key == "add_radius" ||
-        key == "splash" || key == "flood";
+        key == "splash" || key == "flood" || key == "fog" ||
+        key == "fog_time" || key == "fouling" || key == "fouling_rate";
     if (!known)
     {
       gzwarn << "[LensDrops] unknown key [" << key << "] on " << this->base
@@ -634,6 +671,14 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
       flood = number != 0.0;
     else if (key == "splash")
       splash = number;
+    else if (key == "fouling")
+      this->film.SetFouling(number);
+    else if (key == "fog" || key == "fog_time" || key == "fouling_rate")
+    {
+      filmChanged = true;
+      (key == "fog" ? film.fog :
+       key == "fog_time" ? film.fogTime : film.foulingRate) = number;
+    }
     else if (key == "add_x" || key == "add_y" || key == "add_radius")
       add[key] = number;
     else
@@ -666,6 +711,8 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
   }
   if (changed)
     this->drops.SetParams(params);
+  if (filmChanged)
+    this->film.SetParams(film);
   if (clear)
     this->drops.Clear();
   // Sea water by hand, as salty as the sea's
@@ -717,7 +764,7 @@ const float *LensDropsPrivate::DrawMap(double _stamp)
   bool shown{false};
   {
     const std::lock_guard<std::mutex> lock(this->mutex);
-    shown = this->enabled && !this->drops.Clean();
+    shown = this->enabled && (!this->drops.Clean() || !this->film.Clear());
     if (!this->drewOnce || this->drops.Generation() != this->drawn)
     {
       copy.emplace(this->drops);
