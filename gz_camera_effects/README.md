@@ -93,7 +93,10 @@ shaders and hands the camera the pass. A plugin gives it a `Setup`:
   says whether the next frame needs the pass at all.
 - **A map**, optional: `mapWidth`, `mapHeight` and a `map` callback that
   draws two numbers a texel on the CPU. The shader reads it as
-  `uniform sampler2D map`, with `uniform vec2 texel`.
+  `uniform sampler2D map`, with `uniform vec2 texel`. With it, a
+  `byteMap` callback gives a byte a texel at the same size, for what
+  changes far less often (`gz_lens_drops`' salt), uploaded only when it
+  does: `uniform sampler2D byteMap`.
 
 The callbacks run on the render thread. Declare the client last in the
 plugin's data, so it is destroyed first: its destructor waits for a

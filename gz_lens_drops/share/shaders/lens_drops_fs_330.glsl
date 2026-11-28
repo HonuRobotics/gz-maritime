@@ -11,6 +11,8 @@
 uniform sampler2D RT;
 // The drop map. r: water height (image heights), g: wet film
 uniform sampler2D map;
+// The salt left by dried drops, 0 to 1: the pass's byte map
+uniform sampler2D byteMap;
 uniform float aspect;
 uniform float tanHalfH;
 // fx[0].x: the focus, 0 blurred to 1 sharp
@@ -25,6 +27,10 @@ const float kIor = 1.333;
 const float kTotalReflection = 0.15;
 // How much of a frame beyond its border a drop shows, at most, darkened
 const float kOutsideDarkening = 0.35;
+// The white a salt stain adds, and how much of what is behind its
+// thickest part it hides
+const float kSaltVeil = 0.22;
+const float kSaltCover = 0.85;
 // Water height, in image heights, over which a texel turns from film to drop
 const float kDropEdge = 0.0015;
 const vec2 kTaps[12] = vec2[12](
@@ -49,8 +55,9 @@ void main()
   vec4 m = texture(map, uv);
   float h = m.r;
   float wet = m.g;
+  float salt = texture(byteMap, uv).r;
   vec3 scene = texture(RT, uv).rgb;
-  if (h < 1e-6 && wet < 1e-3)
+  if (h < 1e-6 && wet < 1e-3 && salt < 1e-3)
   {
     fragColor = vec4(scene, 1.0);
     return;
@@ -102,5 +109,13 @@ void main()
   }
 
   float cover = smoothstep(0.0, kDropEdge, h);
-  fragColor = vec4(mix(filmed, seen, cover), 1.0);
+  vec3 wetLens = mix(filmed, seen, cover);
+  // Salt a dried drop left: crystals that scatter the light, so what is
+  // behind them is blurred and washed out towards white.
+  if (salt > 1e-3)
+  {
+    vec3 hazy = Blur(uv, 0.008) * (1.0 - kSaltVeil) + vec3(kSaltVeil);
+    wetLens = mix(wetLens, hazy, clamp(salt, 0.0, 1.0) * kSaltCover);
+  }
+  fragColor = vec4(wetLens, 1.0);
 }

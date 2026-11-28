@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<!--
+  The lens drops and the sea, without rendering: one wave of amplitude
+  0.3 m and period 4 s, and 60 mm/h of rain in the world's air.
+
+  * awash: a lens 5 cm over the still water, watching the sea: the wave
+    goes over it once a period.
+  * spray: a lens 45 cm up, watching the sea within 50 cm: the wave comes
+    up to 15 cm under it, closing at up to 0.47 m/s, which throws spray
+    (spray speed 0.5 m/s) but never covers it. Its drops dry in a second.
+  * high: a lens 5 m up, watching the sea: out of its reach.
+  * unwatched: a lens 5 cm over the still water with no spray height: the
+    sea is not watched.
+  * world_rain: a lens with no rain rate of its own: the world's.
+  * own_rain: a lens with 5 mm/h of its own.
+-->
+<sdf version="1.9">
+  <world name="lens_drops_sea">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-waves-gerstner-system" name="gz::sim::systems::GerstnerWaves">
+      <update_rate>0</update_rate>
+      <wave><model>CWR</model><number>1</number><amplitude>0.3</amplitude><period>4</period><direction>0</direction><steepness>0</steepness></wave>
+    </plugin>
+    <plugin filename="gz-maritime-atmosphere-system" name="gz::sim::maritime::Atmosphere">
+      <rain_rate>60</rain_rate>
+    </plugin>
+
+    <model name="awash"><static>true</static><pose>0 0 0.05 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-lens-drops-system" name="gz::sim::maritime::LensDrops">
+          <rain_rate>0</rain_rate><dry_time>3600</dry_time><spray_height>0.5</spray_height><spray_speed>20</spray_speed><seed>3</seed>
+        </plugin></sensor></link></model>
+
+    <model name="spray"><static>true</static><pose>0 3 0.45 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-lens-drops-system" name="gz::sim::maritime::LensDrops">
+          <rain_rate>0</rain_rate><dry_time>1</dry_time><spray_height>0.5</spray_height><spray_speed>0.5</spray_speed><seed>3</seed>
+        </plugin></sensor></link></model>
+
+    <model name="high"><static>true</static><pose>0 6 5 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-lens-drops-system" name="gz::sim::maritime::LensDrops">
+          <rain_rate>0</rain_rate><spray_height>0.5</spray_height><spray_speed>0.5</spray_speed><seed>3</seed>
+        </plugin></sensor></link></model>
+
+    <model name="unwatched"><static>true</static><pose>0 9 0.05 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-lens-drops-system" name="gz::sim::maritime::LensDrops">
+          <rain_rate>0</rain_rate><seed>3</seed>
+        </plugin></sensor></link></model>
+
+    <model name="world_rain"><static>true</static><pose>0 12 5 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-lens-drops-system" name="gz::sim::maritime::LensDrops">
+          <dry_time>3600</dry_time><seed>3</seed>
+        </plugin></sensor></link></model>
+
+    <model name="own_rain"><static>true</static><pose>0 15 5 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-lens-drops-system" name="gz::sim::maritime::LensDrops">
+          <rain_rate>5</rain_rate><seed>3</seed>
+        </plugin></sensor></link></model>
+  </world>
+</sdf>

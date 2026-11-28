@@ -77,6 +77,34 @@ the lens:
 So the same `<rain_rate>` gives a dry lens in the harbour and a wet one at
 speed. The state topic below reports this as `flux`.
 
+## Rain from the world
+
+Leave `<rain_rate>` out, and the lens is rained on as the world is: the
+rain of the world's [atmosphere](weather.md), followed as it changes. Give
+the lens a `<rain_rate>`, or set one on its topic, and it keeps its own.
+
+## Spray and waves
+
+A camera near the water gets sea water too. Tell the plugin how close
+spray reaches:
+
+```xml
+<spray_height>0.6</spray_height>
+```
+
+- **Spray.** When the camera comes down on the water fast, as a bow does
+  when it slams, a splash of drops lands on the lens: the faster, the
+  more. `<spray_speed>` (default 1.5 m/s) is the closing speed of a full
+  splash.
+- **A wave over the lens.** If the camera goes under, it comes out with a
+  sheet of water that drains in a second or two, and beads.
+- **Salt.** Sea water that dries leaves its salt: whitish rings that blur
+  the image and stay until rain, a wave or a wiper takes them.
+  `<salinity>0</salinity>` is fresh water, which leaves none.
+
+Without `<spray_height>` the sea is not watched at all. Try it by hand
+with `splash` (0 to 1) and `flood` on the topic below.
+
 ## Change the rain while it runs
 
 Each camera with the plugin takes changes on its own topic, named after the
@@ -89,8 +117,8 @@ gz topic -t /world/default/model/my_boat/link/camera_sensor/sensor/camera/lens_d
 ```
 
 - **Keys:** `enabled`, `rain_rate`, `exposure`, `focus`, `dry_time`,
-  `contact_angle`, `slide_radius` and `clear`. A non-zero `clear` wipes the lens, as a wiper
-  would.
+  `contact_angle`, `slide_radius`, `clear`, `splash` and `flood`. A
+  non-zero `clear` wipes the lens, salt and all, as a wiper would.
 - **One drop:** `add_x`, `add_y` and `add_radius` together put one drop on
   the lens, which is handy for testing a perception pipeline.
 - **From ROS:** bridge the topic to `ros_gz_interfaces/msg/ParamVec`.
@@ -100,6 +128,8 @@ Five times a second of simulation time, the plugin reports the lens on
 
 - the values;
 - `count` and `sliding`, the drops on the lens and how many slide;
+- `stains`, `sheet` and `under`: the salt stains, the sheet a wave left,
+  and whether the lens is under the water;
 - `covered`, the share of the image with water;
 - `flux` and the gravity along the lens;
 - `draws`, how many times the drops were drawn;

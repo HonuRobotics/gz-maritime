@@ -69,8 +69,9 @@ on a change only.
 ## Limits
 
 - One air for the whole world: no banks of fog, no showers.
-- The rain does not wet anything, and the wind does not slant it. A lens
-  gets its drops from `gz_lens_drops`, with a rain rate of its own.
+- The rain does not wet anything but a lens, and the wind does not slant
+  it. A lens with `gz_lens_drops` and no rain rate of its own takes the
+  world's.
 - Lidars and other sensors do not see the fog or the rain.
 
 ## Tests

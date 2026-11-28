@@ -209,7 +209,12 @@ void Drops::StepOnce(double _dt)
   // time, and goes when it has none left. Its contact circle stays.
   const std::size_t before = this->drops.size();
   for (Drop &d : this->drops)
+  {
     d.fill -= dt / dryTime;
+    // What it carried stays on the glass
+    if (d.fill <= 0.0 && d.salt > 0.0)
+      this->LeaveStain(d);
+  }
   this->drops.erase(std::remove_if(this->drops.begin(), this->drops.end(),
       [](const Drop &_d) { return _d.fill <= 0.0; }),
       this->drops.end());
@@ -219,6 +224,19 @@ void Drops::StepOnce(double _dt)
   if (level != this->dryLevel && !this->drops.empty())
     changed = true;
   this->dryLevel = level;
+
+  // The sheet a wave left drains: the exact decay over the step, so it
+  // does not depend on the period.
+  if (this->sheet > 0.0)
+  {
+    const auto sheetLevel = [](double _s)
+    { return static_cast<int>(std::ceil(_s * kSheetLevels)); };
+    const int was = sheetLevel(this->sheet);
+    this->sheet *= std::exp(-dt / kSheetDrain);
+    if (this->sheet < kSheetGone)
+      this->sheet = 0.0;
+    changed = changed || sheetLevel(this->sheet) != was;
+  }
 
   // Trails dry in a fraction of the time of a drop.
   for (Trail &t : this->trails)
@@ -270,6 +288,11 @@ void Drops::StepOnce(double _dt)
       bead.radius = kBeadFraction * size * d.radius;
       // Water off the same drop, as full as it is: it dries with it
       bead.fill = d.fill;
+      // And as salty: its share of the salt, by its share of the water
+      const double share = bead.radius * bead.radius * bead.radius /
+          (d.radius * d.radius * d.radius);
+      bead.salt = d.salt * share;
+      d.salt -= bead.salt;
       // Left where the drop was when it slid past this bead, at its tail
       const double back = kBeadGap * (d.radius + bead.radius) + d.travelled;
       bead.x = d.x - ux * back / aspect;
@@ -352,6 +375,8 @@ void Drops::StepOnce(double _dt)
       d.phaseB = static_cast<float>(kTwoPi * b);
       d.markX = x;
       d.markY = y;
+      // Rain is fresh water: it takes up the salt it lands on
+      this->TakeUp(d);
       this->drops.push_back(d);
       check.push_back(1);
       changed = true;
@@ -421,6 +446,7 @@ bool Drops::Merge(std::vector<char> &_check)
       b.radius = std::min(std::max(b.radius, std::cbrt(v)), kMaxMergedRadius);
       b.fill = std::min(1.0, v / (b.radius * b.radius * b.radius));
       b.wobble = std::max(b.wobble, s.wobble);
+      b.salt += s.salt;
       // Whether it slides is worked out on the next step, from its new
       // water; a trail starts where it is now
       b.markX = b.x;
@@ -462,6 +488,7 @@ bool Drops::Add(double _x, double _y, double _radius)
   d.radius = _radius;
   d.markX = _x;
   d.markY = _y;
+  this->TakeUp(d);
   this->drops.push_back(d);
   this->added = true;
   ++this->generation;
@@ -469,10 +496,120 @@ bool Drops::Add(double _x, double _y, double _radius)
 }
 
 //////////////////////////////////////////////////
+std::size_t Drops::Spray(std::size_t _count, double _salinity)
+{
+  std::size_t kept = 0;
+  for (std::size_t k = 0; k < _count; ++k)
+  {
+    // Always six draws, kept or not, as an arrival of rain
+    const double x = Uniform(this->rng);
+    const double y = Uniform(this->rng);
+    const double u = Uniform(this->rng);
+    const double w = Uniform(this->rng);
+    const double a = Uniform(this->rng);
+    const double b = Uniform(this->rng);
+    const double radius = kMinRadius + (kSprayRadius - kMinRadius) * u * u;
+    if (this->drops.size() >= kMaxDrops || radius < this->params.minRadius)
+      continue;
+    Drop d;
+    d.x = x;
+    d.y = y;
+    d.radius = radius;
+    d.wobble = static_cast<float>(kMaxWobble * w);
+    d.phaseA = static_cast<float>(kTwoPi * a);
+    d.phaseB = static_cast<float>(kTwoPi * b);
+    d.markX = x;
+    d.markY = y;
+    d.salt = _salinity * radius * radius * radius;
+    this->TakeUp(d);
+    this->drops.push_back(d);
+    ++kept;
+  }
+  if (kept > 0)
+    this->added = true;
+  return kept;
+}
+
+//////////////////////////////////////////////////
+std::size_t Drops::Splash(double _amount, double _salinity)
+{
+  if (!std::isfinite(_amount) || _amount <= 0.0)
+    return 0;
+  const double salinity =
+      std::isfinite(_salinity) ? std::clamp(_salinity, 0.0, 1.0) : 1.0;
+  const auto count = static_cast<std::size_t>(
+      std::ceil(std::min(_amount, 1.0) * kSplashDrops));
+  const std::size_t kept = this->Spray(count, salinity);
+  ++this->generation;
+  return kept;
+}
+
+//////////////////////////////////////////////////
+void Drops::Flood(double _salinity)
+{
+  const double salinity =
+      std::isfinite(_salinity) ? std::clamp(_salinity, 0.0, 1.0) : 1.0;
+  this->drops.clear();
+  this->trails.clear();
+  this->stains.clear();
+  this->sheet = 1.0;
+  this->Spray(kFloodBeads, salinity);
+  ++this->generation;
+}
+
+//////////////////////////////////////////////////
+double Drops::Sheet() const
+{
+  return this->sheet;
+}
+
+//////////////////////////////////////////////////
+const std::vector<Stain> &Drops::Stains() const
+{
+  return this->stains;
+}
+
+//////////////////////////////////////////////////
+bool Drops::TakeUp(Drop &_drop)
+{
+  if (this->stains.empty())
+    return false;
+  const double aspect = this->params.aspect;
+  const std::size_t before = this->stains.size();
+  this->stains.erase(std::remove_if(this->stains.begin(), this->stains.end(),
+      [&_drop, aspect](const Stain &_s)
+      {
+        const double dx = (_s.x - _drop.x) * aspect;
+        const double dy = _s.y - _drop.y;
+        if (dx * dx + dy * dy >= _drop.radius * _drop.radius)
+          return false;
+        _drop.salt += _s.salt;
+        return true;
+      }),
+      this->stains.end());
+  return this->stains.size() != before;
+}
+
+//////////////////////////////////////////////////
+void Drops::LeaveStain(const Drop &_drop)
+{
+  if (this->stains.size() >= kMaxStains)
+    this->stains.erase(this->stains.begin());
+  Stain s;
+  s.x = _drop.x;
+  s.y = _drop.y;
+  s.radius = _drop.radius;
+  s.salt = _drop.salt;
+  this->stains.push_back(s);
+}
+
+//////////////////////////////////////////////////
 void Drops::Clear()
 {
   this->drops.clear();
   this->trails.clear();
+  this->stains.clear();
+  this->sheet = 0.0;
   ++this->generation;
 }
 
@@ -482,6 +619,8 @@ void Drops::Reset(std::uint32_t _seed)
   this->rng.seed(_seed);
   this->drops.clear();
   this->trails.clear();
+  this->stains.clear();
+  this->sheet = 0.0;
   this->time = 0.0;
   this->pending = 0.0;
   this->dryLevel = 0;
@@ -500,6 +639,13 @@ const std::vector<Drop> &Drops::List() const
 const std::vector<Trail> &Drops::Trails() const
 {
   return this->trails;
+}
+
+//////////////////////////////////////////////////
+bool Drops::Clean() const
+{
+  return this->drops.empty() && this->trails.empty() &&
+         this->stains.empty() && this->sheet <= 0.0;
 }
 
 //////////////////////////////////////////////////

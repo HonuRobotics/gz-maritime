@@ -399,6 +399,60 @@ TEST(LensDropsCamera, DropsShowAndClear)
 }
 
 //////////////////////////////////////////////////
+// Spray that dries leaves its salt on the image: the pass stays on with no
+// drop left, and what the salt covers is whiter. A wave takes the salt
+// off, and a wipe gives the dry image back.
+TEST(LensDropsCamera, SaltStaysWhenTheSprayDries)
+{
+  Images images("/lens_drops_camera/image");
+  State state(Topic("camera", "state"));
+  auto server = Start("lens_drops_camera.sdf");
+  const auto dry = Frame(*server, images, 3);
+  REQUIRE_RENDERING(dry);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"dry_time", 0.5}, {"splash", 1.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("count") >= 10.0; }, 30))
+      << "the splash left no drops";
+  ASSERT_TRUE(StepUntil(*server, [&]() {
+      return state.Value("count") == 0.0 && state.Value("stains") >= 5.0; },
+      100)) << "the spray dried and left no salt";
+  const auto salty = Frame(*server, images, 3);
+  ASSERT_TRUE(salty);
+  EXPECT_EQ(state.Value("drawing"), 1.0) << "the pass off with salt on it";
+  EXPECT_GT(Changed(*dry, *salty), 200) << "the salt does not show";
+  // Where the image changed, it is whiter on the whole
+  double before = 0.0;
+  double after = 0.0;
+  ASSERT_EQ(dry->size(), salty->size());
+  for (std::size_t k = 0; k < dry->size(); ++k)
+  {
+    if ((*dry)[k] != (*salty)[k])
+    {
+      before += static_cast<unsigned char>((*dry)[k]);
+      after += static_cast<unsigned char>((*salty)[k]);
+    }
+  }
+  EXPECT_GT(after, before) << "salt made the image darker";
+
+  // A wave over the lens washes the salt off
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"dry_time", 3600.0}, {"flood", 1.0}}));
+  ASSERT_TRUE(StepUntil(*server, [&]() {
+      return state.Value("sheet") > 0.0 && state.Value("stains") == 0.0; },
+      30)) << "the wave left the salt";
+
+  ASSERT_TRUE(Set(Topic("camera", "set"), {{"clear", 1.0}}));
+  ASSERT_TRUE(StepUntil(*server, [&]() {
+      return state.Value("count") == 0.0 && state.Value("sheet") == 0.0; },
+      30));
+  const auto wiped = Frame(*server, images);
+  ASSERT_TRUE(wiped);
+  EXPECT_LT(Changed(*dry, *wiped), 10);
+}
+
+//////////////////////////////////////////////////
 // <enabled> false keeps the drops but leaves the image as it is; true
 // shows them again.
 TEST(LensDropsCamera, DisabledLeavesTheImage)

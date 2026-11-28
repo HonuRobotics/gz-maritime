@@ -37,6 +37,8 @@ find_package(gz-msgs REQUIRED)
 find_package(gz_wind REQUIRED)
 # The render pass on the camera, and the Ogre Next bridge behind it
 find_package(gz_camera_effects REQUIRED)
+find_package(gz_waves REQUIRED)
+find_package(gz_atmosphere REQUIRED)
 
 # The drop model and its map: no Gazebo, no renderer. A static library the
 # system and the tests link; nothing outside this package uses it, so no
@@ -44,6 +46,7 @@ find_package(gz_camera_effects REQUIRED)
 add_library(${PROJECT_NAME}_core STATIC
   src/DropMap.cc
   src/Drops.cc
+  src/Sea.cc
 )
 set_target_properties(${PROJECT_NAME}_core PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
@@ -65,6 +68,8 @@ target_link_libraries(gz-maritime-lens-drops-system PRIVATE
   ${PROJECT_NAME}_core
   gz_wind::gz_wind
   gz_camera_effects::gz_camera_effects
+  gz_waves::gz_waves
+  gz_atmosphere::gz_atmosphere
   gz-sim::core
   gz-plugin::register
   gz-common::gz-common
@@ -95,6 +100,12 @@ if(BUILD_TESTING)
   endif()
 
   # The drop map, on the CPU.
+  # Sea water on the lens: spray, a wave over it, salt, and the watcher
+  ament_add_gtest(lens_sea_test test/lens_sea_test.cc)
+  if(TARGET lens_sea_test)
+    target_link_libraries(lens_sea_test ${PROJECT_NAME}_core)
+  endif()
+
   ament_add_gtest(drop_map_test test/drop_map_test.cc)
   if(TARGET drop_map_test)
     target_link_libraries(drop_map_test ${PROJECT_NAME}_core)
@@ -110,11 +121,13 @@ if(BUILD_TESTING)
     target_link_libraries(lens_drops_test
       gz-sim::core gz-transport::core gz-msgs::core)
     # The system is loaded by name from the build tree, so the test runs
-    # before install.
+    # before install; the wind's, the atmosphere's and, from the
+    # environment, the waves' systems from wherever they are installed,
+    # merged or not.
     # The pose world runs the world's wind too, from gz_wind's lib.
     set_tests_properties(lens_drops_test PROPERTIES
       ENVIRONMENT
-        "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:${gz_wind_DIR}/../../../lib")
+        "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:${gz_wind_DIR}/../../../lib:${gz_atmosphere_DIR}/../../../lib:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH}")
   endif()
 
   # The drops show in a camera's images. Needs a GPU; skips without one,

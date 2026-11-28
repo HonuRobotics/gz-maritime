@@ -29,6 +29,10 @@
 /// grows with their water, then slide, shed beads and leave wet trails;
 /// they merge keeping their water, and dry: a drop keeps its contact circle
 /// while it evaporates, as water on glass does, and only its height falls.
+/// Sea water also reaches the lens: as spray, a burst of salty drops, and
+/// as a wave over the lens, which takes everything off it and leaves a
+/// sheet of water that drains, and beads. A salty drop that dries leaves
+/// its salt as a stain; a drop that lands on a stain takes it up again.
 /// The model steps at a fixed period of kStepPeriod, whatever the steps it
 /// is given, so it does not depend on the world's step size. Positions are
 /// in the image: x in [0, 1] of the width, y in [0, 1] of the height from
@@ -107,6 +111,28 @@ inline constexpr double kBeadGap = 1.05;
 /// than its contact circle, which a height map cannot hold.
 inline constexpr double kMaxContactAngle = 1.5707963267948966;
 
+/// \brief The most salt stains kept; the oldest goes first.
+inline constexpr std::size_t kMaxStains = 256;
+
+/// \brief The most drops one splash of spray throws on the lens.
+inline constexpr std::size_t kSplashDrops = 48;
+
+/// \brief Largest radius of a drop of spray, in image heights.
+inline constexpr double kSprayRadius = 0.03;
+
+/// \brief Beads a wave over the lens leaves behind.
+inline constexpr std::size_t kFloodBeads = 40;
+
+/// \brief Seconds for the sheet of water a wave leaves to drain to 1/e.
+inline constexpr double kSheetDrain = 1.5;
+
+/// \brief The sheet changes what the lens shows this many times as it
+/// drains from full to nothing.
+inline constexpr int kSheetLevels = 32;
+
+/// \brief Below this the sheet is gone.
+inline constexpr double kSheetGone = 0.03;
+
 /// \brief Refractive index of water.
 inline constexpr double kWaterIor = 1.333;
 
@@ -158,6 +184,27 @@ struct Drop
 
   /// \brief True while the drop slides.
   bool sliding{false};
+
+  /// \brief The salt it carries, in the units of Volume: a fresh drop of
+  /// sea water carries its salinity times radius^3. Drying does not take
+  /// it away; it is left as a stain when the drop is gone.
+  double salt{0.0};
+};
+
+/// \brief Salt a dried drop left on the lens.
+struct Stain
+{
+  /// \brief Centre, image coordinates as Drop.
+  double x{0.0};
+
+  /// \brief Centre, image coordinates as Drop.
+  double y{0.0};
+
+  /// \brief Radius, image heights: the contact circle of the drop.
+  double radius{0.0};
+
+  /// \brief How much salt, in the units of Drop::salt.
+  double salt{0.0};
 };
 
 /// \brief A wet film a sliding drop left behind, a segment.
@@ -335,7 +382,33 @@ class Drops
   /// out of range, or a full lens.
   public: bool Add(double _x, double _y, double _radius);
 
-  /// \brief Wipe the lens, trails included. Time, the schedule, the
+  /// \brief Spray: a burst of drops of sea water all over the lens, sizes
+  /// from kMinRadius to kSprayRadius, small ones the most. Every drop
+  /// takes six draws, kept or not, so a full lens does not change what
+  /// comes after.
+  /// \param[in] _amount How much, in (0, 1]: kSplashDrops times it drops,
+  /// rounded up. Not finite or not positive does nothing; more than 1 is
+  /// 1.
+  /// \param[in] _salinity How salty the water is, 0 fresh to 1 sea
+  /// water; clamped, and 1 if not finite.
+  /// \return How many drops were added.
+  public: std::size_t Splash(double _amount, double _salinity = 1.0);
+
+  /// \brief A wave over the lens: every drop, trail and stain goes, a
+  /// sheet of water covers the lens and drains in kSheetDrain, and
+  /// kFloodBeads beads are left, as Splash leaves its drops.
+  /// \param[in] _salinity As Splash.
+  public: void Flood(double _salinity = 1.0);
+
+  /// \brief The sheet of water a wave left, 1 just after it down to 0.
+  /// \return The sheet.
+  public: double Sheet() const;
+
+  /// \brief The salt stains on the lens.
+  /// \return The stains, oldest first.
+  public: const std::vector<Stain> &Stains() const;
+
+  /// \brief Wipe the lens: drops, trails, stains and the sheet. Time, the schedule, the
   /// generator and the count of drops spawned stay.
   public: void Clear();
 
@@ -352,6 +425,11 @@ class Drops
   /// \return The trails, oldest first.
   public: const std::vector<Trail> &Trails() const;
 
+  /// \brief Whether there is nothing on the lens: no drop, trail or
+  /// stain, and no sheet.
+  /// \return True if the lens is clean and dry.
+  public: bool Clean() const;
+
   /// \brief Seconds stepped since construction or the last Reset.
   /// \return The time.
   public: double Time() const;
@@ -366,8 +444,9 @@ class Drops
 
   /// \brief A counter that changes whenever what the lens shows may have
   /// changed enough to draw it again: a drop that landed, moved, merged or
-  /// went; a trail that came or went; drying, kDryLevels times over a dry
-  /// time; Add, Clear, Reset, SetParams.
+  /// went; a trail or a stain that came or went; drying, kDryLevels times
+  /// over a dry time; the sheet draining, kSheetLevels times; Add, Splash,
+  /// Flood, Clear, Reset, SetParams.
   /// \return The counter.
   public: std::uint64_t Generation() const;
 
@@ -379,6 +458,21 @@ class Drops
   /// \param[in,out] _check Per drop, whether it may newly touch another.
   /// \return True if any merged.
   private: bool Merge(std::vector<char> &_check);
+
+  /// \brief Put drops of spray on the lens.
+  /// \param[in] _count How many to draw.
+  /// \param[in] _salinity 0 to 1.
+  /// \return How many were kept.
+  private: std::size_t Spray(std::size_t _count, double _salinity);
+
+  /// \brief A drop takes up the stains whose centre it covers.
+  /// \param[in,out] _drop The drop.
+  /// \return True if it took any.
+  private: bool TakeUp(Drop &_drop);
+
+  /// \brief Leave a dried drop's salt as a stain.
+  /// \param[in] _drop The drop.
+  private: void LeaveStain(const Drop &_drop);
 
   /// \brief Draw the next arrival time if none is scheduled.
   /// \param[in] _from Time to draw from.
@@ -399,6 +493,12 @@ class Drops
 
   /// \brief The wet trails, oldest first.
   private: std::vector<Trail> trails;
+
+  /// \brief The salt stains, oldest first.
+  private: std::vector<Stain> stains;
+
+  /// \brief The sheet of water a wave left, 1 down to 0.
+  private: double sheet{0.0};
 
   /// \brief Seconds stepped, in whole periods.
   private: double time{0.0};

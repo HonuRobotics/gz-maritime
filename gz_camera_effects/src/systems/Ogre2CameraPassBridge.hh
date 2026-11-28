@@ -27,12 +27,14 @@
 // A pass is a fragment shader over the image the passes before it left,
 // with a block of numbers the system fills right before each frame and,
 // for a pass that asks for one, a map: a texture of numbers the system
-// draws. The camera owns the pass; a handle only refers to it.
+// draws, and with it, if asked for, a byte map of the same size, for what
+// changes far less often. The camera owns the pass; a handle only refers
+// to it.
 
 #include <stdint.h>
 
 /// \brief The version of this ABI. Change it with any function below.
-#define CAMERA_PASS_OGRE2_ABI 2
+#define CAMERA_PASS_OGRE2_ABI 3
 
 /// \brief How many vec4 the block of numbers holds: `uniform vec4 fx[8]`.
 #define CAMERA_PASS_VEC4 8
@@ -52,11 +54,14 @@ extern "C"
   /// \param[in] _stamp Simulation time of the frame, s.
   /// \param[out] _fx CAMERA_PASS_VEC4 * 4 floats, the shader's `fx`; as
   /// the last call left them when not written.
+  /// \param[out] _bytes For a pass with a byte map, the bytes to upload:
+  /// width * height, row 0 at the top, valid until the next call. NULL,
+  /// as the pass sets it before the call, if they did not change.
   /// \return For a pass with a map, the map to upload: width * height * 2
   /// floats, row 0 at the top, valid until the next call. NULL if it did
   /// not change, or the pass has no map.
   typedef const float *(*camera_pass_pull_t)(void *_context, double _stamp,
-      float *_fx);
+      float *_fx, const uint8_t **_bytes);
 
   /// \brief Whether the pass is wanted for the next frame. Asked before
   /// the frame's passes are chained. Render thread; cheap.
@@ -76,12 +81,16 @@ extern "C"
   /// `uniform float tanHalfH` (of the camera's horizontal field of view),
   /// `uniform vec2 pixel` (one pixel, in uv) and, with a map,
   /// `uniform sampler2D map` (two numbers a texel, in r and g, kept as
-  /// half floats) and `uniform vec2 texel` (one texel of it, in uv); one it
-  /// leaves out is not set.
+  /// half floats), `uniform vec2 texel` (one texel of it, in uv) and, with
+  /// a byte map, `uniform sampler2D byteMap` (in r, 0 to 1); one it leaves
+  /// out is not set.
   /// \param[in] _label A short name for the log and for Ogre's resources.
   /// \param[in] _mapWidth Texels across the map, in
   /// [1, CAMERA_PASS_MAP_MAX]; 0, with _mapHeight 0, for a pass with none.
   /// \param[in] _mapHeight Texels down the map.
+  /// \param[in] _byteMap Non-zero for a byte map too, of the map's size
+  /// (a byte a texel, all zeros until the first pull that brings one);
+  /// only with a map.
   /// \param[in] _pull Called right before each frame; not NULL.
   /// \param[in] _wanted Asked whether the next frame needs the pass; not
   /// NULL.
@@ -89,7 +98,7 @@ extern "C"
   /// \return The handle, or NULL if an argument is NULL, empty or out of
   /// range.
   camera_pass_t camera_pass_ogre2_create(const char *_vs, const char *_fs,
-      const char *_label, int _mapWidth, int _mapHeight,
+      const char *_label, int _mapWidth, int _mapHeight, int _byteMap,
       camera_pass_pull_t _pull, camera_pass_wanted_t _wanted,
       void *_context);
 

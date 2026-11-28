@@ -47,7 +47,12 @@
 
 #include "gz/sim/camera_effects/CameraPassClient.hh"
 #include "gz/sim/lens_drops/DropMap.hh"
+#include "gz/sim/atmosphere/Atmosphere.hh"
+#include "gz/sim/components/AtmosphereOptics.hh"
+#include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/lens_drops/Drops.hh"
+#include "gz/sim/lens_drops/Sea.hh"
+#include "gz/sim/waves/Eval.hh"
 #include "gz/sim/wind/WindSampler.hh"
 
 namespace
@@ -141,6 +146,10 @@ class LensDropsPrivate
   /// \return The map if it was drawn again, else null.
   public: const float *DrawMap(double _stamp);
 
+  /// \brief The version of the map's salt last handed to the pass. Render
+  /// thread.
+  public: std::uint64_t saltGiven{0};
+
   /// \brief What the world does to the lens this step, from the sensor's
   /// pose, its link's motion, the world's gravity and its wind. Sim thread.
   /// \param[in] _info The step.
@@ -196,6 +205,18 @@ class LensDropsPrivate
 
   /// \brief True to take the world's wind. Set in Configure.
   public: bool useWind{true};
+
+  /// \brief Watches the lens's height over the water, for spray and a wave
+  /// over the lens. Simulation thread only.
+  public: lens_drops::SeaWatch sea;
+
+  /// \brief World z of the still water, m.
+  public: double waterLevel{0.0};
+
+  /// \brief True while the rain is the world's (gz_atmosphere): the
+  /// sensor gave no <rain_rate> and none was set on the topic. Guarded by
+  /// mutex.
+  public: bool followRain{false};
 
   /// \brief The world's wind. Sim thread only.
   public: wind::WindSampler sampler;
@@ -276,6 +297,19 @@ void LensDrops::Configure(const Entity &_entity,
   }
   this->dataPtr->useWind = _sdf->Get<bool>("wind", true).first;
 
+  // The sea: spray near the water and a wave over the lens. Not watched
+  // without a <spray_height>.
+  lens_drops::SeaParams sea;
+  sea.sprayHeight = _sdf->Get<double>("spray_height", sea.sprayHeight).first;
+  sea.spraySpeed = _sdf->Get<double>("spray_speed", sea.spraySpeed).first;
+  sea.salinity = _sdf->Get<double>("salinity", sea.salinity).first;
+  this->dataPtr->sea = lens_drops::SeaWatch(sea);
+  this->dataPtr->waterLevel = _sdf->Get<double>("water_level", 0.0).first;
+  if (!std::isfinite(this->dataPtr->waterLevel))
+    this->dataPtr->waterLevel = 0.0;
+  // With no rain rate of its own, the lens is rained on as the world is
+  this->dataPtr->followRain = !_sdf->HasElement("rain_rate");
+
   lens_drops::Params params;
   params.rainRate = _sdf->Get<double>("rain_rate", params.rainRate).first;
   params.exposure = _sdf->Get<double>("exposure", params.exposure).first;
@@ -342,13 +376,20 @@ void LensDrops::Configure(const Entity &_entity,
   {
     return self->DrawMap(_stamp);
   };
-  // The lens wet and the drops enabled: asked before the frame's passes
-  // are chained, so the first wet frame has its drops
+  // The salt, drawn with the map, goes up only when its stains changed
+  setup.byteMap = [self](double) -> const std::uint8_t *
+  {
+    if (!self->map || self->map->SaltVersion() == self->saltGiven)
+      return nullptr;
+    self->saltGiven = self->map->SaltVersion();
+    return self->map->Salt().data();
+  };
+  // The lens wet (or salty) and the drops enabled: asked before the
+  // frame's passes are chained, so the first wet frame has its drops
   setup.wanted = [self]()
   {
     const std::lock_guard<std::mutex> lock(self->mutex);
-    return self->enabled && (!self->drops.List().empty() ||
-                             !self->drops.Trails().empty());
+    return self->enabled && !self->drops.Clean();
   };
   this->dataPtr->configured =
       this->dataPtr->client.Configure(_entity, _ecm, _eventMgr, setup);
@@ -404,16 +445,57 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
     const std::lock_guard<std::mutex> lock(this->dataPtr->mutex);
     idle = this->dataPtr->drops.Parameters().rainRate <= 0.0 &&
         this->dataPtr->drops.List().empty() &&
-        this->dataPtr->drops.Trails().empty();
+        this->dataPtr->drops.Trails().empty() &&
+        this->dataPtr->drops.Sheet() <= 0.0;
+  }
+  const double dt = std::chrono::duration<double>(_info.dt).count();
+  // The sea, every step while it is watched: how high the lens is over
+  // the water there, waves and all
+  lens_drops::SeaEvent sea;
+  if (this->dataPtr->sea.Watching())
+  {
+    const math::Vector3d at =
+        worldPose(this->dataPtr->client.Sensor(), _ecm).Pos();
+    double surface = this->dataPtr->waterLevel;
+    if (const auto *field =
+            _ecm.Component<components::Wavefield>(worldEntity(_ecm)))
+    {
+      surface += waves::SurfaceHeight(field->Data(), at.X(), at.Y(),
+          std::chrono::duration<double>(_info.simTime).count());
+    }
+    sea = this->dataPtr->sea.Step(dt, at.Z() - surface);
+  }
+  // The world's rain, for a lens with none of its own: asked with the
+  // state, five times a second
+  std::optional<double> worldRain;
+  if (due)
+  {
+    if (const auto *air =
+            _ecm.Component<components::AtmosphereOptics>(worldEntity(_ecm)))
+    {
+      worldRain = air->Data().rainRate;
+    }
   }
   std::optional<lens_drops::Environment> env;
   if (!idle || due)
     env = this->dataPtr->Environment(_info, _ecm);
   {
     const std::lock_guard<std::mutex> lock(this->dataPtr->mutex);
+    if (worldRain && this->dataPtr->followRain &&
+        this->dataPtr->drops.Parameters().rainRate != *worldRain)
+    {
+      lens_drops::Params params = this->dataPtr->drops.Parameters();
+      params.rainRate = *worldRain;
+      this->dataPtr->drops.SetParams(params);
+    }
     if (env)
       this->dataPtr->drops.SetEnvironment(*env);
-    this->dataPtr->drops.Step(std::chrono::duration<double>(_info.dt).count());
+    const double salinity = this->dataPtr->sea.Parameters().salinity;
+    if (sea.flood)
+      this->dataPtr->drops.Flood(salinity);
+    else if (sea.splash > 0.0)
+      this->dataPtr->drops.Splash(sea.splash, salinity);
+    this->dataPtr->drops.Step(dt);
   }
 
   if (!due)
@@ -438,6 +520,11 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
     SetInt(msg, "sliding", static_cast<int>(this->dataPtr->drops.Sliding()));
     SetInt(msg, "count",
            static_cast<int>(this->dataPtr->drops.List().size()));
+    SetInt(msg, "stains",
+           static_cast<int>(this->dataPtr->drops.Stains().size()));
+    SetDouble(msg, "sheet", this->dataPtr->drops.Sheet());
+    SetBool(msg, "under", this->dataPtr->sea.Under());
+    SetBool(msg, "rain_from_world", this->dataPtr->followRain);
     SetInt(msg, "draws", static_cast<int>(this->dataPtr->draws));
     SetBool(msg, "enabled", this->dataPtr->enabled);
   }
@@ -460,6 +547,7 @@ void LensDrops::Reset(const UpdateInfo &, EntityComponentManager &)
     this->dataPtr->drops.Reset(this->dataPtr->seed ^
         lens_drops::Hash(this->dataPtr->client.CameraName()));
   }
+  this->dataPtr->sea.Forget();
   this->dataPtr->lastState = std::chrono::steady_clock::duration::zero();
   this->dataPtr->published = false;
 }
@@ -516,6 +604,8 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
   lens_drops::Params params = this->drops.Parameters();
   bool changed = false;
   bool clear = false;
+  bool flood = false;
+  double splash = 0.0;
   std::map<std::string, double> add;
   for (const auto &[key, value] : _msg.params())
   {
@@ -523,7 +613,8 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
     const bool known = key == "enabled" || key == "rain_rate" ||
         key == "exposure" || key == "focus" || key == "dry_time" ||
         key == "clear" || key == "contact_angle" || key == "slide_radius" ||
-        key == "add_x" || key == "add_y" || key == "add_radius";
+        key == "add_x" || key == "add_y" || key == "add_radius" ||
+        key == "splash" || key == "flood";
     if (!known)
     {
       gzwarn << "[LensDrops] unknown key [" << key << "] on " << this->base
@@ -539,13 +630,21 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
       this->enabled = number != 0.0;
     else if (key == "clear")
       clear = number != 0.0;
+    else if (key == "flood")
+      flood = number != 0.0;
+    else if (key == "splash")
+      splash = number;
     else if (key == "add_x" || key == "add_y" || key == "add_radius")
       add[key] = number;
     else
     {
       changed = true;
       if (key == "rain_rate")
+      {
         params.rainRate = number;
+        // A rain of its own now: the world's is no longer followed
+        this->followRain = false;
+      }
       else if (key == "exposure")
         params.exposure = number;
       else if (key == "focus")
@@ -569,6 +668,11 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
     this->drops.SetParams(params);
   if (clear)
     this->drops.Clear();
+  // Sea water by hand, as salty as the sea's
+  if (flood)
+    this->drops.Flood(this->sea.Parameters().salinity);
+  if (splash > 0.0)
+    this->drops.Splash(splash, this->sea.Parameters().salinity);
   if (!add.empty())
   {
     const bool partial = add.size() != 3;
@@ -613,9 +717,7 @@ const float *LensDropsPrivate::DrawMap(double _stamp)
   bool shown{false};
   {
     const std::lock_guard<std::mutex> lock(this->mutex);
-    const bool wet =
-        !this->drops.List().empty() || !this->drops.Trails().empty();
-    shown = this->enabled && wet;
+    shown = this->enabled && !this->drops.Clean();
     if (!this->drewOnce || this->drops.Generation() != this->drawn)
     {
       copy.emplace(this->drops);

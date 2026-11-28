@@ -153,7 +153,11 @@ class State
     {
       if (value.type() == msgs::Any::DOUBLE)
         this->values[key] = value.double_value();
-      else if (key == "count")
+      else if (value.type() == msgs::Any::INT32)
+        this->values[key] = value.int_value();
+      else if (value.type() == msgs::Any::BOOLEAN)
+        this->values[key] = value.bool_value() ? 1.0 : 0.0;
+      if (key == "count")
         this->count = value.int_value();
       else if (key == "attached")
         this->attached = value.bool_value();
@@ -694,6 +698,137 @@ TEST(LensDropsEnvironment, GravityIsTheWorlds)
   ASSERT_TRUE(level.WaitFor(0.401));
   EXPECT_NEAR(level.Value("gravity_x"), -2.0 / 9.80665, 1e-3);
   EXPECT_NEAR(level.Value("gravity_y"), 4.0 / 9.80665, 1e-3);
+}
+
+namespace
+{
+/// \brief The topics of a camera in the sea world.
+std::string SeaTopic(const std::string &_model, const std::string &_leaf)
+{
+  return "/world/lens_drops_sea/model/" + _model +
+      "/link/link/sensor/camera/lens_drops/" + _leaf;
+}
+
+/// \brief A server on the sea world.
+ServerConfig SeaConfig()
+{
+  ServerConfig config;
+  config.SetSdfFile(common::joinPaths(TEST_WORLD_DIR, "lens_drops_sea.sdf"));
+  return config;
+}
+}  // namespace
+
+//////////////////////////////////////////////////
+// A wave over a lens that watches the sea: it is under for a part of each
+// period, and when it comes out it is flooded, a sheet and beads. A lens
+// 5 m up, and one at the water that does not watch the sea, stay dry.
+TEST(LensDropsSea, AWaveOverTheLensFloodsIt)
+{
+  State awash(SeaTopic("awash", "state"));
+  State high(SeaTopic("high", "state"));
+  State unwatched(SeaTopic("unwatched", "state"));
+  Server server(SeaConfig());
+  bool under = false;
+  bool sheet = false;
+  int beads = 0;
+  // Two periods of the wave, a state every 0.2 s
+  for (int i = 1; i <= 40; ++i)
+  {
+    ASSERT_TRUE(StepUntil(server, awash, 0.2 * i));
+    under = under || awash.Value("under") > 0.5;
+    sheet = sheet || awash.Value("sheet") > 0.0;
+    beads = std::max(beads, awash.Count());
+  }
+  EXPECT_TRUE(under) << "the wave never went over the lens";
+  EXPECT_TRUE(sheet) << "no sheet of water after the wave";
+  // 40 are thrown; on this small image those under a texel of the map
+  // are not kept, and some merge
+  EXPECT_GE(beads, 10) << "no beads left by the wave";
+  ASSERT_TRUE(high.WaitFor(7.8));
+  EXPECT_EQ(high.Count(), 0);
+  EXPECT_DOUBLE_EQ(high.Value("sheet"), 0.0);
+  EXPECT_DOUBLE_EQ(high.Value("under"), 0.0);
+  ASSERT_TRUE(unwatched.WaitFor(7.8));
+  EXPECT_EQ(unwatched.Count(), 0) << "a lens that does not watch the sea";
+  EXPECT_DOUBLE_EQ(unwatched.Value("sheet"), 0.0);
+}
+
+//////////////////////////////////////////////////
+// A lens the wave comes close to, fast, is sprayed but never covered; its
+// drops dry in a second and leave their salt as stains.
+TEST(LensDropsSea, SprayNearTheWaterLeavesSalt)
+{
+  State spray(SeaTopic("spray", "state"));
+  Server server(SeaConfig());
+  int drops = 0;
+  double stains = 0.0;
+  for (int i = 1; i <= 60; ++i)
+  {
+    ASSERT_TRUE(StepUntil(server, spray, 0.2 * i));
+    drops = std::max(drops, spray.Count());
+    stains = std::max(stains, spray.Value("stains"));
+    EXPECT_DOUBLE_EQ(spray.Value("under"), 0.0);
+    EXPECT_DOUBLE_EQ(spray.Value("sheet"), 0.0);
+  }
+  EXPECT_GT(drops, 0) << "no spray in three periods";
+  EXPECT_GT(stains, 0.0) << "the spray left no salt";
+}
+
+//////////////////////////////////////////////////
+// Spray and a wave by hand, on the set topic; a wipe takes it all.
+TEST(LensDropsSea, SplashAndFloodOnTheSetTopic)
+{
+  State high(SeaTopic("high", "state"));
+  Server server(SeaConfig());
+  Advance(server, 10);
+  ASSERT_TRUE(Set(SeaTopic("high", "set"), {{"splash", 0.5}}));
+  ASSERT_TRUE(StepUntil(server, high, 0.4));
+  EXPECT_GT(high.Count(), 10);
+  EXPECT_DOUBLE_EQ(high.Value("sheet"), 0.0);
+
+  ASSERT_TRUE(Set(SeaTopic("high", "set"), {{"flood", 1.0}}));
+  ASSERT_TRUE(StepUntil(server, high, 0.6));
+  EXPECT_GT(high.Value("sheet"), 0.5);
+
+  ASSERT_TRUE(Set(SeaTopic("high", "set"), {{"clear", 1.0}}));
+  ASSERT_TRUE(StepUntil(server, high, 1.0));
+  EXPECT_EQ(high.Count(), 0);
+  EXPECT_DOUBLE_EQ(high.Value("sheet"), 0.0);
+  EXPECT_DOUBLE_EQ(high.Value("stains"), 0.0);
+}
+
+//////////////////////////////////////////////////
+// A lens with no rain rate of its own is rained on as the world is, and
+// follows it; one with its own keeps it; and a rain set on the lens's
+// topic is its own from then on.
+TEST(LensDropsSea, TheWorldsRainUnlessTheLensHasItsOwn)
+{
+  State world(SeaTopic("world_rain", "state"));
+  State own(SeaTopic("own_rain", "state"));
+  Server server(SeaConfig());
+  ASSERT_TRUE(StepUntil(server, world, 0.6));
+  ASSERT_TRUE(own.WaitFor(0.6));
+  EXPECT_DOUBLE_EQ(world.Rain(), 60.0);
+  EXPECT_DOUBLE_EQ(world.Value("rain_from_world"), 1.0);
+  EXPECT_DOUBLE_EQ(own.Rain(), 5.0);
+  EXPECT_DOUBLE_EQ(own.Value("rain_from_world"), 0.0);
+
+  // The world's rain changes: the lens follows
+  ASSERT_TRUE(Set("/world/lens_drops_sea/atmosphere/set",
+                  {{"rain_rate", 15.0}}));
+  ASSERT_TRUE(StepUntil(server, world, 1.4));
+  ASSERT_TRUE(own.WaitFor(1.4));
+  EXPECT_DOUBLE_EQ(world.Rain(), 15.0);
+  EXPECT_DOUBLE_EQ(own.Rain(), 5.0);
+
+  // A rain of its own, from the topic: the world's is left
+  ASSERT_TRUE(Set(SeaTopic("world_rain", "set"), {{"rain_rate", 2.0}}));
+  Advance(server, 400);
+  ASSERT_TRUE(Set("/world/lens_drops_sea/atmosphere/set",
+                  {{"rain_rate", 90.0}}));
+  ASSERT_TRUE(StepUntil(server, world, 2.8));
+  EXPECT_DOUBLE_EQ(world.Rain(), 2.0);
+  EXPECT_DOUBLE_EQ(world.Value("rain_from_world"), 0.0);
 }
 
 //////////////////////////////////////////////////

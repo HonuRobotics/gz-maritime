@@ -20,8 +20,14 @@
   <depend>gz_camera_effects</depend>
   <!-- The world's wind, which brings rain onto the lens and pushes drops. -->
   <depend>gz_wind</depend>
+  <!-- The water's surface, for spray and a wave over the lens. -->
+  <depend>gz_waves</depend>
+  <!-- The world's rain, for a lens with no rain rate of its own. -->
+  <depend>gz_atmosphere</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
+  <!-- The sea world's waves -->
+  <test_depend>gz_waves_provider_gerstner</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 

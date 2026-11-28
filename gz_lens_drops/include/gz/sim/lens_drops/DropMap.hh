@@ -49,8 +49,17 @@ inline constexpr double kWobbleReach = 1.9;
 /// \brief Wetness of a fresh trail at its middle, in [0, 1].
 inline constexpr double kFilmWetness = 0.6;
 
-/// \brief Floats per texel of a map: height of water, wet film.
+/// \brief Floats per texel of a map: height of water, wet film. The salt
+/// is a plane of its own, a byte a texel, which changes far less often.
 inline constexpr std::size_t kMapChannels = 2;
+
+/// \brief How much of a salt stain's salt lies in its rim: a drying drop
+/// carries its salt outwards, and leaves a ring.
+inline constexpr double kStainRim = 0.65;
+
+/// \brief The salt, over radius^3, that hides all behind a stain's rim: a
+/// dried drop of sea water.
+inline constexpr double kStainFull = 1.0;
 
 /// \brief Height of water in a cap cut from a sphere, at a distance from
 /// its centre: what CapHeight and DropMap both use.
@@ -80,7 +89,7 @@ double CapHeight(double _rho, double _radius, double _contactAngle);
 
 /// \brief The drops on a lens as a map for the shader: per texel the height
 /// of water, in image heights, and the wet film, in [0, 1], blurred by the
-/// defocus. A drying drop keeps its contact circle; its height scales with
+/// defocus; and, apart, the salt left by dried drops, 0 to 255. A drying drop keeps its contact circle; its height scales with
 /// the water left. Built on the CPU; no renderer dependency.
 class DropMap
 {
@@ -110,10 +119,33 @@ class DropMap
                       const std::vector<Trail> &_trails,
                       const Params &_params);
 
+  /// \brief Draw drops, trails, salt stains and the sheet a wave left,
+  /// blurred by the parameters' focus.
+  /// \param[in] _drops The drops.
+  /// \param[in] _trails The trails.
+  /// \param[in] _stains The salt stains.
+  /// \param[in] _sheet The sheet of water over the whole lens, 0 to 1: the
+  /// film is at least this everywhere.
+  /// \param[in] _params The parameters, sanitized.
+  public: void Render(const std::vector<Drop> &_drops,
+                      const std::vector<Trail> &_trails,
+                      const std::vector<Stain> &_stains, double _sheet,
+                      const Params &_params);
+
   /// \brief The map.
   /// \return Width * Height * kMapChannels floats, row 0 at the top: height
   /// of water (image heights), wet film [0, 1].
   public: const std::vector<float> &Data() const;
+
+  /// \brief The salt stains as last drawn.
+  /// \return Width * Height bytes, row 0 at the top: 0 for clean glass to
+  /// 255 for the thickest salt. Drawn again only by a Render given other
+  /// stains than the last.
+  public: const std::vector<std::uint8_t> &Salt() const;
+
+  /// \brief A counter that goes up each time the salt is drawn again.
+  /// \return The counter; 0 before any salt was drawn.
+  public: std::uint64_t SaltVersion() const;
 
   /// \brief How many texels hold a drop.
   /// \param[in] _threshold Height, image heights, above which a texel
@@ -142,6 +174,23 @@ class DropMap
 
   /// \brief The map, kMapChannels floats a texel.
   private: std::vector<float> data;
+
+  /// \brief The salt, a byte a texel, and whether it holds any.
+  private: std::vector<std::uint8_t> salt;
+  private: bool salty{false};
+
+  /// \brief The stains the salt was drawn from, and for what image shape.
+  private: std::vector<Stain> drawnStains;
+  private: double drawnAspect{0.0};
+
+  /// \brief Goes up each time the salt is drawn again.
+  private: std::uint64_t saltVersion{0};
+
+  /// \brief Draw the salt plane from stains, if they are not those it was
+  /// last drawn from.
+  /// \param[in] _stains The stains.
+  /// \param[in] _aspect Image width over height.
+  private: void RenderSalt(const std::vector<Stain> &_stains, double _aspect);
 
   /// \brief Scratch planes of the blur, sized once.
   private: std::vector<float> plane, other, line, acc;

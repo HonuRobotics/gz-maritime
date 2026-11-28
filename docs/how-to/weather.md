@@ -44,8 +44,8 @@ Rain is drawn as streaks in front of everything, and it hides far things
 as fog does.
 
 The drops on a camera's lens are another package's: see
-[Rain on the lens](lens-drops.md), and give the lens the same
-`<rain_rate>`.
+[Rain on the lens](lens-drops.md). A lens with no `<rain_rate>` of its own
+takes the world's, so the air and the lens agree.
 
 ## Change it while the world runs
 

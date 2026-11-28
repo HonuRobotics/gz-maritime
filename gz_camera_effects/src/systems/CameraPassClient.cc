@@ -394,6 +394,7 @@ bool CameraPassClient::AttachTo(void *_camera, const std::string &_name)
   target->plugin = _name != this->cameraName;
   camera_pass_t made = api.create(this->vsText.c_str(), this->fsText.c_str(),
       label.c_str(), this->setup.mapWidth, this->setup.mapHeight,
+      this->setup.mapWidth > 0 && this->setup.byteMap ? 1 : 0,
       &CameraPassClient::PullThunk, &CameraPassClient::WantedThunk,
       target.get());
   if (!made || !api.attach(made, static_cast<rendering::Camera *>(_camera),
@@ -450,7 +451,7 @@ void CameraPassClient::Release()
 
 //////////////////////////////////////////////////
 const float *CameraPassClient::PullThunk(void *_context, double _stamp,
-    float *_fx)
+    float *_fx, const std::uint8_t **_bytes)
 {
   auto *target = static_cast<Target *>(_context);
   CameraPassClient *self = target->client;
@@ -469,6 +470,18 @@ const float *CameraPassClient::PullThunk(void *_context, double _stamp,
       self->lastMap = drawn;
       ++self->mapGeneration;
     }
+    const std::uint8_t *bytes =
+        self->setup.byteMap ? self->setup.byteMap(_stamp) : nullptr;
+    if (bytes)
+    {
+      self->lastBytes = bytes;
+      ++self->bytesGeneration;
+    }
+  }
+  if (self->lastBytes && target->bytesSeen != self->bytesGeneration)
+  {
+    target->bytesSeen = self->bytesGeneration;
+    *_bytes = self->lastBytes;
   }
   if (!self->lastMap || target->mapSeen == self->mapGeneration)
     return nullptr;

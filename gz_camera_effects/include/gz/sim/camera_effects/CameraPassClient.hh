@@ -80,6 +80,13 @@ class CameraPassClient
   /// change. Called once per frame stamp, whatever the cameras.
   public: using Map = std::function<const float *(double)>;
 
+  /// \brief Draws the pass's byte map for a frame, given its simulation
+  /// time, s, right after the map. It returns mapWidth * mapHeight bytes,
+  /// row 0 at the top, valid until the next call that returns some, or
+  /// null if they did not change. For what changes far less often than the
+  /// map. Called once per frame stamp, whatever the cameras.
+  public: using ByteMap = std::function<const std::uint8_t *(double)>;
+
   /// \brief Whether the next frame needs the pass.
   public: using Wanted = std::function<bool()>;
 
@@ -116,6 +123,10 @@ class CameraPassClient
 
     /// \brief Called after pull, for a pass with a map. Render thread.
     Map map;
+
+    /// \brief Called after map, for a pass with a map that wants a byte
+    /// map too: the shader's `uniform sampler2D byteMap`. Render thread.
+    ByteMap byteMap;
 
     /// \brief Asked before each frame. Render thread.
     Wanted wanted;
@@ -192,6 +203,8 @@ class CameraPassClient
     void *pass{nullptr};
     /// \brief The map generation its pass has; 0 for none.
     std::uint64_t mapSeen{0};
+    /// \brief The byte map generation its pass has; 0 for none.
+    std::uint64_t bytesSeen{0};
   };
 
   /// \brief Make a pass and put it on a camera. Render thread.
@@ -202,7 +215,8 @@ class CameraPassClient
 
   /// \brief The bridge's callbacks.
   private: static const float *PullThunk(void *_context, double _stamp,
-                                         float *_fx);
+                                         float *_fx,
+                                         const std::uint8_t **_bytes);
   private: static int WantedThunk(void *_context);
 
   /// \brief What makes the pass.
@@ -228,6 +242,10 @@ class CameraPassClient
   private: double mapStamp{-1.0};
   private: const float *lastMap{nullptr};
   private: std::uint64_t mapGeneration{0};
+
+  /// \brief The same for the byte map.
+  private: const std::uint8_t *lastBytes{nullptr};
+  private: std::uint64_t bytesGeneration{0};
 
   /// \brief The shaders, read once.
   private: std::string vsText;

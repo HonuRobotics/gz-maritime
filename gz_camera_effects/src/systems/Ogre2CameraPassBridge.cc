@@ -27,6 +27,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <memory>
 #include <mutex>
@@ -128,10 +129,12 @@ class CameraPass : public gz::rendering::Ogre2RenderPass
   /// \param[in] _label A short name, for the log and Ogre's resources.
   /// \param[in] _mapWidth Texels across the map; 0 for none.
   /// \param[in] _mapHeight Texels down the map; 0 for none.
+  /// \param[in] _byteMap Whether a byte map of the map's size comes too.
   /// \param[in] _link The calls back into the system.
   public: CameraPass(const std::string &_vs, const std::string &_fs,
                      const std::string &_label, unsigned int _mapWidth,
-                     unsigned int _mapHeight, std::shared_ptr<Link> _link);
+                     unsigned int _mapHeight, bool _byteMap,
+                     std::shared_ptr<Link> _link);
 
   /// \brief Destructor: frees what it made in Ogre. Render thread, as the
   /// camera that owns it goes.
@@ -157,6 +160,10 @@ class CameraPass : public gz::rendering::Ogre2RenderPass
   /// \brief Copy a map into the texture, as half floats.
   /// \param[in] _map mapWidth * mapHeight * 2 floats.
   private: void Upload(const float *_map);
+
+  /// \brief Copy a byte map into its texture.
+  /// \param[in] _bytes mapWidth * mapHeight bytes.
+  private: void UploadBytes(const uint8_t *_bytes);
 
   /// \brief Whether Ogre found a shader not to compile when it first drew
   /// it.
@@ -186,6 +193,11 @@ class CameraPass : public gz::rendering::Ogre2RenderPass
   /// \brief The map's texture. Null with no map, and until created.
   private: Ogre::TextureGpu *texture{nullptr};
 
+  /// \brief Whether a byte map comes with the map, and its texture: null
+  /// without one, and until created.
+  private: const bool byteMap;
+  private: Ogre::TextureGpu *byteTexture{nullptr};
+
   /// \brief The texture manager, which owns the texture.
   private: Ogre::TextureGpuManager *manager{nullptr};
 
@@ -207,9 +219,9 @@ struct Handle
 //////////////////////////////////////////////////
 CameraPass::CameraPass(const std::string &_vs, const std::string &_fs,
     const std::string &_label, unsigned int _mapWidth,
-    unsigned int _mapHeight, std::shared_ptr<Link> _link)
+    unsigned int _mapHeight, bool _byteMap, std::shared_ptr<Link> _link)
   : vs(_vs), fs(_fs), label(_label), link(std::move(_link)),
-    mapWidth(_mapWidth), mapHeight(_mapHeight)
+    mapWidth(_mapWidth), mapHeight(_mapHeight), byteMap(_byteMap)
 {
   // Off until the system says it is wanted
   this->enabled = false;
@@ -236,6 +248,8 @@ CameraPass::~CameraPass()
       Ogre::MaterialManager::getSingleton().remove(this->material);
     if (this->manager && this->texture)
       this->manager->destroyTexture(this->texture);
+    if (this->manager && this->byteTexture)
+      this->manager->destroyTexture(this->byteTexture);
     auto &programs = Ogre::HighLevelGpuProgramManager::getSingleton();
     if (this->vsProgram)
       programs.remove(this->vsProgram);
@@ -293,12 +307,15 @@ void CameraPass::PreRender(const gz::rendering::CameraPtr &_camera)
         return;
       const double stamp = std::chrono::duration<double>(
           _camera->Scene()->Time()).count();
+      const uint8_t *bytes{nullptr};
       const float *map =
-          this->link->pull(this->link->context, stamp, this->fx);
-      // The map is the system's until its next pull, which this lock keeps
-      // from coming: upload it now
+          this->link->pull(this->link->context, stamp, this->fx, &bytes);
+      // The maps are the system's until its next pull, which this lock
+      // keeps from coming: upload them now
       if (map && this->texture)
         this->Upload(map);
+      if (bytes && this->byteTexture)
+        this->UploadBytes(bytes);
     }
     if (!this->material)
       return;
@@ -352,6 +369,30 @@ void CameraPass::Upload(const float *_map)
   this->manager->removeStagingTexture(staging);
   if (!this->texture->isDataReady())
     this->texture->notifyDataIsReady();
+}
+
+//////////////////////////////////////////////////
+void CameraPass::UploadBytes(const uint8_t *_bytes)
+{
+  this->byteTexture->scheduleTransitionTo(Ogre::GpuResidency::Resident);
+  Ogre::StagingTexture *staging = this->manager->getStagingTexture(
+      this->mapWidth, this->mapHeight, 1u, 1u, Ogre::PFG_R8_UNORM);
+  if (!staging)
+    throw std::runtime_error("no staging texture for its byte map");
+  staging->startMapRegion();
+  Ogre::TextureBox box = staging->mapRegion(this->mapWidth, this->mapHeight,
+      1u, 1u, Ogre::PFG_R8_UNORM);
+  for (unsigned int row = 0; row < this->mapHeight; ++row)
+  {
+    std::memcpy(box.at(0, row, 0),
+                _bytes + static_cast<std::size_t>(row) * this->mapWidth,
+                this->mapWidth);
+  }
+  staging->stopMapRegion();
+  staging->upload(box, this->byteTexture, 0u);
+  this->manager->removeStagingTexture(staging);
+  if (!this->byteTexture->isDataReady())
+    this->byteTexture->notifyDataIsReady();
 }
 
 //////////////////////////////////////////////////
@@ -427,6 +468,23 @@ void CameraPass::CreateRenderPass()
       this->Upload(zeros.data());
     }
 
+    // Unit 2: the byte map, all zeros until the first pull that brings one.
+    if (this->texture && this->byteMap)
+    {
+      this->byteTexture = this->manager->createOrRetrieveTexture(
+          "CameraPassBytes_" + id, Ogre::GpuPageOutStrategy::SaveToSystemRam,
+          Ogre::TextureFlags::ManualTexture, Ogre::TextureTypes::Type2D);
+      this->byteTexture->setResolution(this->mapWidth, this->mapHeight);
+      this->byteTexture->setNumMipmaps(1u);
+      this->byteTexture->setPixelFormat(Ogre::PFG_R8_UNORM);
+      Ogre::TextureUnitState *unit = pass->createTextureUnitState();
+      unit->setTexture(this->byteTexture);
+      unit->setSamplerblock(samplerblock);
+      const std::vector<uint8_t> zeros(
+          static_cast<std::size_t>(this->mapWidth) * this->mapHeight, 0u);
+      this->UploadBytes(zeros.data());
+    }
+
     Ogre::GpuProgramParametersSharedPtr fsParams =
         pass->getFragmentProgramParameters();
     // A shader need not use every number the pass offers
@@ -434,6 +492,8 @@ void CameraPass::CreateRenderPass()
     fsParams->setNamedConstant("RT", 0);
     if (this->texture)
       fsParams->setNamedConstant("map", 1);
+    if (this->byteTexture)
+      fsParams->setNamedConstant("byteMap", 2);
     this->material->load();
 
     // The node gz-rendering's render target chains between the scene pass
@@ -480,7 +540,7 @@ int camera_pass_ogre2_abi_version(void)
 
 //////////////////////////////////////////////////
 camera_pass_t camera_pass_ogre2_create(const char *_vs, const char *_fs,
-    const char *_label, int _mapWidth, int _mapHeight,
+    const char *_label, int _mapWidth, int _mapHeight, int _byteMap,
     camera_pass_pull_t _pull, camera_pass_wanted_t _wanted, void *_context)
 {
   if (!_vs || !_fs || !_label || !*_vs || !*_fs || !*_label || !_pull ||
@@ -495,6 +555,9 @@ camera_pass_t camera_pass_ogre2_create(const char *_vs, const char *_fs,
   {
     return nullptr;
   }
+  // A byte map only beside a map
+  if (_byteMap && noMap)
+    return nullptr;
   try
   {
     auto handle = std::make_unique<Handle>();
@@ -504,7 +567,7 @@ camera_pass_t camera_pass_ogre2_create(const char *_vs, const char *_fs,
     handle->link->context = _context;
     handle->pass = std::make_shared<CameraPass>(_vs, _fs, _label,
         static_cast<unsigned int>(_mapWidth),
-        static_cast<unsigned int>(_mapHeight), handle->link);
+        static_cast<unsigned int>(_mapHeight), _byteMap != 0, handle->link);
     return handle.release();
   }
   catch (...)

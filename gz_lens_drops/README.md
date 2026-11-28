@@ -80,7 +80,11 @@ Ogre Next bridge. This package links no renderer.
 
 | Element | Default | Range | What |
 |---|---|---|---|
-| `<rain_rate>` | 0 | 0 to 1000 mm/h | Rain. |
+| `<rain_rate>` | the world's | 0 to 1000 mm/h | Rain. Without the element the lens is rained on as the world is: the rain of its atmosphere (`gz_atmosphere`), followed as it changes, or none in a world without one. |
+| `<spray_height>` | 0 | 0 to 10 m | How close to the water the lens must be for spray to reach it. 0: the sea is not watched, and neither spray nor a wave over the lens happens by itself. |
+| `<spray_speed>` | 1.5 | 0.1 to 20 m/s | The speed the lens and the water close at that throws a full splash; from half of it, the first drops. |
+| `<salinity>` | 1 | 0 to 1 | How salty the water of the spray and the waves is: 1 is sea water, 0 fresh. |
+| `<water_level>` | 0 | m | World z of the still water, under the waves. |
 | `<exposure>` | 1 | 0 to 1 | How open the lens is to the rain: less behind a hood. |
 | `<focus>` | 0.5 | 0 to 1 | 0 for drops on the lens itself, out of focus; 1 for drops on a window some way ahead, sharp. |
 | `<dry_time>` | 20 | 0.1 to 3600 s | How long a drop lasts; a trail lasts half that. |
@@ -104,7 +108,9 @@ With `<sensor>` the sensor's scoped name, for example
   - `enabled`, `rain_rate`, `exposure`, `focus`, `dry_time`,
     `contact_angle` and `slide_radius`, each a number (a double, an integer
     or a boolean);
-  - `clear`: non-zero wipes the lens, trails included;
+  - `clear`: non-zero wipes the lens, trails, salt and all;
+  - `splash`: spray by hand, 0 to 1 of a full splash (48 drops);
+  - `flood`: non-zero is a wave over the lens;
   - `add_x`, `add_y` and `add_radius`, together, put one still drop on the
     lens: x and y from the image's top left, in [0, 1] of its width and
     height, the radius in (0, 0.12] image heights. A drop out of range, or
@@ -117,6 +123,10 @@ With `<sensor>` the sensor's scoped name, for example
   simulation time:
   - the parameters above;
   - `count`, drops on the lens, and `sliding`, how many of them slide;
+  - `stains`, the salt stains on the lens; `sheet`, the sheet of water a
+    wave left, 1 down to 0; `under`, whether the lens is under the water
+    (with a `<spray_height>` only);
+  - `rain_from_world`, true while the rain rate is the world's;
   - `covered`, the share of the drop map with water;
   - `flux`, the rain flux factor: 1 is a lens facing up in still air;
   - `gravity_x` and `gravity_y`, gravity along the lens, in g, to the
@@ -180,13 +190,43 @@ same seed gives the same drops whatever the world's step size.
   dries, and is gone after `dry_time`; a bead dries with the drop it left;
   a trail fades in half the time. Merging adds the water, so mist on a
   nearly dry drop does not make it tall again.
-- **Capacity.** The lens holds at most 512 drops and 512 trails; the
-  oldest trail goes first.
+- **Capacity.** The lens holds at most 512 drops, 512 trails and 256
+  salt stains; the oldest trail or stain goes first.
 - **Time.** A paused world keeps its drops. A world reset wipes the lens
   and starts the seed again.
 
+### Sea water: spray, a wave, and salt
+
+- **Watching the sea.** With a `<spray_height>` the system asks, every
+  step, how high the lens is over the water there: the still
+  `<water_level>` and the world's wave field over it (`gz_waves`' drawn
+  surface; flat without a wave system). Without one it asks nothing.
+- **Spray.** Within the spray height of the water, an approach faster
+  than half the `<spray_speed>` is followed. When it ends, with the lens
+  at the water (a fifth of the spray height) or the closing easing off, a
+  splash is thrown: up to 48 drops all over the lens, small ones the most,
+  by the square of the fastest closing over the spray speed. One approach
+  throws one splash, and two are at least 0.4 s apart.
+- **A wave over the lens.** While the lens is under the water nothing is
+  added (`gz_underwater_rendering` draws the water). When it comes out,
+  everything that was on it is gone, a sheet of water covers it and drains
+  in 1.5 s, and 40 beads are left, which slide and dry like any drop.
+- **Salt.** A drop of spray or a bead carries salt, by the `<salinity>`
+  and its water. Sliding, shedding beads and merging keep the salt. A
+  drop that dries leaves it as a stain the size of its contact circle,
+  most of it in a ring at the rim, as a drying drop does. A stain blurs
+  and whitens what is behind it. A drop that lands on a stain takes the
+  salt up again, so rain washes a lens slowly, a wave at once, and
+  `clear` wipes it.
+- **Step size.** Like the drops, none of this depends on the world's
+  step: the sheet drains by its exact decay, and the watcher smooths the
+  closing speed over 50 ms whatever the step.
+
 ### The camera's view
 
+- **The salt** is the pass's byte map (`gz_camera_effects`), a byte a
+  texel, uploaded only when a stain comes or goes: rain alone costs what
+  it did without it.
 - **The drop map.** Two half floats a texel: water height and trail film.
   A drop's height is a spherical cap meeting the lens at the contact
   angle, scaled by how much water is left. The map is blurred by up to 4
@@ -199,7 +239,12 @@ same seed gives the same drops whatever the world's step size.
 - **Cost.** The map is drawn on the render thread, once per camera frame
   and only when the drops changed: drying alone redraws it at most 64
   times over a dry time. A full lens of 512 drops takes about 3 ms at
-  640x360. A dry lens costs nothing: the pass is off.
+  640x360. A dry lens costs nothing: the pass is off. On an NVIDIA RTX 3080 with a
+  1920x1080 camera at 30 Hz over FFT waves, unthrottled, the real time
+  factor is 2.3 with a dry lens and 1.4 at 25 and at 100 mm/h, the same
+  as before the salt, the spray and the watcher were added (measured
+  against that build in the same sessions); watching the sea changes none
+  of the three.
 
 ## Limitations
 
@@ -209,7 +254,13 @@ same seed gives the same drops whatever the world's step size.
 - **Optics left out.** No dispersion, no reflection of the outside on the
   drop's outer surface, and no light scattered inside the drop.
 - **Focus** is a perceptual value, not an aperture and a focus distance.
-- **Rain** is uniform: no gusts of rain and no spray from the waves.
+- **Rain** is uniform: no gusts of rain.
+- **Spray** comes from the lens's own motion against the water, not from
+  the wind over the waves or the hull's wake, and lands all over the lens,
+  whichever way it faces. The sheet a wave leaves is a uniform film: it
+  does not run down the lens.
+- **Salt** does not build up from fresh rain, and a sliding drop takes up
+  only the stains it lands on, not those it slides over.
 - **The numbers are estimates.** Rates, sizes, speeds and blur are not
   calibrated against real cameras.
 
@@ -233,6 +284,14 @@ colcon test --packages-select gz_lens_drops && colcon test-result --verbose
   a drop's area and peak, wobbly rims, the blur keeping the water, sliding
   drops stretched, trails, the mask, a dried drop's footprint, a wide map,
   the border, and prints the time for a full lens.
+- **`lens_sea_test`** checks sea water on the lens without a world: a
+  splash's drops and their salt, a full lens, salt kept through sliding
+  and merging, a dried drop's stain and a drop taking it up, never more
+  than 256 stains through an hour of spray, a wave's sheet draining the
+  same in steps from 1 ms to 0.5 s and redrawing the map no more than 32
+  times, the stain's ring in the map, drawn again only for other stains,
+  and the watcher: a flood as the lens comes out, spray by the closing
+  speed, the same events in steps from 0.5 ms to 20 ms.
 - **`lens_drops_test`** runs the system in worlds that do not render,
   stepped from the test:
   - the topics, a seeded run, bad values and bad drops, paused steps, a
@@ -242,13 +301,20 @@ colcon test --packages-select gz_lens_drops && colcon test-result --verbose
   - gravity and rain flux for a level camera, a rolled one and one looking
     up, and a world whose gravity is not straight down;
   - rain brought by the wind, and none with `<wind>false`;
-  - a moving camera, and a teleport that is no motion.
+  - a moving camera, and a teleport that is no motion;
+  - under a wave: a lens awash flooded each period, one sprayed but never
+    covered that keeps the salt, one out of reach and one not watching
+    the sea left dry; `splash`, `flood` and `clear` on the set topic;
+  - the world's rain for a lens with none of its own, followed as it
+    changes, until one is set on the lens.
 - **`lens_drops_camera_test`** renders cameras, stepped from the test. It
   needs a GPU and skips without one, or fails with
   `GZ_LENS_DROPS_EXPECT_GPU` set:
   - drops change the image, a wipe gives the dry image back, and the pass
     is off with a dry lens;
   - `<enabled>`, maps drawn only when the drops change;
+  - spray that dries leaves salt that shows, whiter, with the pass still
+    on; a wave washes it off and a wipe gives the dry image back;
   - two cameras, one with noise and distortion; a camera removed while it
     renders; a camera spawned at run time;
   - a drop centred on the horizon shows the sea above and the sky below,

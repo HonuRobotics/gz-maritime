@@ -54,6 +54,7 @@ DropMap::DropMap(int _width, int _height)
   }
   const std::size_t n = static_cast<std::size_t>(_width) * _height;
   this->data.assign(n * kMapChannels, 0.0f);
+  this->salt.assign(n, 0u);
   this->plane.resize(n);
   this->other.resize(n);
   this->line.resize(static_cast<std::size_t>(_width));
@@ -75,12 +76,21 @@ int DropMap::Height() const
 //////////////////////////////////////////////////
 void DropMap::Render(const Drops &_drops)
 {
-  this->Render(_drops.List(), _drops.Trails(), _drops.Parameters());
+  this->Render(_drops.List(), _drops.Trails(), _drops.Stains(),
+               _drops.Sheet(), _drops.Parameters());
 }
 
 //////////////////////////////////////////////////
 void DropMap::Render(const std::vector<Drop> &_drops,
     const std::vector<Trail> &_trails, const Params &_params)
+{
+  this->Render(_drops, _trails, {}, 0.0, _params);
+}
+
+//////////////////////////////////////////////////
+void DropMap::Render(const std::vector<Drop> &_drops,
+    const std::vector<Trail> &_trails, const std::vector<Stain> &_stains,
+    double _sheet, const Params &_params)
 {
   std::fill(this->data.begin(), this->data.end(), 0.0f);
   const Params &p = _params;
@@ -231,10 +241,101 @@ void DropMap::Render(const std::vector<Drop> &_drops,
     }
   }
 
+  // The sheet a wave left: a film over the whole lens.
+  const auto sheet = static_cast<float>(std::clamp(_sheet, 0.0, 1.0));
+  if (sheet > 0.0f)
+  {
+    for (std::size_t k = 1; k < this->data.size(); k += kMapChannels)
+      this->data[k] = std::max(this->data[k], sheet);
+  }
+
   // Out of focus.
   const double sigma = BlurPixels(p.focus, this->height);
   this->Blur(0, sigma);
   this->Blur(1, sigma + 1.0);
+
+  // The salt, in its own plane: drawn again only for other stains
+  this->RenderSalt(_stains, aspect);
+}
+
+//////////////////////////////////////////////////
+void DropMap::RenderSalt(const std::vector<Stain> &_stains, double _aspect)
+{
+  bool same = _aspect == this->drawnAspect &&
+      _stains.size() == this->drawnStains.size();
+  for (std::size_t k = 0; same && k < _stains.size(); ++k)
+  {
+    const Stain &a = _stains[k];
+    const Stain &b = this->drawnStains[k];
+    same = a.x == b.x && a.y == b.y && a.radius == b.radius &&
+        a.salt == b.salt;
+  }
+  if (same)
+    return;
+  this->drawnStains = _stains;
+  this->drawnAspect = _aspect;
+  // A clean lens that was clean: nothing to draw, nothing to upload
+  if (_stains.empty() && !this->salty)
+    return;
+  std::fill(this->salt.begin(), this->salt.end(), std::uint8_t{0});
+  this->salty = false;
+  ++this->saltVersion;
+  const double w = this->width;
+  const double h = this->height;
+  const auto texel = [](double _v, int _last)
+  {
+    return static_cast<int>(std::clamp(_v, -1.0, static_cast<double>(_last)));
+  };
+  // A disc each, most of its salt in a ring at the rim, as a drying drop
+  // leaves it, fading out at the rim itself. Stains on one another add
+  // up, to the thickest.
+  for (const Stain &s : _stains)
+  {
+    if (!(s.radius > 0.0) || !(s.salt > 0.0))
+      continue;
+    const double strength = std::min(
+        1.0, s.salt / (kStainFull * s.radius * s.radius * s.radius));
+    const int i0 = std::max(0, texel((s.x - s.radius / _aspect) * w, this->width) - 1);
+    const int i1 = std::min(this->width - 1,
+        texel((s.x + s.radius / _aspect) * w, this->width) + 1);
+    const int j0 = std::max(0, texel((s.y - s.radius) * h, this->height) - 1);
+    const int j1 = std::min(this->height - 1,
+        texel((s.y + s.radius) * h, this->height) + 1);
+    for (int j = j0; j <= j1; ++j)
+    {
+      const double py = (j + 0.5) / h - s.y;
+      for (int i = i0; i <= i1; ++i)
+      {
+        const double px = ((i + 0.5) / w - s.x) * _aspect;
+        const double rho = std::hypot(px, py) / s.radius;
+        if (rho >= 1.0)
+          continue;
+        // Thin inside, a ring between 0.6 and 1 of the radius
+        const double t = std::clamp((rho - 0.6) / 0.4, 0.0, 1.0);
+        const double ring = 4.0 * t * (1.0 - t);
+        const double edge = 1.0 - std::pow(rho, 8.0);
+        const double salt =
+            strength * ((1.0 - kStainRim) * edge + kStainRim * ring);
+        std::uint8_t &dst =
+            this->salt[static_cast<std::size_t>(j) * this->width + i];
+        dst = static_cast<std::uint8_t>(std::min(
+            255.0, dst + std::round(255.0 * salt)));
+        this->salty = true;
+      }
+    }
+  }
+}
+
+//////////////////////////////////////////////////
+const std::vector<std::uint8_t> &DropMap::Salt() const
+{
+  return this->salt;
+}
+
+//////////////////////////////////////////////////
+std::uint64_t DropMap::SaltVersion() const
+{
+  return this->saltVersion;
 }
 
 //////////////////////////////////////////////////
