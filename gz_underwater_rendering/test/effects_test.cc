@@ -14,11 +14,13 @@
  * limitations under the License.
  *
  */
-// Caustics, light shafts, silt and marine snow, in the GPU path.
+// Caustics, light shafts, silt, marine snow and the waterline, in the GPU
+// path.
 #include <gtest/gtest.h>
 
 #include <gz/msgs/annotated_axis_aligned_2d_box_v.pb.h>
 #include <gz/msgs/boolean.pb.h>
+#include <gz/msgs/double.pb.h>
 #include <gz/msgs/entity.pb.h>
 #include <gz/msgs/image.pb.h>
 #include <gz/msgs/laserscan.pb.h>
@@ -276,6 +278,26 @@ double Contrast(const std::vector<msgs::Image> &_frames)
   for (const auto &f : _frames)
     sum += Contrast(f);
   return _frames.empty() ? 0.0 : sum / _frames.size();
+}
+
+/// \brief The first row, from the top, of the middle column that shows a
+/// colour, each channel to 0.05: where the view goes under water, given
+/// the green wall as a camera under water sees it. The image's height if
+/// no row does.
+std::uint32_t FirstRowLike(const msgs::Image &_m,
+                           const std::array<double, 3> &_colour)
+{
+  for (std::uint32_t v = 0; v < _m.height(); ++v)
+  {
+    const auto p = Rgb(_m, _m.width() / 2, v);
+    if (std::abs(p[0] - _colour[0]) < 0.05 &&
+        std::abs(p[1] - _colour[1]) < 0.05 &&
+        std::abs(p[2] - _colour[2]) < 0.05)
+    {
+      return v;
+    }
+  }
+  return _m.height();
 }
 
 /// \brief Mean linear green of the middle tenth of the image, each way.
@@ -801,6 +823,79 @@ TEST(Silt, HidesWhatIsBehindItAndSettles)
   c.server.reset();
   EXPECT_NEAR(CentreGreen(after.back()), plate, 0.01 * plate)
       << "the silt never settled";
+}
+
+//////////////////////////////////////////////////
+// With a port of 0.1 m, a camera at the surface sees a waterline across the
+// middle: above it the red wall as a camera in the air sees it, below it
+// the green wall as a camera under water sees it. 3 cm higher the line is
+// lower in the view, where the port's rim meets the water. Without a port
+// the camera 3 cm up sees no green at all, only the surface.
+TEST(Waterline, APortSplitsTheViewAtTheSurface)
+{
+  Capture c("waterline.sdf", {"/uwline/line", "/uwline/high", "/uwline/air",
+                              "/uwline/deep"});
+  const auto line = c.Next("/uwline/line", 3);
+  const auto high = c.Next("/uwline/high", 3);
+  const auto air = c.Next("/uwline/air", 3);
+  const auto deep = c.Next("/uwline/deep", 3);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  ASSERT_EQ(line.size(), 3u);
+  const auto &m = line.back();
+  ASSERT_EQ(m.height(), 120u);
+  const std::uint32_t u = m.width() / 2;
+
+  // Above the line: the red wall, in air
+  const auto top = Rgb(m, u, 20);
+  const auto topAir = Rgb(air.back(), u, 20);
+  EXPECT_GT(top[0], 3.0 * top[1]) << "no red wall above the line";
+  for (int ch = 0; ch < 3; ++ch)
+    EXPECT_NEAR(top[ch], topAir[ch], 0.03) << "channel " << ch;
+
+  // Below it: the green wall, through the water
+  const auto bottom = Rgb(m, u, 100);
+  const auto bottomDeep = Rgb(deep.back(), u, 100);
+  EXPECT_GT(bottom[1], 3.0 * bottom[0]) << "no green wall below the line";
+  for (int ch = 0; ch < 3; ++ch)
+    EXPECT_NEAR(bottom[ch], bottomDeep[ch], 0.03) << "channel " << ch;
+
+  // The line: at the horizon for a camera at the surface
+  const std::uint32_t row = FirstRowLike(m, bottomDeep);
+  std::cout << "waterline at row " << row << " of 120; 3 cm up, at row "
+            << FirstRowLike(high.back(), bottomDeep) << "\n";
+  EXPECT_NEAR(static_cast<double>(row), 60.0, 4.0);
+
+  // 3 cm up, the water is seen where the surface drawn is inside the
+  // port: nearer than 0.8 of its radius, so sin(angle down) > 0.03 / 0.08.
+  // At 160 pixels across 1.4 rad that is 38 rows under the horizon.
+  const double focal = 80.0 / std::tan(0.7);
+  const double expected = 60.0 + focal * std::tan(std::asin(0.03 / 0.08));
+  EXPECT_NEAR(static_cast<double>(FirstRowLike(high.back(), bottomDeep)), expected, 8.0);
+
+  // Without a port, 3 cm up is in the air: the surface, no green wall
+  const auto setPort = [&c](double _radius)
+  {
+    auto pub = c.node.Advertise<msgs::Double>(
+        "/world/uwline/underwater_rendering/port_radius");
+    for (int i = 0; i < 100 && !pub.HasConnections(); ++i)
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    msgs::Double msg;
+    msg.set_data(_radius);
+    pub.Publish(msg);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    return pub.HasConnections();
+  };
+  ASSERT_TRUE(setPort(0.0));
+  const auto none = c.Next("/uwline/high", 5);
+  EXPECT_EQ(FirstRowLike(none.back(), bottomDeep), 120u) << "a waterline without a port";
+  // A radius that is not one is no port
+  ASSERT_TRUE(setPort(0.1));
+  ASSERT_LT(FirstRowLike(c.Next("/uwline/high", 5).back(), bottomDeep), 120u);
+  ASSERT_TRUE(setPort(-1.0));
+  const auto bad = c.Next("/uwline/high", 5);
+  c.server.reset();
+  EXPECT_EQ(FirstRowLike(bad.back(), bottomDeep), 120u) << "a port of -1 m";
 }
 
 //////////////////////////////////////////////////

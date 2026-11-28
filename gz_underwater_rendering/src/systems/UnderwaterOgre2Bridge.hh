@@ -33,7 +33,7 @@ constexpr float kUwShaftSteps[3] = {6.0f, 10.0f, 16.0f};
 extern "C"
 {
 /// \brief The version of this interface. Change it with the struct.
-#define UW_OGRE2_BRIDGE_VERSION 7
+#define UW_OGRE2_BRIDGE_VERSION 8
 
 /// \brief The most silt clouds drawn.
 #define UW_MAX_SILT 8
@@ -80,6 +80,10 @@ struct UwWater
   /// \brief The four phases of the caustics' and the light shafts'
   /// pattern at `time`, rad, each in [0, 2 pi).
   float phases[4];
+
+  /// \brief The radius of the port every camera is drawn behind, m; 0 for
+  /// none. Within it of the surface, a camera sees a waterline.
+  float portRadius;
 
   /// \brief Silt clouds: how many, then each one's centre (world, m), its
   /// radius, m, and the extinction at its centre, 1/m.

@@ -70,6 +70,10 @@ uniform vec4 uwDiffuse;
 uniform vec4 uwShafts;
 uniform vec4 uwShaftPhase;
 uniform float uwShaftSteps;
+// The radius of the port every camera is drawn behind, m, 0 for none
+// (gz_underwater_rendering's waterline): the surface nearer the camera
+// than this is inside the port, and not drawn.
+uniform float uwPortRadius;
 
 in block
 {
@@ -203,6 +207,15 @@ vec4 FromBelow(vec3 _E, vec3 _N)
 
 void main()
 {
+  // Inside the port: 0.8 of its radius, so that where the surface drawn
+  // and the surface the renderer splits the view by differ a little, what
+  // shows along the line is this surface, not what is under it as if in
+  // air.
+  if (uwPortRadius > 0.0 &&
+      dot(inPs.eyeVec, inPs.eyeVec) < 0.64 * uwPortRadius * uwPortRadius)
+  {
+    discard;
+  }
   vec4 bump = texture(bumpMap, inPs.bumpCoord) * 2.0 - 1.0;
   vec3 N = normalize(inPs.rotMatrix * bump.xyz);
 

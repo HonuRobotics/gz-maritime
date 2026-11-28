@@ -420,6 +420,10 @@ starts it off, and a `gz.msgs.Boolean` on
 `/world/<world>/underwater_rendering/enable` turns it off and on.
 `<quality>` in its plugin, `low`, `medium` (default) or `high`, sets how
 finely the lamps' beams are marched and how far marine snow is drawn.
+`<port_radius>` in its plugin, 0 to 0.5 m and 0 (none) by default, or a
+`gz.msgs.Double` on `/world/<world>/underwater_rendering/port_radius`, is
+the port every camera is drawn behind: a camera within it of the surface
+then sees a waterline, water below it and air above.
 Cameras above the water see as in air (lamps included, lit as Ogre lights
 them, but casting no shadows while the water is drawn), and an underwater camera plugin in the same world applies only its
 own response while it is on. Depth is measured below the wave over each

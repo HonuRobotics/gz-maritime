@@ -38,6 +38,15 @@ namespace components
 
   GZ_SIM_REGISTER_COMPONENT("gz_maritime_components.UnderwaterRendering",
                             UnderwaterRendering)
+
+  /// \brief On the world entity beside UnderwaterRendering: the radius, m,
+  /// of the port every camera is drawn behind, 0 for none. A camera at the
+  /// surface then sees a waterline: under water below it, air above. The
+  /// water surface's own renderer reads it to leave the port open.
+  using UnderwaterPort = Component<double, class UnderwaterPortTag>;
+
+  GZ_SIM_REGISTER_COMPONENT("gz_maritime_components.UnderwaterPort",
+                            UnderwaterPort)
 }
 }
 }  // namespace gz::sim

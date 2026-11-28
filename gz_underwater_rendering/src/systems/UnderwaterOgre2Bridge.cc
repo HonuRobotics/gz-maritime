@@ -208,6 +208,7 @@ struct Water
   float shafts{0};
   float sun[3]{0, 0, 1};
   float phases[4]{0, 0, 0, 0};
+  float portRadius{0};
   int siltCount{0};
   float silt[UW_MAX_SILT][5]{};
   float siltColour[3]{0, 0, 0};
@@ -225,10 +226,10 @@ constexpr int kMaxLamps = 4;
 constexpr int kLampFloat4 = 5;
 
 /// \brief Bytes the underwater block adds: the water (8 float4), the beam
-/// (2), the effects (2), the sun (1), the silt (1 and 2 a cloud) and the
-/// lamps.
+/// (2), the effects (2), the sun (1), the port (1), the silt (1 and 2 a
+/// cloud) and the lamps.
 constexpr Ogre::uint32 kBlockBytes =
-    (14u + 2u * UW_MAX_SILT + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
+    (15u + 2u * UW_MAX_SILT + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
 
 /// \brief Henyey-Greenstein asymmetry of the water's scattering, and the
 /// beam's ray march.
@@ -413,7 +414,8 @@ class Backdrop : public Ogre::Camera::Listener
                                 static_cast<float>(at.Z()));
           const float level =
               _surface ? _surface->Level(p, _level, _time) : _level;
-          under = p.z < level;
+          // With a port, under as soon as the port's rim is
+          under = p.z - this->portRadius < level;
         }
         params->setNamedConstant("hasBackground", under ? 1 : own);
       }
@@ -426,8 +428,9 @@ class Backdrop : public Ogre::Camera::Listener
   /// \param[in] _surface The surface over each camera, or null.
   /// \param[in] _time Simulation time, for the surface, s.
   public: void Update(bool _show, float _level, Surface *_surface = nullptr,
-                      double _time = 0.0)
+                      double _time = 0.0, float _portRadius = 0.0f)
   {
+    this->portRadius = _portRadius;
     this->WatchCameras();
     this->MarkDepthCameras(_show && !this->failed, _level, _surface, _time);
     Ogre::Root *root = Ogre::Root::getSingletonPtr();
@@ -642,6 +645,9 @@ class Backdrop : public Ogre::Camera::Listener
   /// \brief The cameras listened to: scene, name, camera.
   private: std::set<std::tuple<Ogre::SceneManager *, std::string,
                                Ogre::Camera *>> watched;
+
+  /// \brief The radius of the port cameras are drawn behind, m.
+  private: float portRadius{0.0f};
 
   /// \brief The backdrop's visibility before a camera hid it.
   private: bool wasVisible{false};
@@ -950,6 +956,23 @@ class UnderwaterListener : public ChainedListener
     put4(w.phases[0], w.phases[1], w.phases[2], w.phases[3]);
     // Where the sunlight comes from under the water, for the shafts.
     put4(w.sun[0], w.sun[1], w.sun[2], kUwShaftSteps[w.quality]);
+    // The port, for a camera at the surface: the surface's slope there
+    // (from 5 cm either side, each way) and the port's radius. The slope
+    // matters only within the radius of the surface, so only there is it
+    // asked for.
+    float slopeX = 0.0f, slopeY = 0.0f;
+    if (w.portRadius > 0.0f &&
+        std::abs(level - static_cast<float>(pos.z)) < 2.0f * w.portRadius + 0.5f)
+    {
+      const float h = 0.05f;
+      slopeX = (this->surface.Level(pos + Ogre::Vector3(h, 0, 0), w.level, w.time) -
+                this->surface.Level(pos - Ogre::Vector3(h, 0, 0), w.level, w.time)) /
+               (2.0f * h);
+      slopeY = (this->surface.Level(pos + Ogre::Vector3(0, h, 0), w.level, w.time) -
+                this->surface.Level(pos - Ogre::Vector3(0, h, 0), w.level, w.time)) /
+               (2.0f * h);
+    }
+    put4(slopeX, slopeY, w.portRadius, 0.0f);
     // The silt: its colour as the daylight lights it, how many clouds,
     // and each cloud. The block's size does not depend on the count.
     put4(w.siltColour[0] * w.daylight, w.siltColour[1] * w.daylight,
@@ -1219,7 +1242,8 @@ void SetWater(const UwWater *_v)
   // on the frame they appear.
   s.listener.HideLamps(w.active);
   s.listener.backdrop.Update(s.done && w.active, _v ? _v->level : 0.0f,
-                            &s.listener.surface, _v ? _v->time : 0.0);
+                            &s.listener.surface, _v ? _v->time : 0.0,
+                            _v ? _v->portRadius : 0.0f);
   if (!_v)
     return;
   std::memcpy(w.attenuation, _v->attenuation, sizeof(w.attenuation));
@@ -1235,6 +1259,7 @@ void SetWater(const UwWater *_v)
     w.sun[c] = _v->sun[c];
   for (int c = 0; c < 4; ++c)
     w.phases[c] = _v->phases[c];
+  w.portRadius = _v->portRadius;
   w.siltCount = std::clamp(_v->siltCount, 0, UW_MAX_SILT);
   std::memcpy(w.silt, _v->silt, sizeof(w.silt));
   std::memcpy(w.siltColour, _v->siltColour, sizeof(w.siltColour));

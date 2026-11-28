@@ -142,15 +142,16 @@ class WaterVisual::Implementation
   /// \brief What the water does to the light of the surface seen from
   /// below, for the fragment shader: beta^D, beta^B, the veil just below
   /// the surface (scaled by the daylight) and K_d, each r g b, then the
-  /// daylight. Empty when the renderer does not draw the water (no
+  /// daylight, then the radius of the port cameras are drawn behind (0
+  /// for none). Empty when the renderer does not draw the water (no
   /// gz_underwater_rendering in the world): the surface is then left as it
   /// is, for the per-sensor underwater camera to fade. Guarded by mutex_.
-  public: std::optional<std::array<float, 13>> underwater;
+  public: std::optional<std::array<float, 14>> underwater;
 
   /// \brief What the fragment shader's buffers hold: none until they are
   /// made, then the water last uploaded (itself none when not drawn).
   /// Render thread.
-  public: std::optional<std::optional<std::array<float, 13>>> uwUploaded;
+  public: std::optional<std::optional<std::array<float, 14>>> uwUploaded;
 
   /// \brief Whether the light shafts' buffers hold shafts: they are filled
   /// every frame while they do, and once more to clear them. Render thread.
@@ -582,7 +583,7 @@ void WaterVisual::Implementation::OnSceneUpdate()
     if (!this->uwUploaded || *this->uwUploaded != this->underwater)
     {
       auto fsParams = this->material->FragmentShaderParams();
-      const std::array<float, 13> none{};
+      const std::array<float, 14> none{};
       const auto &u = this->underwater ? *this->underwater : none;
       const char *names[] = {"uwAttenuation", "uwBackscatter", "uwVeil",
                              "uwDiffuse"};
@@ -597,6 +598,7 @@ void WaterVisual::Implementation::OnSceneUpdate()
           (*fsParams)[names[k]].InitializeBuffer(4);
         (*fsParams)[names[k]].UpdateBuffer(v);
       }
+      (*fsParams)["uwPortRadius"] = u[13];
       if (!this->uwUploaded)
       {
         (*fsParams)["uwShafts"].InitializeBuffer(4);
@@ -880,7 +882,7 @@ void WaterVisual::PreUpdate(
       _ecm.Component<components::UnderwaterRendering>(worldEnt))
   {
     const auto &o = this->dataPtr->optics.Data();
-    std::array<float, 13> u{};
+    std::array<float, 14> u{};
     for (int c = 0; c < 3; ++c)
     {
       u[c] = static_cast<float>(o.attenuation[c]);
@@ -889,6 +891,12 @@ void WaterVisual::PreUpdate(
       u[9 + c] = static_cast<float>(o.diffuseAttenuation[c]);
     }
     u[12] = static_cast<float>(o.daylight);
+    // The port cameras are drawn behind: the surface inside it is left out
+    if (const auto *port =
+            _ecm.Component<components::UnderwaterPort>(worldEnt))
+    {
+      u[13] = static_cast<float>(port->Data());
+    }
     this->dataPtr->underwater = u;
   }
   else

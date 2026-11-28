@@ -113,15 +113,53 @@
 		float uwLevel = passBuf.uwCamPos_level.w;
 		float3 uwCam = passBuf.uwCamPos_level.xyz;
 		float uwCamDepth = uwLevel - uwCam.z;
-		// The backdrop (the water behind everything, marked by its material's
-		// first user value) is for cameras under water only: its material
-		// blends by alpha, so above the water an alpha of 0 leaves the sky.
-		if( abs( material.userValue[0].x - 1977.0 ) < 0.5 )
-			outPs_colour0.w = uwCamDepth > 0.0 ? 1.0 : 0.0;
 		float3 uwV = inPs.pos.xyz;
 		float3 uwWorld = uwCam + uwV.x * passBuf.uwViewX.xyz +
 		                 uwV.y * passBuf.uwViewY.xyz + uwV.z * passBuf.uwViewZ.xyz;
 		float uwRange = length( uwV );
+		// The port: a camera is not a point but looks through a port of
+		// some radius, and at the surface the water cuts across it, the
+		// waterline. Each pixel's view ray leaves the port at its own point;
+		// where that point is under the surface (a plane through the
+		// surface over the camera, at its slope there) the pixel sees
+		// through water, and where it is above, through air. Far from the
+		// surface every point of the port is on one side, and nothing
+		// changes.
+		if( passBuf.uwPort.z > 0.0 )
+		{
+			float3 uwPortW = ( uwWorld - uwCam ) * ( passBuf.uwPort.z / max( uwRange, 1e-6 ) );
+			float uwPortDepth = uwLevel + dot( passBuf.uwPort.xy, uwPortW.xy ) -
+			                    ( uwCam.z + uwPortW.z );
+			// The plane is the surface as the water's optics have it; the
+			// surface drawn can be a little off it, nearer or farther. A
+			// margin of a quarter of the radius is taken as under water, so
+			// a point between the two never shows what is under the water as
+			// if it were in air: at worst a thin band of the surface, seen
+			// from above, lies along the line.
+			float uwMargin = 0.25 * passBuf.uwPort.z;
+			bool uwNear = abs( uwLevel - uwCam.z ) < passBuf.uwPort.z + uwMargin;
+			if( uwPortDepth > -uwMargin )
+				uwCamDepth = max( uwCamDepth, max( uwPortDepth, 1e-4 ) );
+			else
+				uwCamDepth = min( uwCamDepth, -1e-4 );
+			// For a camera at the surface the backdrop, which is behind
+			// everything, goes by the ray alone, whatever the port says. A
+			// ray that goes down and meets nothing else is looking into the
+			// water: the surface it would have met is edge on to it. A ray
+			// that climbs leaves the water at once, through the port, and
+			// what is behind everything is then the sky.
+			if( uwNear && abs( material.userValue[0].x - 1977.0 ) < 0.5 )
+			{
+				uwCamDepth = uwPortW.z < 0.0 ? max( uwCamDepth, 1e-4 ) :
+				                               min( uwCamDepth, -1e-4 );
+			}
+		}
+		// The backdrop (the water behind everything, marked by its material's
+		// first user value) is for what is seen from under water only: its
+		// material blends by alpha, so above the water an alpha of 0 leaves
+		// the sky.
+		if( abs( material.userValue[0].x - 1977.0 ) < 0.5 )
+			outPs_colour0.w = uwCamDepth > 0.0 ? 1.0 : 0.0;
 		float3 uwRayV = uwV / max( uwRange, 1e-6 );
 	@property( hw_gamma_write )
 		float3 uwJ = outPs_colour0.xyz;

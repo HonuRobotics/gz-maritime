@@ -30,6 +30,7 @@
 
 #include <gz/common/Console.hh>
 #include <gz/msgs/boolean.pb.h>
+#include <gz/msgs/double.pb.h>
 #include <gz/msgs/serialized_map.pb.h>
 #include <gz/transport/Node.hh>
 #include <gz/plugin/Register.hh>
@@ -95,6 +96,13 @@ class UnderwaterRendering
         [this](const msgs::Boolean &_msg) { this->enabled = _msg.data(); };
     this->node.Subscribe("/world/" + world + "/underwater_rendering/enable",
                          onEnable);
+    // <port_radius>: the port every camera is drawn behind, for the
+    // waterline; also on a topic, like <enabled>
+    this->SetPortRadius(_sdf->Get<double>("port_radius", 0.0).first);
+    std::function<void(const msgs::Double &)> onPort =
+        [this](const msgs::Double &_msg) { this->SetPortRadius(_msg.data()); };
+    this->node.Subscribe(
+        "/world/" + world + "/underwater_rendering/port_radius", onPort);
     // <quality>: how finely the lamps' beams are marched, how far marine
     // snow is drawn and how many lamps are used. low, medium or high.
     if (_sdf && _sdf->HasElement("quality"))
@@ -134,8 +142,26 @@ class UnderwaterRendering
     // Mark the world while the renderer draws the water, and only then:
     // otherwise the reference camera does. In the GUI's own entity manager
     // this is a no-op that nobody reads.
-    UpdateWorldMark(_ecm, this->owner,
-                    this->installed.load() && this->enabled.load());
+    const bool drawing = this->installed.load() && this->enabled.load();
+    UpdateWorldMark(_ecm, this->owner, drawing);
+    // The port, for the water surface's renderer: beside the mark, while
+    // this plugin holds it, and written on a change only
+    if (world != kNullEntity)
+    {
+      const auto *mark = _ecm.Component<components::UnderwaterRendering>(world);
+      const double radius =
+          drawing && mark && mark->Data() == this->owner ?
+          this->portRadius.load() : 0.0;
+      const auto *port = _ecm.Component<components::UnderwaterPort>(world);
+      if (!port && radius > 0.0)
+        _ecm.CreateComponent(world, components::UnderwaterPort(radius));
+      else if (port && port->Data() != radius)
+      {
+        _ecm.SetComponentData<components::UnderwaterPort>(world, radius);
+        _ecm.SetChanged(world, components::UnderwaterPort::typeId,
+                        ComponentState::OneTimeChange);
+      }
+    }
     const std::lock_guard<std::mutex> lock(this->mutex);
     if (!this->sampler.Valid())
     {
@@ -220,6 +246,7 @@ class UnderwaterRendering
       for (int c = 0; c < 3; ++c)
         v.siltColour[c] = static_cast<float>(s.colour[c]);
     }
+    v.portRadius = static_cast<float>(this->portRadius.load());
     v.time = t;
     // The surface over each camera, asked by the renderer for each pass:
     // depth is below the wave there, as the reference camera measures it,
@@ -285,6 +312,19 @@ class UnderwaterRendering
         this->pulled->ecm.reset();
     }
     this->sampler.Sync(_ecm);
+  }
+
+  /// \brief Set the port's radius: 0 to 0.5 m; anything else is none.
+  /// \param[in] _radius The radius, m.
+  private: void SetPortRadius(double _radius)
+  {
+    if (!std::isfinite(_radius) || _radius < 0.0 || _radius > 0.5)
+    {
+      gzwarn << "UnderwaterRendering: a port radius is 0 to 0.5 m, not "
+             << _radius << "; no port\n";
+      _radius = 0.0;
+    }
+    this->portRadius = _radius;
   }
 
   private: void OnSceneUpdate()
@@ -494,6 +534,10 @@ class UnderwaterRendering
 
   /// \brief Whether to draw the water: <enabled>, then the enable topic
   private: std::atomic<bool> enabled{true};
+
+  /// \brief The radius of the port every camera is drawn behind, m; 0 for
+  /// none. Set by the world file and the port_radius topic.
+  private: std::atomic<double> portRadius{0.0};
 
   /// \brief For the enable topic
   private: transport::Node node;

@@ -232,6 +232,18 @@ deep, neighbouring types are 7 to 13 degrees apart (1C and 3C 7, 3C and 5C
   `underwater_optics` model in the world. They follow the sun and the same
   pattern as the caustics, and show best looking up or towards the sun. Off
   by default; none on flat water, and none without a sun above the horizon.
+- **The waterline**: a camera at the surface, half in and half out. Give
+  the renderer the radius of the port cameras look through, in the plugin
+  (`<port_radius>0.1</port_radius>`) or while running:
+
+  ```bash
+  gz topic -t /world/default/underwater_rendering/port_radius \
+    -m gz.msgs.Double -p 'data: 0.1'
+  ```
+
+  A camera within that of the surface then sees water below a line and
+  air above it; the line moves down the view as the camera rises. Best on
+  a calm sea, with waves smaller than the port.
 - **Silt**: thrusters near the seabed stir up clouds that blind the
   camera and then settle. Add the silt system to the world, and to a
   vehicle the plugin that says where its thrusters are and how deep the
