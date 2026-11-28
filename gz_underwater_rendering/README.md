@@ -76,7 +76,8 @@ clouds of 1.5 m in view take that GPU 0.13 ms a 1920x1080 frame. At
 Sand Island with two 1920x1080 cameras (30 and 20 Hz), 1.22 with the silt
 system and three bubble streams, 1.18 without. The waterline: a camera
 at the surface, 2.14 without a port and 2.10 with one of 0.12 m, then 2.10
-and 2.09 again.
+and 2.09 again. The air: a camera over the water, 2.29 in clear air, 2.24 in
+fog of 200 m, 2.23 with 50 mm/h of rain as well, then 2.25 and 2.22 again.
 
 With it, a reference underwater camera (`gz_underwater_camera`) in the same
 world applies only its own response: the renderer has already drawn the
@@ -256,6 +257,26 @@ off, set its intensity to 0: it then costs nothing.
   uninstall from outside the render thread, so the bridge stays, idle, until
   a plugin sets the water again.
 
+## The air: fog and rain
+
+The world's air (`gz_atmosphere`: a visibility, the fog's colour and the
+rain) is drawn here too, for cameras above the water, in the same pieces:
+
+- **Fog**: a fragment fades to the fog's colour over its range,
+  `colour e^(-σd) + fog (1 - e^(-σd))`, σ the air's extinction. A fragment
+  under the water seen from above takes the whole range as air.
+- **Rain**: streaks on three shells around the camera, 1.5, 4.5 and 13.5 m
+  away, each a grid round the camera (4 cm columns) and up the shell
+  (0.6 m rows) falling at 8 m/s; a cell holds a streak with the chance the
+  air gives. A shell behind the fragment shows nothing, so a near thing
+  hides the rain behind it. Lit like the fog.
+- **The water's surface** draws the same fog and streaks in
+  `gz_waves_rendering`'s shader, and fades what it reflects to the fog as
+  if it were 800 m off.
+
+In clear, dry air, without lamps, a fragment above the water is left
+exactly as Ogre shaded it.
+
 ## The waterline
 
 A real camera is not a point: it looks through a port, and at the surface
@@ -288,6 +309,11 @@ never the seabed as if in air.
 
 ## Limits
 
+- **The air** is drawn only while this renderer draws the water (the
+  world needs its water optics and the `underwater_optics` model), on what
+  PBS shades and on the water's surface: a world's `<sky>` is not fogged
+  (a site's sky dome, a model, is), nor are particles. The streaks fall
+  straight down, whatever the wind, and wet nothing.
 - **The waterline** is for a calm sea: waves smaller than the port. The
   line is straight (a plane), with no meniscus, and the two halves are not
   magnified differently as a flat port would. Where a site shelters the
@@ -351,7 +377,7 @@ named `torch`, not a lamp: Ogre lights the plate exactly as the lamp does
 water optics to publish each new water, not a fixed time, and skips
 without a GPU.
 
-`effects_test`, rendered: the waterline with a port of 0.1 m, a camera at the surface seeing a red wall above the line as a camera in the air does and a green wall below it as a camera under water does (to 0.03), the line at the horizon (to 4 rows of 120) and, 3 cm up, 38 rows lower (to 8), none without a port or with a radius of -1; light shafts in open water, ahead and looking up, moving, off at 0 and on flat water, the view between 0.9 and 1.3 times as bright as without; a silt cloud in front of a white plate hiding it and showing the sediment's colour to 0.05, a cloud behind the plate changing nothing, the plate back once the silt has settled; through a cloud that stays as it is put, each channel what its integral says to 0.015 (murk 1 through its middle, 1/2 from inside it, none two radii to the side), and in water with 3 m of visibility a cloud 2 m ahead what its formula says, the same cloud 15 m ahead lost in the veil; caustics' contrast at 8 m against 3 m deep is
+`effects_test`, rendered: in fog of 100 m, black plates 10 m and 50 m away fading to the fog's colour as Koschmieder's law says (to 0.02), black again in clear air, rain streaks that move and stop with the rain, and a camera under water seeing neither; the waterline with a port of 0.1 m, a camera at the surface seeing a red wall above the line as a camera in the air does and a green wall below it as a camera under water does (to 0.03), the line at the horizon (to 4 rows of 120) and, 3 cm up, 38 rows lower (to 8), none without a port or with a radius of -1; light shafts in open water, ahead and looking up, moving, off at 0 and on flat water, the view between 0.9 and 1.3 times as bright as without; a silt cloud in front of a white plate hiding it and showing the sediment's colour to 0.05, a cloud behind the plate changing nothing, the plate back once the silt has settled; through a cloud that stays as it is put, each channel what its integral says to 0.015 (murk 1 through its middle, 1/2 from inside it, none two radii to the side), and in water with 3 m of visibility a cloud 2 m ahead what its formula says, the same cloud 15 m ahead lost in the veil; caustics' contrast at 8 m against 3 m deep is
 `exp(−K_d · 5)` within 10 % (time-averaged), the pattern a second later
 another pattern, none on flat water, none without `<caustics>`; the
 surface drawn above the seabed not darkening it (caustics off, to the

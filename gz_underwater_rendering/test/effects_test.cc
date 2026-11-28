@@ -14,8 +14,8 @@
  * limitations under the License.
  *
  */
-// Caustics, light shafts, silt, marine snow and the waterline, in the GPU
-// path.
+// Caustics, light shafts, silt, marine snow, the waterline and the air, in
+// the GPU path.
 #include <gtest/gtest.h>
 
 #include <gz/msgs/annotated_axis_aligned_2d_box_v.pb.h>
@@ -896,6 +896,109 @@ TEST(Waterline, APortSplitsTheViewAtTheSurface)
   const auto bad = c.Next("/uwline/high", 5);
   c.server.reset();
   EXPECT_EQ(FirstRowLike(bad.back(), bottomDeep), 120u) << "a port of -1 m";
+}
+
+//////////////////////////////////////////////////
+// Fog fades a black plate to the fog's colour by exp(-extinction range):
+// in fog of 100 m, a plate 10 m away keeps 68 % of its black and one 50 m
+// away 14 %. In clear air they are black again. Rain draws streaks that
+// move; without rain there are none. A camera under water sees neither.
+TEST(Air, FogByRangeAndRainStreaks)
+{
+  Capture c("air.sdf", {"/uwair/above", "/uwair/below"});
+  const auto foggy = c.Next("/uwair/above", 3);
+  const auto belowFog = c.Next("/uwair/below", 3);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  ASSERT_EQ(foggy.size(), 3u);
+  const auto &m = foggy.back();
+  // The near plate fills the left of the view, the far one the right
+  const auto nearPlate = Rgb(m, 30, 60);
+  const auto farPlate = Rgb(m, 130, 60);
+  const double sigma = 3.912023 / 100.0;
+  const double fog[3] = {std::pow(0.5, 2.2), std::pow(0.6, 2.2),
+                         std::pow(0.7, 2.2)};
+  // The range to each pixel: the plates face the camera, 10 and 50 m off
+  // along its axis; the pixels are 50 columns either side of the middle
+  const double focal = 80.0 / std::tan(0.5);
+  const double slant = std::hypot(1.0, 50.0 / focal);
+  std::cout << "fog: near " << nearPlate[1] << " (expected "
+            << fog[1] * (1.0 - std::exp(-sigma * 10.0 * slant)) << "), far "
+            << farPlate[1] << " (expected "
+            << fog[1] * (1.0 - std::exp(-sigma * 50.0 * slant)) << ")\n";
+  for (int ch = 0; ch < 3; ++ch)
+  {
+    EXPECT_NEAR(nearPlate[ch],
+                fog[ch] * (1.0 - std::exp(-sigma * 10.0 * slant)), 0.02)
+        << "channel " << ch;
+    EXPECT_NEAR(farPlate[ch],
+                fog[ch] * (1.0 - std::exp(-sigma * 50.0 * slant)), 0.02)
+        << "channel " << ch;
+  }
+
+  const auto set = [&c](const std::string &_key, double _value)
+  {
+    msgs::Param msg;
+    auto &v = (*msg.mutable_params())[_key];
+    v.set_type(msgs::Any::DOUBLE);
+    v.set_double_value(_value);
+    return c.Send("/world/uwair/atmosphere/set", msg);
+  };
+  // Clear air: the plates are black, as Ogre shades them
+  ASSERT_TRUE(set("visibility", 0.0));
+  const auto clear = c.Next("/uwair/above", 5);
+  const auto belowClear = c.Next("/uwair/below", 5);
+  EXPECT_LT(Rgb(clear.back(), 30, 60)[1], 0.01);
+  EXPECT_LT(Rgb(clear.back(), 130, 60)[1], 0.01);
+  // Under water the air was never drawn: the same image, fog or not
+  double worst = 0;
+  for (std::uint32_t v = 0; v < 120; v += 7)
+    for (std::uint32_t u = 0; u < 160; u += 7)
+    {
+      worst = std::max(worst, std::abs(G(belowFog.back(), u, v) -
+                                       G(belowClear.back(), u, v)));
+    }
+  EXPECT_LT(worst, 0.005) << "fog drawn for a camera under water";
+
+  // Rain: streaks, brighter than the plate behind them, that move
+  ASSERT_TRUE(set("rain_rate", 50.0));
+  const auto rain = c.Next("/uwair/above", 8);
+  const auto belowRain = c.Next("/uwair/below", 3);
+  const auto brightest = [](const msgs::Image &_m)
+  {
+    double best = 0;
+    for (std::uint32_t v = 0; v < _m.height(); ++v)
+      for (std::uint32_t u = 0; u < _m.width(); ++u)
+        best = std::max(best, G(_m, u, v));
+    return best;
+  };
+  const double streak = brightest(rain.back());
+  // Pixels a streak passed between two frames 0.2 s apart
+  int moved = 0;
+  for (std::uint32_t v = 0; v < 120; ++v)
+    for (std::uint32_t u = 0; u < 160; ++u)
+    {
+      if (std::abs(G(rain[5], u, v) - G(rain[7], u, v)) > 0.02)
+        ++moved;
+    }
+  std::cout << "rain: brightest pixel " << streak << "; " << moved
+            << " of 19200 pixels changed in 0.2 s\n";
+  EXPECT_GT(streak, 0.03) << "no rain streaks";
+  EXPECT_GT(moved, 100) << "the rain does not fall";
+  worst = 0;
+  for (std::uint32_t v = 0; v < 120; v += 7)
+    for (std::uint32_t u = 0; u < 160; u += 7)
+    {
+      worst = std::max(worst, std::abs(G(belowRain.back(), u, v) -
+                                       G(belowClear.back(), u, v)));
+    }
+  EXPECT_LT(worst, 0.005) << "rain drawn for a camera under water";
+
+  // And none once it stops
+  ASSERT_TRUE(set("rain_rate", 0.0));
+  const auto dry = c.Next("/uwair/above", 5);
+  c.server.reset();
+  EXPECT_LT(brightest(dry.back()), 0.02) << "streaks without rain";
 }
 
 //////////////////////////////////////////////////

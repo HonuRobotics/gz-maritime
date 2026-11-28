@@ -40,6 +40,41 @@
 		float b = sin( p.y * 1.1 + 1.5 * sin( p.x * 0.7 - ph.z ) - ph.w );
 		return pow( max( 0.0, 1.0 - 0.6 * abs( a + b ) ), 6.0 );
 	}
+	// Rain between the camera and a fragment, as light added to the pixel:
+	// streaks on three shells around the camera, 1.5, 4.5 and 13.5 m
+	// away, each a grid in the direction round the camera and the height
+	// on the shell, falling at 8 m/s. A shell behind the fragment shows
+	// nothing. dir: the view ray, world frame, unit; range: to the
+	// fragment, m; chance: of a streak in a cell; t: s.
+	float uwRainStreaks( float3 dir, float range, float chance, float t )
+	{
+		float az = atan( dir.y, dir.x );
+		float level = max( length( dir.xy ), 0.05 );
+		float sum = 0.0;
+		float shell = 1.5;
+		for( int k = 0; k < 3; ++k )
+		{
+			if( range > shell )
+			{
+				// Columns 4 cm apart on the shell, rows 0.6 m tall
+				float u = az * shell / 0.04;
+				float column = floor( u );
+				float v = dir.z / level * shell / 0.6 + t * 8.0 / 0.6 +
+				          uwHash( float3( column, 3.7, shell ) ) * 31.0;
+				float row = floor( v );
+				if( uwHash( float3( column, row, shell ) ) < chance )
+				{
+					float across = 1.0 - abs( fract( u ) - 0.5 ) / 0.09;
+					float fv = fract( v );
+					float along = smoothstep( 0.0, 0.15, fv ) *
+					              ( 1.0 - smoothstep( 0.55, 0.9, fv ) );
+					sum += saturate( across ) * along * 0.7 / ( 1.0 + float( k ) );
+				}
+			}
+			shell *= 3.0;
+		}
+		return sum;
+	}
 	// The error function, to 0.0004 (Winitzki's approximation): the
 	// integral of a Gaussian, for the silt clouds.
 	float uwErf( float x )
@@ -512,17 +547,41 @@
 			outPs_colour0.xyz = sqrt( uwOut );
 		@end
 		}
-	@property( gz_underwater_lamps )
 		else
 		{
-			// Above the water: the lamps in air.
-		@property( hw_gamma_write )
-			outPs_colour0.xyz = uwJ + uwLamps;
-		@else
-			outPs_colour0.xyz = sqrt( uwJ + uwLamps );
+			// Above the water: the lamps in air, and the air itself. Fog
+			// fades a thing to the fog's colour over the range, by the
+			// air's extinction; rain adds its streaks, lit like the fog.
+			// In clear, dry air without lamps the fragment is left exactly
+			// as Ogre shaded it.
+			float3 uwAirOut = uwJ + uwLamps;
+			bool uwAirDraws = false;
+		@property( gz_underwater_lamps )
+			uwAirDraws = true;
 		@end
+			if( passBuf.uwAir.w > 0.0 )
+			{
+				float uwClearAir = exp( -passBuf.uwAir.w * uwRange );
+				uwAirOut = uwAirOut * uwClearAir +
+				           passBuf.uwAir.xyz * ( 1.0 - uwClearAir );
+				uwAirDraws = true;
+			}
+			if( passBuf.uwRain.x > 0.0 )
+			{
+				uwAirOut += passBuf.uwAir.xyz * ( 0.2 *
+				    uwRainStreaks( ( uwWorld - uwCam ) / max( uwRange, 1e-6 ),
+				                   uwRange, passBuf.uwRain.x, passBuf.uwRain.y ) );
+				uwAirDraws = true;
+			}
+			if( uwAirDraws )
+			{
+		@property( hw_gamma_write )
+				outPs_colour0.xyz = uwAirOut;
+		@else
+				outPs_colour0.xyz = sqrt( uwAirOut );
+		@end
+			}
 		}
-	@end
 	}
 @end
 @end

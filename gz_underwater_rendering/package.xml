@@ -15,6 +15,8 @@
   <depend>gz_rendering_vendor</depend>
   <depend>gz_ogre_next_vendor</depend>
   <depend>gz_water_optics</depend>
+  <!-- The fog and the rain, drawn for cameras above the water. -->
+  <depend>gz_atmosphere</depend>
   <depend>gz_waves</depend>
   <depend>gz_transport_vendor</depend>
   <depend>gz_msgs_vendor</depend>

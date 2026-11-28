@@ -37,6 +37,12 @@
 		// dz/dy); z: the radius of the port the camera is behind, m, 0 for
 		// none.
 		float4 uwPort;
+		// xyz: the colour far things fade to in the air, linear; w: how
+		// fast the air loses light with range, 1/m, 0 in clear air.
+		float4 uwAir;
+		// x: the chance a cell of the rain streaks' grid holds a streak, 0
+		// without rain; y: the time, s, wrapped to a minute.
+		float4 uwRain;
 		// xyz: the silt's colour as the daylight lights it; w: how many
 		// clouds.
 		float4 uwSiltInfo;

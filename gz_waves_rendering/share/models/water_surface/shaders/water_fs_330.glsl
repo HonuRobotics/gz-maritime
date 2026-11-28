@@ -74,6 +74,14 @@ uniform float uwShaftSteps;
 // (gz_underwater_rendering's waterline): the surface nearer the camera
 // than this is inside the port, and not drawn.
 uniform float uwPortRadius;
+// The air the surface is seen through from above (gz_atmosphere, drawn
+// when gz_underwater_rendering is in the world, as on everything else):
+// the colour far things fade to (rgb, linear) and how fast the air loses
+// light, 1/m (a, 0 in clear air); the chance of a rain streak in a cell of
+// the streaks' grid, 0 without rain; and the time, s, wrapped to a minute.
+uniform vec4 uwAir;
+uniform float uwRainChance;
+uniform float uwRainTime;
 
 in block
 {
@@ -135,6 +143,45 @@ float ComputeFoamMask()
   // Symmetric smoothstep window centred around J = 0 widens the
   // transition so foam edges don't cut hard.
   return 1.0 - smoothstep(-foamThreshold, foamThreshold, J);
+}
+
+// A hash of a cell, in [0, 1): gz_underwater_rendering's uwHash.
+float Hash(vec3 _p)
+{
+  _p = fract(_p * 0.3183099 + vec3(0.11, 0.17, 0.13)) * 17.0;
+  return fract(_p.x * _p.y * _p.z * (_p.x + _p.y + _p.z));
+}
+
+// Rain between the camera and the surface, as light added to the pixel:
+// streaks on three shells around the camera. The same as
+// gz_underwater_rendering's uwRainStreaks: keep the two alike.
+float RainStreaks(vec3 _dir, float _range, float _chance, float _t)
+{
+  float az = atan(_dir.y, _dir.x);
+  float level = max(length(_dir.xy), 0.05);
+  float sum = 0.0;
+  float shell = 1.5;
+  for (int k = 0; k < 3; ++k)
+  {
+    if (_range > shell)
+    {
+      float u = az * shell / 0.04;
+      float column = floor(u);
+      float v = _dir.z / level * shell / 0.6 + _t * 8.0 / 0.6 +
+                Hash(vec3(column, 3.7, shell)) * 31.0;
+      float row = floor(v);
+      if (Hash(vec3(column, row, shell)) < _chance)
+      {
+        float across = 1.0 - abs(fract(u) - 0.5) / 0.09;
+        float fv = fract(v);
+        float along = smoothstep(0.0, 0.15, fv) *
+                      (1.0 - smoothstep(0.55, 0.9, fv));
+        sum += clamp(across, 0.0, 1.0) * along * 0.7 / (1.0 + float(k));
+      }
+    }
+    shell *= 3.0;
+  }
+  return sum;
 }
 
 // The caustic pattern the waves draw, as gz_underwater_rendering's pieces
@@ -265,6 +312,11 @@ void main()
   vec4 envColor = texture(cubeMap, R, lodBias);
   envColor.rgb *= (envColor.r + envColor.g + envColor.b) * hdrMultiplier;
 
+  // What the surface reflects is far away: in fog it is the fog. Taken as
+  // 800 m off, about where a horizon seen from a small boat's camera is.
+  if (uwAir.a > 0.0)
+    envColor.rgb = mix(uwAir.rgb, envColor.rgb, exp(-uwAir.a * 800.0));
+
   float facing = 1.0 - dot(-E, N);
   float waterEnvRatio = clamp(pow(facing, fresnelPower), 0.0, 1.0);
 
@@ -279,5 +331,16 @@ void main()
 
   // Opaque surface: alpha 1.0 keeps the water out of the transparent
   // render path (no blend state is configured), avoiding depth-sort artifacts.
-  fragColor = vec4(color.xyz, 1.0);
+  vec3 seen = color.xyz;
+  // The air between the camera and the surface: fog over the range, and
+  // the rain's streaks.
+  float range = length(inPs.eyeVec);
+  if (uwAir.a > 0.0)
+  {
+    float clear = exp(-uwAir.a * range);
+    seen = seen * clear + uwAir.rgb * (1.0 - clear);
+  }
+  if (uwRainChance > 0.0)
+    seen += uwAir.rgb * (0.2 * RainStreaks(E, range, uwRainChance, uwRainTime));
+  fragColor = vec4(seen, 1.0);
 }

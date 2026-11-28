@@ -33,7 +33,7 @@ constexpr float kUwShaftSteps[3] = {6.0f, 10.0f, 16.0f};
 extern "C"
 {
 /// \brief The version of this interface. Change it with the struct.
-#define UW_OGRE2_BRIDGE_VERSION 8
+#define UW_OGRE2_BRIDGE_VERSION 9
 
 /// \brief The most silt clouds drawn.
 #define UW_MAX_SILT 8
@@ -84,6 +84,14 @@ struct UwWater
   /// \brief The radius of the port every camera is drawn behind, m; 0 for
   /// none. Within it of the surface, a camera sees a waterline.
   float portRadius;
+
+  /// \brief The air, for cameras above the water: how fast it loses light
+  /// with range, 1/m (0 in clear air), the colour far things fade to (as
+  /// displayed, 0 to 1), and how thick the rain is drawn (the chance of
+  /// a streak in a cell of the streaks' grid, 0 without rain).
+  float airExtinction;
+  float airFog[3];
+  float rainChance;
 
   /// \brief Silt clouds: how many, then each one's centre (world, m), its
   /// radius, m, and the extinction at its centre, 1/m.

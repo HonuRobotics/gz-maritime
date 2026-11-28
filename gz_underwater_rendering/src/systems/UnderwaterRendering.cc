@@ -50,6 +50,7 @@
 
 #include "UnderwaterOgre2Bridge.hh"
 #include "WorldMark.hh"
+#include "gz/sim/components/AtmosphereOptics.hh"
 #include "gz/sim/components/Silt.hh"
 #include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/WaterOptics.hh"
@@ -247,6 +248,15 @@ class UnderwaterRendering
         v.siltColour[c] = static_cast<float>(s.colour[c]);
     }
     v.portRadius = static_cast<float>(this->portRadius.load());
+    // The world's air, if it has an atmosphere system
+    if (const auto *air = _ecm.Component<components::AtmosphereOptics>(world))
+    {
+      const auto &a = air->Data();
+      v.airExtinction = static_cast<float>(a.extinction);
+      for (int c = 0; c < 3; ++c)
+        v.airFog[c] = static_cast<float>(a.fogColour[c]);
+      v.rainChance = static_cast<float>(atmosphere::StreakChance(a.rainRate));
+    }
     v.time = t;
     // The surface over each camera, asked by the renderer for each pass:
     // depth is below the wave there, as the reference camera measures it,

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- A visibility that is not one: the world has clear air. -->
+<sdf version="1.9">
+  <world name="airbad">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.01</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-maritime-atmosphere-system"
+            name="gz::sim::maritime::Atmosphere">
+      <visibility>-5</visibility>
+      <rain_rate>10</rain_rate>
+    </plugin>
+  </world>
+</sdf>

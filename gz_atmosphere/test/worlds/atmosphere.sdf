@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- Fog of 500 m, a bluish grey, and 10 mm/h of rain. -->
+<sdf version="1.9">
+  <world name="air">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.01</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-maritime-atmosphere-system"
+            name="gz::sim::maritime::Atmosphere">
+      <visibility>500</visibility>
+      <fog_colour>0.6 0.65 0.7</fog_colour>
+      <rain_rate>10</rain_rate>
+    </plugin>
+  </world>
+</sdf>

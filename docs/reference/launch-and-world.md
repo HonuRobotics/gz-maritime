@@ -352,6 +352,22 @@ is an error that names it, and its default stays. Keep the density and the
 surface in step with the world's buoyancy; nothing ties them. The sensor's
 own markup is in `gz_water_pressure`'s README.
 
+## Atmosphere parameters
+
+What a world says to the atmosphere system,
+`gz-maritime-atmosphere-system` (plugin `gz::sim::maritime::Atmosphere`).
+Without it, the world has clear, dry air. Drawn by the underwater
+rendering, for cameras above the water.
+
+| Markup | Meaning |
+|---|---|
+| `<visibility>` | How far a black target can be told from the horizon, m. Default 0: no fog. The extinction is 3.912 / visibility per metre. |
+| `<fog_colour>` | The colour far things fade to, `r g b`, 0 to 1, as displayed. Default `0.78 0.80 0.82`. |
+| `<rain_rate>` | The rain, mm/h, default 0, up to 1000: drawn as streaks, and adding 0.312 R^0.67 per km to the extinction. |
+
+A visibility or a rain that is negative or not a number is an error, and
+the world then has clear air until a good message comes on the set topic.
+
 ## Silt parameters
 
 Clouds of sediment in the water, stirred up from the seabed: what a world
@@ -595,6 +611,22 @@ message is applied whole or not at all. The resolved optics are published on
 gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
   -p 'params {key: "jerlov" value {type: STRING string_value: "7C"}}'
 gz topic -e -t /world/default/water_optics_info -n 1
+```
+
+## Atmosphere
+
+The air changes while the simulation runs on
+`/world/<world>/atmosphere/set`: a `gz.msgs.Param` whose keys are the
+elements above, `visibility` and `rain_rate` a number (or a string holding
+one), `fog_colour` a string `"r g b"`. A message is applied whole or not at
+all. The resolved air is published on `/world/<world>/atmosphere_info` as
+`gz.msgs.Param`: `visibility`, `rain_rate`, `fog_colour`, `extinction`
+(1/m) and `generation`.
+
+```bash
+gz topic -t /world/default/atmosphere/set -m gz.msgs.Param \
+  -p 'params {key: "visibility" value {type: DOUBLE double_value: 150}}'
+gz topic -e -t /world/default/atmosphere_info -n 1
 ```
 
 ## Silt

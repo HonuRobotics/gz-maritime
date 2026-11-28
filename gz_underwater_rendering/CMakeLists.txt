@@ -24,6 +24,7 @@ find_package(gz-common REQUIRED)
 find_package(gz_rendering_vendor REQUIRED)
 find_package(gz-rendering REQUIRED COMPONENTS ogre2)
 find_package(gz_water_optics REQUIRED)
+find_package(gz_atmosphere REQUIRED)
 # The Wavefield component, for whether the world has waves
 find_package(gz_waves REQUIRED)
 find_package(gz_transport_vendor REQUIRED)
@@ -74,6 +75,7 @@ add_library(gz-maritime-underwater-rendering-system SHARED
 target_link_libraries(gz-maritime-underwater-rendering-system
   PRIVATE
     gz_water_optics::gz_water_optics
+    gz_atmosphere::gz_atmosphere
     gz_waves::gz_waves
     gz-transport::core
     gz-msgs::core

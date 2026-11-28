@@ -209,6 +209,9 @@ struct Water
   float sun[3]{0, 0, 1};
   float phases[4]{0, 0, 0, 0};
   float portRadius{0};
+  float airExtinction{0};
+  float airFog[3]{0, 0, 0};
+  float rainChance{0};
   int siltCount{0};
   float silt[UW_MAX_SILT][5]{};
   float siltColour[3]{0, 0, 0};
@@ -226,10 +229,10 @@ constexpr int kMaxLamps = 4;
 constexpr int kLampFloat4 = 5;
 
 /// \brief Bytes the underwater block adds: the water (8 float4), the beam
-/// (2), the effects (2), the sun (1), the port (1), the silt (1 and 2 a
+/// (2), the effects (2), the sun (1), the port (1), the air (2), the silt (1 and 2 a
 /// cloud) and the lamps.
 constexpr Ogre::uint32 kBlockBytes =
-    (15u + 2u * UW_MAX_SILT + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
+    (17u + 2u * UW_MAX_SILT + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
 
 /// \brief Henyey-Greenstein asymmetry of the water's scattering, and the
 /// beam's ray march.
@@ -973,6 +976,14 @@ class UnderwaterListener : public ChainedListener
                (2.0f * h);
     }
     put4(slopeX, slopeY, w.portRadius, 0.0f);
+    // The air: the fog's colour in linear light (the shader works there)
+    // and the extinction; then the rain: the chance a cell of the streaks'
+    // grid holds one, and the time, wrapped to a minute in double (60 s is
+    // a whole number of the streaks' rows, so the fall does not jump).
+    put4(std::pow(w.airFog[0], 2.2f), std::pow(w.airFog[1], 2.2f),
+         std::pow(w.airFog[2], 2.2f), w.airExtinction);
+    put4(w.rainChance,
+         static_cast<float>(std::fmod(w.time, 60.0)), 0.0f, 0.0f);
     // The silt: its colour as the daylight lights it, how many clouds,
     // and each cloud. The block's size does not depend on the count.
     put4(w.siltColour[0] * w.daylight, w.siltColour[1] * w.daylight,
@@ -1260,6 +1271,9 @@ void SetWater(const UwWater *_v)
   for (int c = 0; c < 4; ++c)
     w.phases[c] = _v->phases[c];
   w.portRadius = _v->portRadius;
+  w.airExtinction = std::max(_v->airExtinction, 0.0f);
+  std::memcpy(w.airFog, _v->airFog, sizeof(w.airFog));
+  w.rainChance = std::clamp(_v->rainChance, 0.0f, 1.0f);
   w.siltCount = std::clamp(_v->siltCount, 0, UW_MAX_SILT);
   std::memcpy(w.silt, _v->silt, sizeof(w.silt));
   std::memcpy(w.siltColour, _v->siltColour, sizeof(w.siltColour));
