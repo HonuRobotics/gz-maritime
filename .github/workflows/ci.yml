@@ -34,9 +34,6 @@ jobs:
       packages: write # to push the image to GHCR
     env:
       IMAGE: ghcr.io/honurobotics/gz-maritime-ci:sha-${{ github.sha }}
-      # Bake's tags, which check_image_tags.sh holds to IMAGE.
-      TAG: sha-${{ github.sha }}
-      EXTRA_TAG: ${{ github.event_name == 'push' && 'lyrical' || '' }}
       # Only this repository may push to IMAGE: a run in a fork (a push, a
       # manual run, a pull request between its branches) would get a 403.
       SAME_REPO: ${{ github.repository == 'HonuRobotics/gz-maritime' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -101,12 +98,18 @@ jobs:
       # Every run but a cold one reads the layer cache; only non-PR runs, cold
       # ones included, write it, so pull requests never evict the shared
       # layers. A failed cache write only warns: the image is still pushed.
-      # Same-repo images are pushed.
+      # Same-repo images are pushed. The tags are set here, so no variable in
+      # the job's environment can change them: IMAGE, plus :lyrical on
+      # pushes to lyrical.
       - name: Bake settings
         id: bake
         run: |
           {
             echo 'set<<EOF'
+            echo "ci.tags=$IMAGE"
+            if [ "$GITHUB_EVENT_NAME" = push ]; then
+              echo "ci.tags=${IMAGE%:*}:lyrical"
+            fi
             echo 'ci.cache-from=type=gha,scope=gz-maritime-ci'
             if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
               echo 'ci.cache-to=type=gha,scope=gz-maritime-ci,mode=max,ignore-error=true'
@@ -118,11 +121,6 @@ jobs:
             fi
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
-
-      # Bake reads this job's environment, so a variable that shares a name
-      # with one of bake's would change the tags.
-      - name: Check the image tags
-        run: bash .github/ci/check_image_tags.sh
 
       - name: Build the image
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
