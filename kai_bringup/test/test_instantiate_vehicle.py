@@ -131,6 +131,16 @@ def test_generator_mode_takes_what_the_generator_wrote(tmp_path):
     assert [e['ros_topic_name'] for e in entries] == ['/boat_b/motor/cmd']
 
 
+def test_a_directory_used_again_takes_the_new_urdf(tmp_path):
+    """robot.urdf of an earlier run is not mistaken for the generator's, whatever sorts first."""
+    script = fake_generator(tmp_path)
+    script.write_text(script.read_text().replace("'boat.urdf'", "'zebra.urdf'"))
+    instance = tmp_path / 'zebra'
+    run('--name', 'first', '--generator', str(script), '--out-dir', str(instance))
+    run('--name', 'second', '--generator', str(script), '--out-dir', str(instance))
+    assert (instance / 'robot.urdf').read_text() == '<robot name="second"/>'
+
+
 def test_bad_input_is_refused(tmp_path):
     """A name that is not a ROS name, two sources, or a missing file stop with a reason."""
     model, _, _ = source_files(tmp_path)

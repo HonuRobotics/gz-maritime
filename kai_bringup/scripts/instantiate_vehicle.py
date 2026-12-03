@@ -56,10 +56,16 @@ def fail(message):
 
 
 def pick_urdf(directory):
-    """Return the URDF a generator wrote, or None; Gazebo flavoured copies are skipped."""
+    """
+    Return the URDF a generator wrote, or None.
+
+    Gazebo flavoured copies are skipped. robot.urdf is this script's own
+    output, left by an earlier run in a directory used again, so it only
+    counts when the generator wrote no other.
+    """
     urdfs = sorted(p for p in pathlib.Path(directory).glob('*.urdf')
                    if not p.name.endswith('.gazebo.urdf'))
-    return urdfs[0] if urdfs else None
+    return next((p for p in urdfs if p.name != 'robot.urdf'), urdfs[0] if urdfs else None)
 
 
 def from_generator(command, name, out_dir):
