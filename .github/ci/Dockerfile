@@ -14,8 +14,8 @@
 # limitations under the License.
 
 # The CI image: the workspace built in /ws, with every dependency installed.
-# The test jobs run .github/ci/run_tests.sh inside it. Build it with
-# docker buildx bake -f .github/ci/docker-bake.hcl ci
+# Build it with docker buildx bake -f .github/ci/docker-bake.hcl ci --load;
+# AGENTS.md says how to test in it.
 
 # Pinned on purpose: a moving tag would change the base under a running week
 # and throw away every cached layer. Bump the digest deliberately.
