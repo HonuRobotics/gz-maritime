@@ -34,7 +34,7 @@ variable "DEPS_EPOCH" {
   default = "local"
 }
 
-# Compiler processes; empty means one per CPU.
+# Compiler processes per package; empty means one per CPU.
 variable "BUILD_JOBS" {
   default = ""
 }

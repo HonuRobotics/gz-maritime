@@ -57,18 +57,20 @@ RUN --mount=type=bind,from=manifests,source=/ws/src,target=/ws/src \
 
 FROM deps AS ci
 ENV CCACHE_DIR=/ccache CCACHE_MAXSIZE=1G
-# Compiler processes; empty means one per CPU.
+# Compiler processes per package; empty means one per CPU.
 ARG BUILD_JOBS
 WORKDIR /ws
 COPY --from=ehukai / src/ehukai/
 COPY . src/gz-maritime/
 # Make, not Ninja: colcon adds no -j of its own when MAKEFLAGS has one, so
-# BUILD_JOBS bounds the compilers, and Ninja would ignore it. ctest needs
-# the build tree, not the object files.
+# BUILD_JOBS bounds each package's compilers, and Ninja would ignore it. Two
+# packages build at once: cold on 4 CPUs, 2 min 42 s and at most 5 GB in
+# use, against 4 min 23 s and 3.6 GB one at a time. ctest needs the build
+# tree, not the object files.
 RUN --mount=type=cache,id=ccache,target=/ccache \
     source "/opt/ros/$ROS_DISTRO/setup.bash" && \
     ccache --zero-stats && \
-    MAKEFLAGS="-j${BUILD_JOBS:-$(nproc)}" colcon build --merge-install --executor sequential \
+    MAKEFLAGS="-j${BUILD_JOBS:-$(nproc)}" colcon build --merge-install --parallel-workers 2 \
       --event-handlers console_cohesion+ \
       --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo \
         -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache && \
