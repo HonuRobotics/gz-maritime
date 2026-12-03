@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+# Copyright 2026 Honu Robotics
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+"""
+Mount accessories on a vehicle instance: any SDF model, on any frame.
+
+An accessory is a model of its own (a lidar, a stereo camera, a hydrophone)
+that knows nothing about the vehicle carrying it, and the vehicle's model
+repository knows nothing about the accessory. A list says what goes where:
+
+    - name: lidar                     # the mount: topics and frames carry it
+      model: model://velodyne_vlp16   # model:// URI, a model directory or an SDF file
+      parent: base_link_mast          # a frame of the vehicle (default: base_link)
+      xyz: "0 0 0.3"                  # pose in the parent frame (default: zeros)
+      rpy: "0 0 0"
+
+Given an instance directory holding model.sdf and, when the vehicle has them,
+robot.urdf and ros_gz_bridge.yaml (what instantiate_vehicle.py writes), this
+
+  * keeps the vehicle's model as vehicle.sdf and writes a model.sdf that
+    merges it and holds each accessory as a nested model, fixed to its
+    parent frame. The vehicle's own model is not edited.
+  * names what each accessory publishes after the robot and the mount: a
+    sensor's topic is <robot>/<mount>/<sensor> and its frame
+    <robot>/<mount>_<sensor>, whatever the accessory model called them, so
+    two robots, or two mounts on one robot, never share a name.
+  * adds the accessory's frames to robot.urdf, so TF carries them: <mount>
+    at the mount pose, <mount>_<link> per link, <mount>_<sensor> per sensor.
+  * adds a lazy bridge entry per sensor topic, from the sensor's type. A
+    sensor of a type it has no topics for is named all the same and left
+    for the vehicle's own bridge entries.
+
+An accessory weighs what its model says: the vehicle sits lower, and a
+vehicle trimmed from its own mass is no longer trimmed. A plugin inside an
+accessory keeps the topics it names, so give it none and let Gazebo scope
+them by the model.
+
+    mount_accessories.py --name blueboat --dir <instance dir> --accessories <list.yaml>
+"""
+
+import argparse
+import os
+import pathlib
+import sys
+import xml.etree.ElementTree as ET
+
+import yaml
+
+GZ_NS = 'http://gazebosim.org/schema'
+ET.register_namespace('gz', GZ_NS)
+
+KEYS = {'name', 'model', 'parent', 'xyz', 'rpy'}
+# Elements holding a path that an SDF file may give relative to itself.
+PATH_TAGS = {'uri', 'albedo_map', 'normal_map', 'roughness_map', 'metalness_map',
+             'emissive_map', 'light_map', 'environment_map'}
+
+IMAGE = ('sensor_msgs/msg/Image', 'gz.msgs.Image')
+INFO = ('sensor_msgs/msg/CameraInfo', 'gz.msgs.CameraInfo')
+CLOUD = ('sensor_msgs/msg/PointCloud2', 'gz.msgs.PointCloudPacked')
+SCAN = ('sensor_msgs/msg/LaserScan', 'gz.msgs.LaserScan')
+PARAMS = ('ros_gz_interfaces/msg/ParamVec', 'gz.msgs.Param')
+# Sensor type (gz:type for a custom sensor) -> the topics it has under its
+# base topic: (suffix, (ROS type, gz type), direction). gz-sensors fixes the
+# suffixes of the stock types; a lidar's are picked in lidar_topics.
+TOPICS = {
+    'camera': [('image', IMAGE), ('camera_info', INFO)],
+    'rgbd_camera': [('image', IMAGE), ('depth_image', IMAGE), ('points', CLOUD),
+                    ('camera_info', INFO)],
+    'imu': [('', ('sensor_msgs/msg/Imu', 'gz.msgs.IMU'))],
+    'magnetometer': [('', ('sensor_msgs/msg/MagneticField', 'gz.msgs.Magnetometer'))],
+    'navsat': [('', ('sensor_msgs/msg/NavSatFix', 'gz.msgs.NavSat'))],
+    'air_pressure': [('', ('sensor_msgs/msg/FluidPressure', 'gz.msgs.FluidPressure'))],
+    'altimeter': [('', ('ros_gz_interfaces/msg/Altimeter', 'gz.msgs.Altimeter'))],
+    'water_pressure': [('', ('sensor_msgs/msg/FluidPressure', 'gz.msgs.FluidPressure'))],
+    'anemometer': [('', ('geometry_msgs/msg/TwistStamped', 'gz.msgs.Twist'))],
+    'acoustic_receiver': [('', PARAMS), ('set', PARAMS, 'ROS_TO_GZ')],
+}
+
+
+class MountError(Exception):
+    """An accessory cannot be mounted; the message says why."""
+
+
+def find_model(spec, base_dir):
+    """Return the SDF file of a model:// URI, a model directory or an SDF file."""
+    if spec.startswith('model://'):
+        name = spec[len('model://'):].strip('/')
+        roots = [pathlib.Path(p) for p in
+                 os.environ.get('GZ_SIM_RESOURCE_PATH', '').split(os.pathsep) if p]
+        candidates = [root / name for root in roots]
+    elif '://' in spec:
+        raise MountError(f'{spec}: only model:// URIs and paths are mounted; '
+                         'download a Fuel model first and give its directory')
+    else:
+        candidates = [(pathlib.Path(base_dir) / spec).resolve()]
+    for path in candidates:
+        if path.is_file():
+            return path
+        config = path / 'model.config'
+        if config.is_file():
+            sdf = ET.parse(config).getroot().findtext('sdf')
+            return path / (sdf or 'model.sdf')
+        if (path / 'model.sdf').is_file():
+            return path / 'model.sdf'
+    raise MountError(f'{spec}: no such model (looked in {[str(c) for c in candidates]})')
+
+
+def pose_of(element):
+    """Return (xyz, rpy in radians, relative_to) of an element's <pose>."""
+    pose = element.find('pose')
+    if pose is None:
+        return '0 0 0', '0 0 0', None
+    values = [float(v) for v in (pose.text or '').split()] or [0.0] * 6
+    if len(values) != 6 or pose.get('rotation_format', 'euler_rpy') != 'euler_rpy':
+        raise MountError(f'pose {pose.text!r}: only "x y z roll pitch yaw" poses are read')
+    if pose.get('degrees', 'false') == 'true':
+        values[3:] = [v * 3.141592653589793 / 180.0 for v in values[3:]]
+    xyz, rpy = (' '.join(f'{v:g}' for v in part) for part in (values[:3], values[3:]))
+    return xyz, rpy, pose.get('relative_to')
+
+
+def sensor_type(sensor):
+    """Return a sensor's type; a custom sensor's is its gz:type."""
+    kind = sensor.get('type')
+    return sensor.get(f'{{{GZ_NS}}}type', kind) if kind == 'custom' else kind
+
+
+def lidar_topics(sensor):
+    """Return a lidar's topics: the scan of a single ring, else the point cloud."""
+    rings = sensor.findtext('lidar/scan/vertical/samples') or sensor.findtext(
+        'ray/scan/vertical/samples') or '1'
+    return [('', SCAN)] if int(rings) == 1 else [('points', CLOUD)]
+
+
+def set_text(parent, tag, text):
+    """Set the text of parent's child `tag`, creating it when missing."""
+    child = parent.find(tag)
+    if child is None:
+        child = ET.SubElement(parent, tag)
+    child.text = text
+
+
+def name_sensor(sensor, base, frame):
+    """Give a sensor its topic and frame; return its (topic, types, direction) list."""
+    kind = sensor_type(sensor)
+    # A type with no entry is named like the others and left unbridged.
+    topics = lidar_topics(sensor) if kind in ('gpu_lidar', 'lidar') else TOPICS.get(kind, [])
+    set_text(sensor, 'frame_id', frame)
+    if kind == 'camera':
+        # A camera's topic is its image; the others publish under theirs.
+        set_text(sensor, 'topic', f'{base}/image')
+        set_text(sensor.find('camera'), 'camera_info_topic', f'{base}/camera_info')
+    else:
+        set_text(sensor, 'topic', base)
+    return [(f'{base}/{t[0]}' if t[0] else base, t[1], t[2] if len(t) > 2 else 'GZ_TO_ROS')
+            for t in topics]
+
+
+def urdf_frame(name, parent, xyz, rpy):
+    """Return the URDF elements of a massless frame fixed to its parent."""
+    link = ET.Element('link', name=name)
+    joint = ET.Element('joint', name=f'{name}_joint', type='fixed')
+    ET.SubElement(joint, 'parent', link=parent)
+    ET.SubElement(joint, 'child', link=name)
+    ET.SubElement(joint, 'origin', xyz=xyz, rpy=rpy)
+    return [link, joint]
+
+
+def mount(entry, robot, base_dir):
+    """
+    Prepare one accessory for a robot.
+
+    Return (sdf elements, urdf elements, bridge entries): the accessory's
+    model, renamed and with its sensors named after the robot and the mount,
+    and its fixed joint; the frames TF needs; the bridge entries.
+    """
+    unknown = sorted(set(entry) - KEYS)
+    if unknown or 'name' not in entry or 'model' not in entry:
+        raise MountError(f'accessory {entry}: needs name and model, takes {sorted(KEYS)}')
+    name, parent = entry['name'], entry.get('parent', 'base_link')
+    sdf_file = find_model(entry['model'], base_dir)
+    try:
+        root = ET.parse(sdf_file).getroot()
+    except ET.ParseError as e:
+        raise MountError(f'{sdf_file}: {e}') from e
+    model = root.find('model')
+    if model is None or model.find('model') is not None or model.find('include') is not None:
+        raise MountError(f'{sdf_file}: an accessory is one <model> of links, '
+                         'with no nested model or include')
+    model.set('name', name)
+    for el in model.iter():
+        if el.tag in PATH_TAGS and el.text and '://' not in el.text \
+                and not os.path.isabs(el.text.strip()):
+            el.text = str(sdf_file.parent / el.text.strip())
+    old_pose = model.find('pose')
+    if old_pose is not None:
+        model.remove(old_pose)
+    pose = ET.Element('pose', relative_to=parent)
+    pose.text = f'{entry.get("xyz", "0 0 0")} {entry.get("rpy", "0 0 0")}'
+    model.insert(0, pose)
+
+    urdf = urdf_frame(name, parent, str(entry.get('xyz', '0 0 0')),
+                      str(entry.get('rpy', '0 0 0')))
+    bridge = []
+    links = {link.get('name') for link in model.findall('link')}
+    for link in model.findall('link'):
+        xyz, rpy, relative_to = pose_of(link)
+        if relative_to not in links | {None, '__model__'}:
+            raise MountError(f'{sdf_file}: link {link.get("name")!r} is posed relative to '
+                             f'{relative_to!r}, which is not a link of the model')
+        link_frame = f'{name}_{link.get("name")}'
+        urdf += urdf_frame(link_frame, f'{name}_{relative_to}' if relative_to in links else name,
+                           xyz, rpy)
+        for sensor in link.findall('sensor'):
+            xyz, rpy, relative_to = pose_of(sensor)
+            if relative_to is not None:
+                raise MountError(f'{sdf_file}: sensor {sensor.get("name")!r} is posed '
+                                 'relative to another frame; pose it in its link')
+            frame = f'{name}_{sensor.get("name")}'
+            if frame != link_frame:
+                urdf += urdf_frame(frame, link_frame, xyz, rpy)
+            elif (xyz, rpy) != ('0 0 0', '0 0 0'):
+                raise MountError(f'{sdf_file}: sensor {sensor.get("name")!r} is named as its '
+                                 'link but posed away from it; rename one')
+            for topic, (ros_type, gz_type), direction in name_sensor(
+                    sensor, f'{robot}/{name}/{sensor.get("name")}', f'{robot}/{frame}'):
+                item = {'ros_topic_name': f'/{topic}', 'gz_topic_name': f'/{topic}',
+                        'ros_type_name': ros_type, 'gz_type_name': gz_type,
+                        'direction': direction}
+                if direction == 'GZ_TO_ROS':
+                    item['lazy'] = True
+                bridge.append(item)
+    joint = ET.Element('joint', name=f'{name}_mount', type='fixed')
+    ET.SubElement(joint, 'parent').text = parent
+    ET.SubElement(joint, 'child').text = name
+    return [model, joint], urdf, bridge
+
+
+def mount_all(robot, directory, accessories_file):
+    """Mount every accessory of the list on the instance in `directory`."""
+    directory = pathlib.Path(directory)
+    accessories_file = pathlib.Path(accessories_file)
+    entries = yaml.safe_load(accessories_file.read_text()) or []
+    names = [e.get('name') for e in entries]
+    if len(set(names)) != len(names):
+        raise MountError(f'{accessories_file}: mount names {names} must be unique')
+    mounted = [mount(e, robot, accessories_file.parent) for e in entries]
+
+    # Everything is checked before anything is written, so a list that is
+    # refused leaves the instance as it was.
+    urdf_file = directory / 'robot.urdf'
+    tree = ET.parse(urdf_file) if urdf_file.is_file() else None
+    if tree is not None:
+        have = {link.get('name') for link in tree.getroot().findall('link')}
+        for entry, (_, frames, _) in zip(entries, mounted):
+            parent = entry.get('parent', 'base_link')
+            if parent not in have:
+                raise MountError(f'accessory {entry["name"]!r}: the vehicle has no frame '
+                                 f'{parent!r} (frames: {sorted(have)})')
+            new = [f.get('name') for f in frames if f.tag == 'link']
+            clash = sorted(have.intersection(new))
+            if clash:
+                raise MountError(f'accessory {entry["name"]!r}: frame(s) {clash} exist already')
+            have.update(new)
+            tree.getroot().extend(frames)
+
+    vehicle = directory / 'vehicle.sdf'
+    (directory / 'model.sdf').replace(vehicle)
+    sdf = ET.Element('sdf', version='1.12')
+    model = ET.SubElement(sdf, 'model', name=robot)
+    include = ET.SubElement(model, 'include', merge='true')
+    ET.SubElement(include, 'uri').text = f'file://{vehicle}'
+    # A name of its own for the merged model: its frame is named after it,
+    # and the vehicle's model already merged its URDF under the robot's.
+    ET.SubElement(include, 'name').text = 'vehicle'
+    for elements, _, _ in mounted:
+        model.extend(elements)
+    ET.indent(sdf)
+    (directory / 'model.sdf').write_text(ET.tostring(sdf, encoding='unicode'))
+    if tree is not None:
+        tree.write(urdf_file, encoding='unicode')
+
+    bridge = [item for _, _, items in mounted for item in items]
+    if bridge:
+        bridge_file = directory / 'ros_gz_bridge.yaml'
+        have = (yaml.safe_load(bridge_file.read_text()) or []) if bridge_file.is_file() else []
+        bridge_file.write_text(yaml.safe_dump(have + bridge, sort_keys=False))
+    return names
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--name', required=True, help='the instance name')
+    ap.add_argument('--dir', required=True, help='the instance directory')
+    ap.add_argument('--accessories', required=True, help='the accessory list (yaml)')
+    args = ap.parse_args(argv)
+    try:
+        names = mount_all(args.name, args.dir, args.accessories)
+    except MountError as e:
+        sys.exit(f'mount_accessories: {e}')
+    print(f'mounted {", ".join(names) or "nothing"} on {args.name}')
+
+
+if __name__ == '__main__':
+    main()

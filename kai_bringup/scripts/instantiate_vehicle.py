@@ -30,7 +30,13 @@ one directory from either of two sources:
 Whatever the source, the instance directory holds model.sdf, and when
 available ros_gz_bridge.yaml and robot.urdf, with the name filled in. Any
 /clock entry is dropped from the bridge config: the simulation launch bridges
-the clock once for every vehicle. The launch picks the directory (by default
+the clock once for every vehicle.
+
+  --accessories FILE a list of accessories, models of their own mounted on
+                     the vehicle's frames (see mount_accessories.py), added
+                     to the three files whatever the source
+
+The launch picks the directory (by default
 $ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. --has-bridge and
 --has-urdf print true or false for an instance already produced, so the
 launch can skip what a vehicle lacks.
@@ -43,6 +49,7 @@ import shlex
 import subprocess
 import sys
 
+import mount_accessories
 import yaml
 
 TOKEN = '@name@'
@@ -145,6 +152,8 @@ def main(argv=None):
     ap.add_argument('--bridge', default='', help='bridge config with @name@ placeholders')
     ap.add_argument('--urdf', default='',
                     help='URDF (xacro or plain) for robot_state_publisher, with --xacro')
+    ap.add_argument('--accessories', default='',
+                    help='list of accessories to mount on the vehicle (yaml)')
     ap.add_argument('--out-dir', required=True, help='directory to write the instance into')
     query = ap.add_mutually_exclusive_group()
     query.add_argument('--has-bridge', action='store_true',
@@ -170,9 +179,16 @@ def main(argv=None):
     else:
         model, bridge, urdf = from_xacro(args.xacro, args.bridge, args.urdf, args.name, out_dir)
     instantiate(args.name, out_dir, model, bridge, urdf)
-    have = ['model.sdf'] + (['ros_gz_bridge.yaml'] if bridge else []) \
-        + (['robot.urdf'] if urdf else [])
-    print(f'wrote {", ".join(have)} for {args.name} to {out_dir}')
+    mounted = []
+    if args.accessories:
+        try:
+            mounted = mount_accessories.mount_all(args.name, out_dir, args.accessories)
+        except mount_accessories.MountError as e:
+            fail(str(e))
+    have = [f for f in ('model.sdf', 'ros_gz_bridge.yaml', 'robot.urdf')
+            if (out_dir / f).is_file()]
+    print(f'wrote {", ".join(have)} for {args.name} to {out_dir}'
+          + (f', carrying {", ".join(mounted)}' if mounted else ''))
 
 
 if __name__ == '__main__':
