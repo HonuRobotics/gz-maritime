@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<!--
+  A hydrophone array on a short pole: a gz_acoustics receiver, which reports
+  the bearing, elevation and level of each ping it hears from an acoustic
+  pinger, as a team's own array and processing would. Tuned to 30 kHz;
+  retune it on its set topic. An accessory: it names no vehicle, and its
+  topic and frame are given by whoever mounts it (kai_bringup's
+  mount_accessories.py). The origin is the top of the pole; the array hangs
+  0.3 m under it, so mount it at the waterline or under the hull.
+
+  Needs gz-maritime-acoustics-system in the world.
+-->
+<sdf version="1.12" xmlns:gz="http://gazebosim.org/schema">
+  <model name="hydrophone_array">
+    <link name="pole">
+      <pose>0 0 -0.15 0 0 0</pose>
+      <inertial>
+        <mass>0.4</mass>
+        <inertia>
+          <ixx>0.003</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.003</iyy><iyz>0</iyz><izz>0.0001</izz>
+        </inertia>
+      </inertial>
+      <visual name="pole">
+        <geometry><cylinder><radius>0.012</radius><length>0.3</length></cylinder></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.2 0.2 0.2 1</diffuse></material>
+      </visual>
+      <visual name="array">
+        <pose>0 0 -0.15 0 0 0</pose>
+        <geometry><cylinder><radius>0.05</radius><length>0.02</length></cylinder></geometry>
+        <material><ambient>0.9 0.6 0.1 1</ambient><diffuse>0.9 0.6 0.1 1</diffuse></material>
+      </visual>
+      <sensor name="pings" type="custom" gz:type="acoustic_receiver">
+        <pose>0 0 -0.15 0 0 0</pose>
+        <always_on>true</always_on>
+        <gz:acoustic_receiver>
+          <frequency>30000</frequency>
+          <bandwidth>1000</bandwidth>
+          <bearing_noise>
+            <noise type="gaussian"><mean>0</mean><stddev>0.03</stddev></noise>
+          </bearing_noise>
+          <elevation_noise>
+            <noise type="gaussian"><mean>0</mean><stddev>0.03</stddev></noise>
+          </elevation_noise>
+          <amplitude_noise>
+            <noise type="gaussian"><mean>0</mean><stddev>1</stddev></noise>
+          </amplitude_noise>
+          <outlier_probability>0.02</outlier_probability>
+          <dropout_start>0.8</dropout_start>
+        </gz:acoustic_receiver>
+      </sensor>
+    </link>
+  </model>
+</sdf>
