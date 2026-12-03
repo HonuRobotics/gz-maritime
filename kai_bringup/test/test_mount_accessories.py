@@ -178,6 +178,33 @@ def test_frames_reach_the_urdf(instance):
     assert [link.get('name') for link in root.findall('link')].count('top_imu') == 1
 
 
+def test_a_model_that_merges_the_urdf_keeps_the_vehicle_s_own(instance):
+    # As kai_custom_vehicle's models do: Gazebo and TF read one URDF. The
+    # frames added to it for TF must not come back into Gazebo as links.
+    inertial = '<inertial><mass value="1"/><inertia ixx="1" iyy="1" izz="1"' \
+               ' ixy="0" ixz="0" iyz="0"/></inertial>'
+    urdf = URDF.replace('<link name="base_link"/>', f'<link name="base_link">{inertial}</link>')
+    merging = f"""\
+<?xml version="1.0"?>
+<sdf version="1.12">
+  <model name="usv">
+    <include merge="true"><uri>file://{instance / 'robot.urdf'}</uri></include>
+  </model>
+</sdf>
+"""
+    (instance / 'robot.urdf').write_text(urdf)
+    (instance / 'model.sdf').write_text(merging)
+    mount(instance, [GADGET])
+    assert (instance / 'vehicle.urdf').read_text() == urdf
+    assert (instance / 'vehicle.sdf').read_text() == merging.replace('robot.urdf', 'vehicle.urdf')
+    links = [link.get('name') for link in
+             ET.parse(instance / 'robot.urdf').getroot().findall('link')]
+    assert 'top' in links
+    out = subprocess.run(['gz', 'sdf', '-k', str(instance / 'model.sdf')],
+                         capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0 and 'Valid' in out.stdout, out.stdout + out.stderr
+
+
 def test_two_mounts_of_one_model(instance):
     mount(instance, [GADGET, dict(GADGET, name='aft', parent='base_link')])
     topics = [e['ros_topic_name'] for e in
@@ -200,6 +227,7 @@ def test_a_refused_list_leaves_the_instance_alone(instance, entries, reason):
     assert (instance / 'model.sdf').read_text() == VEHICLE
     assert (instance / 'robot.urdf').read_text() == URDF
     assert not (instance / 'vehicle.sdf').exists()
+    assert not (instance / 'vehicle.urdf').exists()
 
 
 def test_instantiate_mounts_them(instance, tmp_path):

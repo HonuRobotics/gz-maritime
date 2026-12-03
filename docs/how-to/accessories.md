@@ -86,7 +86,9 @@ A sensor of another type is named the same way and left for you to bridge.
 The vehicle's own model is not edited. The instance directory keeps it as
 `vehicle.sdf`, and `model.sdf` merges it and holds each accessory as a
 nested model on a fixed joint, so reading that file shows exactly what was
-added.
+added. A vehicle model that merges `robot.urdf`, as the
+[example vehicles](own-vehicle.md) do, is pointed at a copy of it,
+`vehicle.urdf`, because `robot.urdf` gains the accessories' frames.
 
 ## Things to know
 
