@@ -99,15 +99,16 @@ jobs:
       # ones included, write it, so pull requests never evict the shared
       # layers. A failed cache write only warns: the image is still pushed.
       # Same-repo images are pushed. The tags are set here, so no variable in
-      # the job's environment can change them: IMAGE, plus :lyrical on
-      # pushes to lyrical.
+      # the job's environment can change them: IMAGE, plus :lyrical on every
+      # run of lyrical's own code (pushes, the Monday run, manual runs), so
+      # :lyrical carries the week's dependencies too.
       - name: Bake settings
         id: bake
         run: |
           {
             echo 'set<<EOF'
             echo "ci.tags=$IMAGE"
-            if [ "$GITHUB_EVENT_NAME" = push ]; then
+            if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/lyrical ]; then
               echo "ci.tags=${IMAGE%:*}:lyrical"
             fi
             echo 'ci.cache-from=type=gha,scope=gz-maritime-ci'
