@@ -30,7 +30,9 @@ robot.urdf and ros_gz_bridge.yaml (what instantiate_vehicle.py writes), this
 
   * keeps the vehicle's model as vehicle.sdf and writes a model.sdf that
     merges it and holds each accessory as a nested model, fixed to its
-    parent frame. The vehicle's own model is not edited.
+    parent frame. The vehicle's own model is not edited, but for one
+    case: a model that merges robot.urdf is pointed at a copy of it,
+    vehicle.urdf, from before the accessories' frames went in.
   * names what each accessory publishes after the robot and the mount: a
     sensor's topic is <robot>/<mount>/<sensor> and its frame
     <robot>/<mount>_<sensor>, whatever the accessory model called them, so
@@ -52,6 +54,7 @@ them by the model.
 import argparse
 import os
 import pathlib
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 
@@ -247,6 +250,27 @@ def mount(entry, robot, base_dir):
     return [model, joint], urdf, bridge
 
 
+def keep_urdf_apart(vehicle, urdf_file):
+    """
+    Point a vehicle model that merges robot.urdf at a copy of it, vehicle.urdf.
+
+    robot.urdf is about to gain the accessories' frames, for TF. A model
+    that merges that same file would turn each of them into a link of the
+    vehicle, next to the nested model of the same name.
+    """
+    text = vehicle.read_text()
+    target = urdf_file.resolve()
+    uris = {uri.text for uri in ET.fromstring(text).iter('uri') if uri.text and
+            pathlib.Path(uri.text.strip().removeprefix('file://')).resolve() == target}
+    if not uris:
+        return
+    kept = urdf_file.with_name('vehicle.urdf')
+    shutil.copyfile(urdf_file, kept)
+    for uri in uris:
+        text = text.replace(f'>{uri}<', f'>file://{kept}<')
+    vehicle.write_text(text)
+
+
 def mount_all(robot, directory, accessories_file):
     """Mount every accessory of the list on the instance in `directory`."""
     directory = pathlib.Path(directory)
@@ -277,6 +301,8 @@ def mount_all(robot, directory, accessories_file):
 
     vehicle = directory / 'vehicle.sdf'
     (directory / 'model.sdf').replace(vehicle)
+    if tree is not None:
+        keep_urdf_apart(vehicle, urdf_file)
     sdf = ET.Element('sdf', version='1.12')
     model = ET.SubElement(sdf, 'model', name=robot)
     include = ET.SubElement(model, 'include', merge='true')
