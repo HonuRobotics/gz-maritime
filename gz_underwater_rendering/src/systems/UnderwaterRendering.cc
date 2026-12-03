@@ -35,6 +35,7 @@
 #include <gz/plugin/Register.hh>
 #include <gz/math/Vector3.hh>
 #include <gz/rendering/Camera.hh>
+#include <gz/rendering/Light.hh>
 #include <gz/rendering/RenderEngine.hh>
 #include <gz/rendering/RenderingIface.hh>
 #include <gz/rendering/Scene.hh>
@@ -51,6 +52,7 @@
 #include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/WaterOptics.hh"
 #include "gz/sim/components/Wavefield.hh"
+#include "gz/sim/water_optics/Sunlight.hh"
 #include "gz/sim/water_optics/WaterOpticsSampler.hh"
 
 namespace gz::sim::maritime
@@ -192,13 +194,13 @@ class UnderwaterRendering
     }
     v.level = static_cast<float>(o.waterLevel);
     v.daylight = static_cast<float>(o.daylight);
-    // Caustics need waves: full strength from a 0.5 m sea.
-    v.caustics = static_cast<float>(o.caustics *
-                                    std::clamp(this->waveHeight / 0.5, 0.0, 1.0));
+    // Caustics and light shafts need waves: the same ones draw both.
+    const double focus = water_optics::WaveFocus(this->waveHeight);
+    v.caustics = static_cast<float>(o.caustics * focus);
     v.snow = static_cast<float>(o.marineSnow);
-    // So do the shafts: the same waves draw both.
-    v.shafts = static_cast<float>(o.lightShafts *
-                                  std::clamp(this->waveHeight / 0.5, 0.0, 1.0));
+    // Still to be scaled by the sun, which the render thread knows
+    v.shafts = static_cast<float>(o.lightShafts * focus);
+    v.sun[2] = 1.0f;
     v.time = t;
     // The surface over each camera, asked by the renderer for each pass:
     // depth is below the wave there, as the reference camera measures it,
@@ -339,12 +341,31 @@ class UnderwaterRendering
     // The water at the instant of the frame being drawn: the scene's own
     // time, not the step PreUpdate last saw, which can be the next one
     std::optional<UwWater> frame = this->water;
+    if (frame && !this->enabled)
+      frame.reset();
+    water_optics::DrawnShafts shafts;
     if (frame)
     {
-      if (auto scene = rendering::sceneFromFirstRenderEngine())
+      auto scene = rendering::sceneFromFirstRenderEngine();
+      if (scene)
         frame->time = std::chrono::duration<double>(scene->Time()).count();
+      const auto phases = water_optics::CausticPhases(frame->time);
+      std::copy(phases.begin(), phases.end(), frame->phases);
+      // Light shafts are the sun's: none without one above the horizon
+      if (frame->shafts > 0.0f)
+      {
+        const water_optics::Sunlight sun = Sun(scene);
+        frame->shafts *= static_cast<float>(sun.strength);
+        for (int c = 0; c < 3; ++c)
+          frame->sun[c] = static_cast<float>(sun.from[c]);
+        shafts.from = sun.from;
+        shafts.strength = frame->shafts;
+        shafts.steps = kUwShaftSteps[this->quality];
+      }
     }
-    this->set(frame && this->enabled ? &*frame : nullptr);
+    this->set(frame ? &*frame : nullptr);
+    // The water surface seen from below draws the same shafts
+    this->TellShafts(shafts);
     if (!this->announced || *this->announced != this->water.has_value())
     {
       gzmsg << "UnderwaterRendering: "
@@ -353,6 +374,38 @@ class UnderwaterRendering
             << "\n";
       this->announced = this->water.has_value();
     }
+  }
+
+  /// \brief The sunlight under the water: from the scene's first
+  /// directional light that is on (Gazebo turns a light off by its
+  /// intensity).
+  /// \param[in] _scene The scene; may be null.
+  /// \return The sunlight; of strength 0 without such a light, or with it
+  /// below the horizon.
+  private: static water_optics::Sunlight Sun(const rendering::ScenePtr &_scene)
+  {
+    for (unsigned int i = 0; _scene && i < _scene->LightCount(); ++i)
+    {
+      const auto light =
+          std::dynamic_pointer_cast<rendering::DirectionalLight>(
+              _scene->LightByIndex(i));
+      if (!light || !(light->Intensity() > 0.0))
+        continue;
+      return water_optics::SunlightInWater(
+          -(light->WorldRotation() * light->Direction()));
+    }
+    return {};
+  }
+
+  /// \brief Say what light shafts this plugin draws, for the water surface
+  /// seen from below: only when they change, and none once it draws none.
+  /// \param[in] _shafts The shafts drawn in this frame.
+  private: void TellShafts(const water_optics::DrawnShafts &_shafts)
+  {
+    if (_shafts.strength <= 0.0f && !this->toldShafts)
+      return;
+    water_optics::SetDrawnShafts(_shafts);
+    this->toldShafts = _shafts.strength > 0.0f;
   }
 
   /// \brief The surface's height at a place and time, for the bridge.
@@ -372,6 +425,7 @@ class UnderwaterRendering
   {
     if (this->installed && this->release)
       this->release();
+    water_optics::SetDrawnShafts({});
   }
 
   private: void OnTeardown()
@@ -379,6 +433,7 @@ class UnderwaterRendering
     if (this->installed && this->uninstall)
       this->uninstall();
     this->installed = false;
+    this->TellShafts({});
   }
 
   /// \brief The world's state, asked for while this process's entity
@@ -439,6 +494,10 @@ class UnderwaterRendering
   /// \brief The cameras' mean position, from the render thread; guarded by
   /// mutex
   private: math::Vector3d cameraCentre;
+
+  /// \brief Whether the shafts this plugin last told of were some. Render
+  /// thread.
+  private: bool toldShafts{false};
   private: common::ConnectionPtr sceneUpdate;
   private: common::ConnectionPtr teardown;
 };

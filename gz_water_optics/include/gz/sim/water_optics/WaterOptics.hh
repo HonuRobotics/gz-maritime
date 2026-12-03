@@ -86,8 +86,8 @@ struct WaterOpticsSpec
   double marineSnow{0.0};
 
   /// \brief Strength of the light shafts the waves cast through the water,
-  /// 0 to 1; scaled by how high the waves are, like the caustics. Off
-  /// unless asked for.
+  /// 0 to 1; scaled by how high the waves are, like the caustics, and none
+  /// without a sun above the horizon. Off unless asked for.
   double lightShafts{0.0};
 };
 

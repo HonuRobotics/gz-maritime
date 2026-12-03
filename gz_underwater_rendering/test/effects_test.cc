@@ -239,6 +239,15 @@ double MeanGreen(const msgs::Image &_m)
   return sum / n;
 }
 
+/// \brief The mean contrast of some frames.
+double Contrast(const std::vector<msgs::Image> &_frames)
+{
+  double sum = 0;
+  for (const auto &f : _frames)
+    sum += Contrast(f);
+  return _frames.empty() ? 0.0 : sum / _frames.size();
+}
+
 /// \brief How alike the pattern of two frames is, in the middle half of
 /// the image: the correlation of their linear green about each one's mean.
 /// A frame brighter or darker all over, as when the camera bobs under a
@@ -349,7 +358,8 @@ TEST(Caustics, FadeWithDepthAndNeedWaves)
 // behind everything) and looking up (the surface from below); the pattern
 // moves; the view is about as bright as without them (0.9 to 1.3 times: the
 // shafts brighten and dim, and never dim below zero); with <light_shafts>
-// at 0 the open water is flat again; and flat water has none.
+// at 0 the open water is flat again; and flat water has none, ahead or on
+// the surface from below.
 TEST(LightShafts, PatternMovesAndKeepsTheBrightness)
 {
   // Averaged over 3 s
@@ -410,16 +420,114 @@ TEST(LightShafts, PatternMovesAndKeepsTheBrightness)
     }
   }
   {
-    Capture c("light_shafts_flat.sdf", {"/uwshaftsflat/ahead"});
+    Capture c("light_shafts_flat.sdf",
+              {"/uwshaftsflat/ahead", "/uwshaftsflat/up"});
     c.Next("/uwshaftsflat/ahead", 20);
     const auto a = c.Next("/uwshaftsflat/ahead", 1);
+    const auto up = c.Next("/uwshaftsflat/up", 1);
     if (!c.Rendered())
       GTEST_SKIP() << "nothing rendered: no GPU?";
+    // The surface from below is not flat to look at (Snell's window), so
+    // it is compared with itself without the shafts
+    ASSERT_TRUE(c.SetNumber("uwshaftsflat", "light_shafts", 0.0));
+    c.Next("/uwshaftsflat/up", 5);
+    const auto up0 = c.Next("/uwshaftsflat/up", 1);
     c.server.reset();
     ASSERT_EQ(a.size(), 1u);
-    std::cout << "flat water contrast " << Contrast(a[0]) << "\n";
+    ASSERT_EQ(up.size(), 1u);
+    ASSERT_EQ(up0.size(), 1u);
+    std::cout << "flat water contrast " << Contrast(a[0]) << ", up "
+              << Contrast(up[0]) << " (" << Contrast(up0[0])
+              << " without)\n";
     EXPECT_LT(Contrast(a[0]), 0.01) << "shafts on flat water";
+    EXPECT_NEAR(Contrast(up[0]), Contrast(up0[0]), 0.005)
+        << "shafts under a flat surface";
   }
+}
+
+//////////////////////////////////////////////////
+// The shafts follow the waves by the time, not by the frames drawn: with
+// cameras at 2 Hz and a wave that takes a few seconds to grow, the frames
+// from 4 to 7.5 s, the wave all but grown, show them under the surface
+// about as much as the frames 8 s later do, as the open water does.
+TEST(LightShafts, UnderTheSurfaceInTimeForSlowCameras)
+{
+  // One period of the wave, 4 s
+  const std::size_t kFrames = 8;
+  Capture c("light_shafts_slow.sdf",
+            {"/uwshaftsslow/ahead", "/uwshaftsslow/up"});
+  // The frames kept start at 2 s
+  c.Next("/uwshaftsslow/up", 4);
+  const auto up = c.Next("/uwshaftsslow/up", kFrames);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  const auto a = c.Last("/uwshaftsslow/ahead", kFrames);
+  ASSERT_EQ(up.size(), kFrames);
+  ASSERT_EQ(a.size(), kFrames);
+  const auto &stamp = up.back().header().stamp();
+  const double early = stamp.sec() + 1e-9 * stamp.nsec();
+  EXPECT_LT(early, 8.0) << "more than 16 frames drawn";
+
+  // 8 s on
+  c.Next("/uwshaftsslow/up", 8);
+  const auto upLate = c.Next("/uwshaftsslow/up", kFrames);
+  const auto aLate = c.Last("/uwshaftsslow/ahead", kFrames);
+
+  ASSERT_TRUE(c.SetNumber("uwshaftsslow", "light_shafts", 0.0));
+  c.Next("/uwshaftsslow/up", 2);
+  const auto up0 = c.Next("/uwshaftsslow/up", kFrames);
+  const auto a0 = c.Last("/uwshaftsslow/ahead", kFrames);
+  c.server.reset();
+  ASSERT_EQ(upLate.size(), kFrames);
+  ASSERT_EQ(aLate.size(), kFrames);
+  ASSERT_EQ(up0.size(), kFrames);
+  ASSERT_EQ(a0.size(), kFrames);
+  // What the shafts add to each view's contrast, early and late
+  const double upEarly = Contrast(up) - Contrast(up0);
+  const double upSettled = Contrast(upLate) - Contrast(up0);
+  const double aEarly = Contrast(a) - Contrast(a0);
+  const double aSettled = Contrast(aLate) - Contrast(a0);
+  std::cout << "slow cameras: the shafts add, up to " << early
+            << " s and 8 s later, ahead " << aEarly << " and " << aSettled
+            << ", up " << upEarly << " and " << upSettled << "\n";
+  EXPECT_GT(aSettled, 0.03) << "no shafts in the open water";
+  EXPECT_GT(upSettled, 0.02) << "no shafts under the surface";
+  EXPECT_GT(aEarly, 0.6 * aSettled) << "the shafts ahead come late";
+  EXPECT_GT(upEarly, 0.6 * upSettled)
+      << "the shafts under the surface come late";
+}
+
+//////////////////////////////////////////////////
+// Light shafts are the sun's: with it below the horizon there are none,
+// in the open water or under the surface, whatever the waves.
+TEST(LightShafts, NoneWithoutDirectSunlight)
+{
+  // One period of the wave, 4 s: the surface from below looks the same on
+  // average over any one
+  const std::size_t kFrames = 40;
+  Capture c("light_shafts_no_sun.sdf",
+            {"/uwshaftsnosun/ahead", "/uwshaftsnosun/up"});
+  c.Next("/uwshaftsnosun/ahead", 20);
+  const auto a = c.Next("/uwshaftsnosun/ahead", kFrames);
+  const auto up = c.Next("/uwshaftsnosun/up", kFrames);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  ASSERT_TRUE(c.SetNumber("uwshaftsnosun", "light_shafts", 0.0));
+  c.Next("/uwshaftsnosun/ahead", 5);
+  const auto a0 = c.Next("/uwshaftsnosun/ahead", kFrames);
+  const auto up0 = c.Next("/uwshaftsnosun/up", kFrames);
+  c.server.reset();
+  ASSERT_EQ(a.size(), kFrames);
+  ASSERT_EQ(up.size(), kFrames);
+  ASSERT_EQ(a0.size(), kFrames);
+  ASSERT_EQ(up0.size(), kFrames);
+  std::cout << "no sun: contrast ahead " << Contrast(a) << " ("
+            << Contrast(a0) << " without), up " << Contrast(up) << " ("
+            << Contrast(up0) << " without)\n";
+  EXPECT_LT(Contrast(a), 0.02) << "shafts without a sun";
+  EXPECT_NEAR(Contrast(a), Contrast(a0), 0.005) << "shafts without a sun";
+  EXPECT_NEAR(Contrast(up), Contrast(up0), 0.01)
+      << "shafts under the surface without a sun";
 }
 
 //////////////////////////////////////////////////

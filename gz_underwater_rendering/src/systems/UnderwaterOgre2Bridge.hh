@@ -24,6 +24,12 @@
 // gz-rendering's ogre2 library), so this is a C interface, and the water is
 // a struct the compiler checks on both sides, with a version the plugin
 // checks before anything else.
+
+/// \brief The steps of the light shafts' march along each view ray, for
+/// low, medium and high quality. Here, not in the bridge, because the
+/// plugin also tells them to whatever else draws the shafts.
+constexpr float kUwShaftSteps[3] = {6.0f, 10.0f, 16.0f};
+
 extern "C"
 {
 /// \brief The version of this interface. Change it with the struct.
@@ -60,11 +66,19 @@ struct UwWater
   /// \brief The marine snow's density, 0 to 1.
   float snow;
 
-  /// \brief The light shafts' strength, already scaled by the waves, 0 to
-  /// 1.
+  /// \brief The light shafts' strength, already scaled by the waves and
+  /// by the sun, 0 to 1.
   float shafts;
 
-  /// \brief The caustics' time, s, simulation time, not wrapped.
+  /// \brief Where the sunlight comes from under the water, for the light
+  /// shafts: world frame, a unit vector, z up and positive.
+  float sun[3];
+
+  /// \brief The four phases of the caustics' and the light shafts'
+  /// pattern at `time`, rad, each in [0, 2 pi).
+  float phases[4];
+
+  /// \brief The time of the frame, s, simulation time, not wrapped.
   double time;
 
   /// \brief 0 low, 1 medium, 2 high.

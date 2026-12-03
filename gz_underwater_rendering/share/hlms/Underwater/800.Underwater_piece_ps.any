@@ -315,10 +315,13 @@
 				// The weight's integral up to the fragment, or where the ray
 				// leaves the water: steps of equal weight.
 				float uwFull = 1.0 - exp( -uwW / uwLen );
-				// Each pixel starts its march at its own offset, fixed on the
-				// screen, so the few steps do not band.
+				// Each pixel starts its march at its own offset, so the few
+				// steps do not band, and at another in each frame, so the
+				// grain they leave does not stand still on the image.
 				float uwJit = fract( 52.9829189 * fract( dot( gl_FragCoord.xy,
-				                     float2( 0.06711056, 0.00583715 ) ) ) );
+				                     float2( 0.06711056, 0.00583715 ) ) ) +
+				                     fract( sin( passBuf.uwCausticPhase.y * 12.9898 ) *
+				                            43758.5453 ) );
 				float uwAcc = 0.0;
 				for( float s = 0.0; s < uwSteps; s += 1.0 )
 				{

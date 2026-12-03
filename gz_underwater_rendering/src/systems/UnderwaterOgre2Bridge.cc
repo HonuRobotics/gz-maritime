@@ -206,6 +206,8 @@ struct Water
   float caustics{0};
   float snow{0};
   float shafts{0};
+  float sun[3]{0, 0, 1};
+  float phases[4]{0, 0, 0, 0};
   double time{0};
   int quality{1};
   bool active{false};
@@ -235,24 +237,6 @@ constexpr float kBeamRange = 20.0f;
 constexpr float kBeamSteps[3] = {8.0f, 12.0f, 16.0f};
 constexpr float kSnowRange[3] = {1.5f, 3.0f, 3.0f};
 constexpr int kQualityLamps[3] = {2, 4, 4};
-
-/// \brief The steps of the light shafts' march along each view ray, for
-/// low, medium and high.
-constexpr float kShaftSteps[3] = {6.0f, 10.0f, 16.0f};
-
-/// \brief A caustic wave's phase at a time: its rate times the time,
-/// wrapped to [0, 2 pi) in double before it becomes a float, so the shader's
-/// float keeps its precision however long the world runs, with no jump.
-/// \param[in] _rate Its angular rate, rad/s.
-/// \param[in] _time Simulation time, s.
-/// \return The phase, rad.
-float CausticPhase(double _rate, double _time)
-{
-  double phase = std::fmod(_rate * _time, 6.283185307179586);
-  if (phase < 0.0)
-    phase += 6.283185307179586;
-  return static_cast<float>(phase);
-}
 
 /// \brief A lamp dimmer than this (its power scale times its brightest
 /// diffuse channel) counts as off: the shader neither lights with it nor
@@ -859,41 +843,6 @@ class UnderwaterListener : public ChainedListener
   /// the shader takes; 0 for none
   private: int warnedLamps{0};
 
-  /// \brief The direction the sunlight comes from under the water, world
-  /// frame: towards the first directional light that is on, bent at the
-  /// surface by Snell's law (so never more than 48.6 degrees from the
-  /// vertical). Straight up without a sun, or with one below the horizon.
-  /// \param[in] _sm The scene.
-  /// \return A unit vector, z up and positive.
-  private: static Ogre::Vector3 SunInWater(Ogre::SceneManager *_sm)
-  {
-    auto it = _sm->getMovableObjectIterator(
-        Ogre::LightFactory::FACTORY_TYPE_NAME);
-    while (it.hasMoreElements())
-    {
-      auto *light = static_cast<Ogre::Light *>(it.getNext());
-      if (light->getType() != Ogre::Light::LT_DIRECTIONAL ||
-          !light->getParentNode() || !light->getVisible())
-      {
-        continue;
-      }
-      Ogre::Vector3 to = -light->getDerivedDirectionUpdated();
-      if (to.z <= 1e-3f || to.isNaN())
-        break;
-      to.normalise();
-      // sin in the water = sin in the air / 1.333
-      const float sinW =
-          std::sqrt(std::max(0.0f, 1.0f - to.z * to.z)) / 1.333f;
-      const float flat = std::sqrt(to.x * to.x + to.y * to.y);
-      if (flat < 1e-6f)
-        break;
-      const float k = sinW / flat;
-      return Ogre::Vector3(to.x * k, to.y * k,
-                           std::sqrt(1.0f - sinW * sinW));
-    }
-    return Ogre::Vector3::UNIT_Z;
-  }
-
   private: void CollectLamps(Ogre::SceneManager *_sm)
   {
     this->lamps.clear();
@@ -994,12 +943,9 @@ class UnderwaterListener : public ChainedListener
     put4(static_cast<float>(this->lamps.size()), kBeamSteps[w.quality],
          kBeamRange, 1.0f);
     put4(w.caustics, w.snow, w.shafts, kSnowRange[w.quality]);
-    put4(CausticPhase(0.8, w.time), CausticPhase(1.0, w.time),
-         CausticPhase(0.9, w.time), CausticPhase(1.1, w.time));
+    put4(w.phases[0], w.phases[1], w.phases[2], w.phases[3]);
     // Where the sunlight comes from under the water, for the shafts.
-    const Ogre::Vector3 sun =
-        w.shafts > 0.0f ? this->SunInWater(_sm) : Ogre::Vector3::UNIT_Z;
-    put4(sun.x, sun.y, sun.z, kShaftSteps[w.quality]);
+    put4(w.sun[0], w.sun[1], w.sun[2], kUwShaftSteps[w.quality]);
     // The lamps, in view space, as Ogre's own light buffer has them.
     Ogre::Matrix4 view = Ogre::Matrix4::IDENTITY;
     if (camera)
@@ -1270,6 +1216,10 @@ void SetWater(const UwWater *_v)
   w.caustics = _v->caustics;
   w.snow = _v->snow;
   w.shafts = _v->shafts;
+  for (int c = 0; c < 3; ++c)
+    w.sun[c] = _v->sun[c];
+  for (int c = 0; c < 4; ++c)
+    w.phases[c] = _v->phases[c];
   w.time = _v->time;
   s.listener.surface.Set(_v->surface, _v->surfaceContext);
 }

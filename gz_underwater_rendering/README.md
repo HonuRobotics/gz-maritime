@@ -155,17 +155,22 @@ off, set its intensity to 0: it then costs nothing.
   by the waves' height like the caustics. The waves focus the sunlight, so
   the veil is brighter along some sun rays than others: along each view ray
   the shader averages the caustic pattern where each point's sun ray crossed
-  the surface (the sun's direction bent by Snell's law, from the scene's
-  first directional light), less the pattern's mean, with a weight that
-  falls off over 6 m, and scales the veil by it; they are brighter looking
-  towards the sun. An effect for the eye, not a radiometric model: the veil
-  with its shafts is never below zero, so where the shafts are stronger than
-  the veil built so far (clear water, or towards the sun) they add light on
-  the whole (`effects_test` holds the mean brightness between 0.9 and 1.3
-  of the same view without them). The march starts at an offset
-  fixed per pixel, so its few steps show as grain, not bands. The surface
-  seen from below draws the same shafts in `gz_waves_rendering`'s shader (8
-  steps), from the sun and the wave height `WaterVisual` reads each frame.
+  the surface, less the pattern's mean, with a weight that falls off over
+  6 m, and scales the veil by it; they are brighter looking towards the
+  sun. The sun is the scene's first directional light that is on, bent at
+  the surface by Snell's law; shafts are the sun's, so there are none
+  without one, or with it below the horizon (they come in over its first 6
+  degrees above it). An effect for the eye, not a radiometric model: the
+  veil with its shafts is never below zero, so where the shafts are stronger
+  than the veil built so far (clear water, or towards the sun) they add
+  light on the whole (`effects_test` holds the mean brightness between 0.9
+  and 1.3 of the same view without them). The march starts at an offset of
+  each pixel's own, another in each frame, so its few steps show as grain,
+  not bands, and the grain does not stand still on the image. The surface
+  seen from below draws the same shafts in `gz_waves_rendering`'s shader:
+  the plugin tells it the sun, the strength and the steps of each frame
+  (`SetDrawnShafts`, `gz_water_optics`), so the two agree whatever the
+  cameras' rate.
 - **Marine snow**: the water's `<marine_snow>` is the fraction of 25 cm
   cells near the camera holding a speck. Specks are fixed in the world
   (hashed per cell, found by walking the cells each view ray crosses, up to
