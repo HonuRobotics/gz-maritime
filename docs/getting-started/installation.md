@@ -23,8 +23,8 @@ rosdep install --from-paths src --ignore-src -y
 
 ```{note}
 If you installed Ehukai somewhere else instead of cloning it, add
-`--skip-keys ehukai`. Ehukai has no rosdep key, and without that flag rosdep
-stops before installing anything.
+`--skip-keys ehukai`. Without that flag rosdep installs Lyrical's
+`ros-lyrical-ehukai`, which is older than the Ehukai gz-maritime needs.
 ```
 
 ## 3. Build

@@ -25,10 +25,18 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' \
       > /etc/apt/apt.conf.d/80-network-hardening
 
+# Ehukai from source at a pinned commit (0.0.4), next to gz-maritime as the
+# installation docs have it: Lyrical's ros-lyrical-ehukai is older than the
+# Ehukai gz_waves_provider_fft needs. A PR that needs a newer Ehukai moves
+# this commit with its code.
+FROM scratch AS ehukai
+ADD https://github.com/HonuRobotics/ehukai.git#d8e2dd02675155329f7dff418025cf934084a526 /
+
 # Only the manifests. A source edit leaves this stage, and the deps layer
-# after it, cached.
+# after it, cached. Ehukai's manifest makes rosdep skip its key.
 FROM base AS manifests
 COPY --parents */package.xml /ws/src/gz-maritime/
+COPY --from=ehukai /package.xml /ws/src/ehukai/
 
 FROM base AS deps
 # The ISO week (e.g. 2026-W47). Changing it is the only thing, besides a
@@ -52,6 +60,7 @@ ENV CCACHE_DIR=/ccache CCACHE_MAXSIZE=1G
 # Compiler processes; empty means one per CPU.
 ARG BUILD_JOBS
 WORKDIR /ws
+COPY --from=ehukai / src/ehukai/
 COPY . src/gz-maritime/
 # Make, not Ninja: colcon adds no -j of its own when MAKEFLAGS has one, so
 # BUILD_JOBS bounds the compilers, and Ninja would ignore it. ctest needs
