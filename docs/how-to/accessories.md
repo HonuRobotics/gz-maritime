@@ -102,3 +102,6 @@ added.
   out of the model, and Gazebo scopes them by the robot and the mount.
 - **One model of links.** A model that nests or includes other models is
   refused; flatten it first.
+
+The [RobotX 2026 launch](site-worlds.md#robotx-2026) uses this for its boat
+and its UAV.

@@ -312,6 +312,29 @@ come from the RobotX_2026 collection on Fuel, about 30 MB on first use.
 | Water | The Marina Reservoir, fresh, overcast |
 | Sea states | 0 to 2 |
 
+`robotx_2026.launch.py` adds the three vehicles a team brings, at the
+pontoon of a course: a BlueBoat and a BlueROV2 Heavy afloat off the launch
+fingers and an X500 on the UAV platform, with the sensors teams fielded in
+2026. Needs [bluerobotics_models](https://github.com/HonuRobotics/bluerobotics_models)
+and [holybro_models](https://github.com/HonuRobotics/holybro_models) in the
+workspace.
+
+```bash
+ros2 launch kai_bringup robotx_2026.launch.py            # course:=a to d
+```
+
+| Vehicle | From its maker | Mounted as [accessories](accessories.md) |
+|---|---|---|
+| `blueboat` | IMU, compass, GPS at 5 Hz, Ping echosounder | 16 beam lidar on the mast, stereo camera on the payload bracket, hydrophone array |
+| `bluerov2` | Camera, IMU, compass, depth (water pressure) | |
+| `x500` | IMU, barometer, compass, GPS at 10 Hz, gimbal camera looking down | Rangefinder looking down |
+
+Every sensor has noise, and every topic is under its vehicle's name:
+`ros2 topic list | grep blueboat`. The bridges publish reliably and only
+what is subscribed to, so the simulation runs in real time until you ask
+for the images: with every camera and lidar of the three vehicles
+subscribed at once it runs at about three quarters of it.
+
 ## What to know
 
 - **The shore is solid where it matters.** The sites collide through boxes,
