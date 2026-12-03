@@ -326,14 +326,15 @@ ros2 launch kai_bringup robotx_2026.launch.py            # course:=a to d
 | Vehicle | From its maker | Mounted as [accessories](accessories.md) |
 |---|---|---|
 | `blueboat` | IMU, compass, GPS at 5 Hz, Ping echosounder | 16 beam lidar on the mast, stereo camera on the payload bracket, hydrophone array |
-| `bluerov2` | Camera, IMU, compass, depth (water pressure) | |
+| `bluerov2` | Camera, IMU, compass, depth (water pressure), DVL at 8 Hz | |
 | `x500` | IMU, barometer, compass, GPS at 10 Hz, gimbal camera looking down | Rangefinder looking down |
 
 Every sensor has noise, and every topic is under its vehicle's name:
 `ros2 topic list | grep blueboat`. The bridges publish reliably and only
 what is subscribed to, so the simulation runs in real time until you ask
-for the images: with every camera and lidar of the three vehicles
-subscribed at once it runs at about three quarters of it.
+for the images: with every camera and lidar of the three vehicles and
+the DVL subscribed at once it runs at about half of it. The DVL is the
+dearest: without it the same load runs at about three quarters.
 
 ## What to know
 

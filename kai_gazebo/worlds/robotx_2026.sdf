@@ -103,6 +103,14 @@
       name="gz::sim::systems::Sensors">
     </plugin>
 
+    <!-- Doppler velocity logs (a custom sensor with gz:type="dvl"). The
+         world loads the system because one that a spawned model brings
+         along never finds its sensor. -->
+    <plugin
+      filename="gz-sim-dvl-system"
+      name="gz::sim::systems::DopplerVelocityLogSystem">
+    </plugin>
+
     <plugin
       filename="gz-sim-magnetometer-system"
       name="gz::sim::systems::Magnetometer">

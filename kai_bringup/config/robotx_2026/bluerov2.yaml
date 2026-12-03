@@ -1,7 +1,9 @@
 # RobotX 2026 BlueROV2 Heavy: the stock vehicle (bluerobotics_models'
 # bluerov2_description/config/bluerov2_heavy.yaml) trimmed for the fresh
 # water of the Marina Reservoir, 1000 kg/m^3, not the sea's 1025, and a
-# little light, as a real one is, so that it comes up when left alone.
+# little light, as a real one is, so that it comes up when left alone. It
+# carries the DVL most RobotX 2026 teams fitted, a Water Linked A50, which
+# needs gz-sim-dvl-system in the world.
 topic_namespace: bluerov2
 base: {type: bluerov2_heavy_chassis, name: base_link}
 slot_defaults: false
@@ -23,4 +25,5 @@ parts:
   - {slot: thruster_body_7, type: t200_thruster}
   - {slot: thruster_body_8, type: t200_thruster}
   - {slot: camera, type: explorehd_camera}
+  - {slot: dvl, type: dvl_a50}
 buoyancy: {net_buoyancy: 0.002, cob_offset: "0 0 0.046", cob_frame: com, fluid_density: 1000.0, footprint: "0.457 0.575"}
