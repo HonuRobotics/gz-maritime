@@ -84,6 +84,12 @@ bool WaterPressureSensor::Update(
 }
 
 //////////////////////////////////////////////////
+bool WaterPressureSensor::HasConnections() const
+{
+  return this->pub && this->pub.HasConnections();
+}
+
+//////////////////////////////////////////////////
 void WaterPressureSensor::SetPressure(double _pressure)
 {
   this->pressure = _pressure;

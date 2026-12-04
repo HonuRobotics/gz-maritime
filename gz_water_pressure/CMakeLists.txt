@@ -69,6 +69,7 @@ if(BUILD_TESTING)
       "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
     target_link_libraries(water_pressure_test
       gz-sim::core
+      gz-common::gz-common
       gz-transport::core
       gz-msgs::core)
     # The plugin library is loaded by name from the build tree so the test

@@ -49,6 +49,9 @@ namespace gz::sim::maritime
     public: bool Update(const std::chrono::steady_clock::duration &_now)
         override;
 
+    // Documentation inherited.
+    public: bool HasConnections() const override;
+
     /// \brief Set the pressure the next reading reports.
     /// \param[in] _pressure The absolute pressure at the sensor, Pa.
     public: void SetPressure(double _pressure);

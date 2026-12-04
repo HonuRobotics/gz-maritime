@@ -17,7 +17,11 @@
 #include "WaterPressure.hh"
 
 #include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <locale>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -35,6 +39,7 @@
 #include <gz/sim/components/Gravity.hh>
 #include <gz/sim/components/ParentEntity.hh>
 #include <gz/sim/components/Pose.hh>
+#include <gz/sim/components/SystemPluginInfo.hh>
 
 #include "WaterPressureSensor.hh"
 
@@ -49,6 +54,58 @@ namespace
 
   /// \brief The gravity of a world that does not say, m/s^2.
   constexpr double kDefaultGravity{9.8};
+
+  /// \brief Read a number of the plugin, keeping the default when the
+  /// element is missing, or is not a finite number, or, if it must be,
+  /// is not above zero. A value refused is an error that names it.
+  /// \param[in] _sdf The plugin's SDF.
+  /// \param[in] _name The parameter.
+  /// \param[in] _positive Whether it must be above zero.
+  /// \param[in,out] _value The default in, the number out.
+  void ReadParameter(const sdf::Element &_sdf, const std::string &_name,
+                     bool _positive, double &_value)
+  {
+    if (!_sdf.HasElement(_name))
+      return;
+
+    // Read as text and parsed here, so a value that is not a number is
+    // caught instead of read as 0, and the decimal point is a point
+    // whatever the locale.
+    const std::string text = _sdf.Get<std::string>(_name);
+    std::istringstream in(text);
+    in.imbue(std::locale::classic());
+    double value{0.0};
+    in >> value;
+    if (!in || !(in >> std::ws).eof() || !std::isfinite(value))
+    {
+      gzerr << "WaterPressure: <" << _name << "> [" << text
+            << "] is not a finite number; keeping " << _value << "\n";
+      return;
+    }
+    if (_positive && value <= 0.0)
+    {
+      gzerr << "WaterPressure: <" << _name << "> [" << text
+            << "] is not above zero; keeping " << _value << "\n";
+      return;
+    }
+    _value = value;
+  }
+
+  /// \brief A plugin library's file name without its directory, `lib`
+  /// prefix or extension, so the ways of naming one library compare equal.
+  /// \param[in] _filename The `filename` of a `<plugin>`.
+  /// \return The bare name.
+  std::string LibraryName(const std::string &_filename)
+  {
+    std::filesystem::path path(_filename);
+    const std::string extension = path.extension().string();
+    if (extension == ".so" || extension == ".dylib" || extension == ".dll")
+      path.replace_extension();
+    std::string name = path.filename().string();
+    if (name.rfind("lib", 0) == 0)
+      name.erase(0, 3);
+    return name;
+  }
 }
 
 /// \brief One sensor and where it sits, resolved once when it is found.
@@ -173,9 +230,14 @@ void WaterPressurePrivate::ReadSensors(const UpdateInfo &_info,
     }
     WaterPressureMount &mount = it->second;
     ++it;
-    // Work the pressure out only when the sensor is due to publish.
-    if (_info.simTime < mount.sensor->NextDataUpdateTime())
+    // Work the pressure out only when the sensor is due to publish and
+    // somebody listens. A sensor nobody listens to stays due, so a new
+    // subscriber gets a reading at the next step, then at the sensor's rate.
+    if (_info.simTime < mount.sensor->NextDataUpdateTime() ||
+        !mount.sensor->HasConnections())
+    {
       continue;
+    }
 
     // Hydrostatic pressure under a flat surface at the still water level:
     // waves are ignored.
@@ -199,15 +261,36 @@ WaterPressure::~WaterPressure() = default;
 //////////////////////////////////////////////////
 void WaterPressure::Configure(const Entity &_entity,
     const std::shared_ptr<const sdf::Element> &_sdf,
-    EntityComponentManager &/*_ecm*/,
+    EntityComponentManager &_ecm,
     EventManager &/*_eventMgr*/)
 {
   auto &d = *this->dataPtr;
   d.worldEntity = _entity;
-  d.density = _sdf->Get<double>("density", d.density).first;
-  d.surfaceZ = _sdf->Get<double>("surface_z", d.surfaceZ).first;
-  d.surfacePressure =
-      _sdf->Get<double>("surface_pressure", d.surfacePressure).first;
+  ReadParameter(*_sdf, "density", true, d.density);
+  ReadParameter(*_sdf, "surface_z", false, d.surfaceZ);
+  ReadParameter(*_sdf, "surface_pressure", false, d.surfacePressure);
+
+  // gz-sim lists the plugins of an entity, this one included, before it
+  // configures each. A second copy of this system in the world would publish
+  // every reading twice on the same topic, each with its own water.
+  const auto *plugins =
+      _ecm.Component<components::SystemPluginInfo>(_entity);
+  if (nullptr == plugins || !_sdf->HasAttribute("filename"))
+    return;
+  const std::string self =
+      LibraryName(_sdf->Get<std::string>("filename"));
+  const auto copies = std::count_if(
+      plugins->Data().plugins().begin(), plugins->Data().plugins().end(),
+      [&self](const msgs::Plugin &_plugin)
+      {
+        return LibraryName(_plugin.filename()) == self;
+      });
+  if (copies > 1)
+  {
+    gzwarn << "WaterPressure: the world loads this system more than once; "
+           << "each copy publishes every sensor's reading on the same topic, "
+           << "with its own water. Keep one.\n";
+  }
 }
 
 //////////////////////////////////////////////////

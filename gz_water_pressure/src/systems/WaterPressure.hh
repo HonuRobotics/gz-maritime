@@ -41,6 +41,7 @@ namespace gz::sim::maritime
   /// `<topic>` at its `<update_rate>`, with its `<frame_id>` in the header.
   /// A `<noise>` block under `<gz:water_pressure>` in the sensor is applied
   /// to the pressure, and its standard deviation squared is the variance.
+  /// A sensor nobody listens to publishes nothing and costs nothing.
   ///
   /// World plugin parameters:
   ///
@@ -48,6 +49,10 @@ namespace gz::sim::maritime
   /// * `<surface_z>`: world z of the water surface, m, default 0.
   /// * `<surface_pressure>`: Pa, the pressure of the air on the surface,
   ///   default 101325.
+  ///
+  /// A value that is not a finite number, or a density not above zero, is
+  /// an error that names it, and the default stays. The system belongs once
+  /// in a world; a second copy is warned about.
   class WaterPressure
     : public System,
       public ISystemConfigure,

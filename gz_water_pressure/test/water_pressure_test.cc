@@ -26,11 +26,13 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include <gz/common/Console.hh>
 #include <gz/common/Filesystem.hh>
 #include <gz/transport/Node.hh>
 
@@ -39,6 +41,7 @@
 #include <gz/sim/ServerConfig.hh>
 #include <gz/sim/TestFixture.hh>
 #include <gz/sim/Util.hh>
+#include <spdlog/sinks/base_sink.h>
 
 using namespace gz;
 using namespace sim;
@@ -50,6 +53,38 @@ constexpr double kSurfacePressure{101325.0};
 
 /// \brief Default density of the water, kg/m^3.
 constexpr double kDensity{1000.0};
+
+/// \brief What the server logs, kept for the tests to read: the errors and
+/// warnings of the system show nowhere else from outside.
+class Log : public spdlog::sinks::base_sink<std::mutex>
+{
+  /// \brief How many messages so far contain a text.
+  /// \param[in] _part The text to look for.
+  /// \return The count.
+  public: std::size_t Count(const std::string &_part)
+  {
+    const std::lock_guard<std::mutex> lock(this->mutex_);
+    std::size_t n{0};
+    for (const auto &line : this->lines)
+      n += line.find(_part) != std::string::npos;
+    return n;
+  }
+
+  // Documentation inherited
+  protected: void sink_it_(const spdlog::details::log_msg &_msg) override
+  {
+    this->lines.emplace_back(_msg.payload.data(), _msg.payload.size());
+  }
+
+  // Documentation inherited
+  protected: void flush_() override {}
+
+  /// \brief The messages.
+  private: std::vector<std::string> lines;
+};
+
+/// \brief The sink every test reads, added in main.
+std::shared_ptr<Log> gLog;
 
 /// \brief Every message published on a topic, in order.
 class Readings
@@ -100,10 +135,17 @@ class Readings
 /// \brief A test world, and the magnitude of its gravity.
 class PressureWorld
 {
-  /// \brief Load a world, with a seed so its noise repeats.
+  /// \brief Load a test world, with a seed so its noise repeats.
   /// \param[in] _file World file name.
   public: explicit PressureWorld(const std::string &_file)
-    : fixture(Config(_file))
+    : PressureWorld(Config(_file))
+  {
+  }
+
+  /// \brief Load a world.
+  /// \param[in] _config The server configuration.
+  public: explicit PressureWorld(const ServerConfig &_config)
+    : fixture(_config)
   {
     this->fixture.OnPostUpdate([this](const UpdateInfo &,
         const EntityComponentManager &_ecm)
@@ -154,17 +196,67 @@ class PressureWorld
   public: double gravity{0.0};
 };
 
-/// \brief The frame id in a header.
+/// \brief A value in a header.
 /// \param[in] _header Header.
-/// \return The frame id, empty if none.
-std::string FrameId(const msgs::Header &_header)
+/// \param[in] _key Its key, such as frame_id or seq.
+/// \return The value, empty if none.
+std::string HeaderValue(const msgs::Header &_header, const std::string &_key)
 {
   for (const auto &d : _header.data())
   {
-    if (d.key() == "frame_id" && d.value_size() > 0)
+    if (d.key() == _key && d.value_size() > 0)
       return d.value(0);
   }
   return {};
+}
+
+/// \brief The simulation time a reading is stamped with.
+/// \param[in] _msg The reading.
+/// \return Seconds.
+double Stamp(const msgs::FluidPressure &_msg)
+{
+  return msgs::Convert(_msg.header().stamp()).count() * 1e-9;
+}
+
+/// \brief A world of fresh water with one static sensor 10 m down that
+/// publishes every step on /plain/pressure, under the plugin blocks given.
+/// \param[in] _plugins The water pressure plugin blocks.
+/// \return The server configuration.
+ServerConfig PlainWorld(const std::string &_plugins)
+{
+  ServerConfig config;
+  config.SetSdfString(R"(<?xml version="1.0"?>
+<sdf version="1.9" xmlns:gz="http://gazebosim.org/schema">
+  <world name="plain">
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    )" + _plugins + R"(
+    <model name="deep">
+      <static>true</static>
+      <pose>0 0 -10 0 0 0</pose>
+      <link name="link">
+        <sensor name="pressure" type="custom" gz:type="water_pressure">
+          <topic>/plain/pressure</topic>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>)");
+  return config;
+}
+
+/// \brief A water pressure plugin block.
+/// \param[in] _inner What goes inside it.
+/// \param[in] _filename The library, as the world names it.
+/// \return The block.
+std::string Plugin(const std::string &_inner,
+    const std::string &_filename = "gz-maritime-water-pressure-system")
+{
+  return "<plugin filename=\"" + _filename +
+         "\" name=\"gz::sim::maritime::WaterPressure\">" + _inner +
+         "</plugin>";
 }
 }  // namespace
 
@@ -184,8 +276,8 @@ TEST(WaterPressure, ReadsTheDepth)
   ASSERT_FALSE(msgs.empty());
   EXPECT_NEAR(world.At(10.0), msgs.back().pressure(), 1e-6);
   EXPECT_DOUBLE_EQ(0.0, msgs.back().variance());
-  EXPECT_EQ("deep/pressure", FrameId(msgs.back().header()));
-  EXPECT_GT(msgs::Convert(msgs.back().header().stamp()).count(), 0);
+  EXPECT_EQ("deep/pressure", HeaderValue(msgs.back().header(), "frame_id"));
+  EXPECT_GT(Stamp(msgs.back()), 0.0);
 }
 
 /////////////////////////////////////////////////
@@ -240,7 +332,7 @@ TEST(WaterPressure, NestedModel)
   const auto msgs = readings.Wait(10);
   ASSERT_EQ(10u, msgs.size());
   EXPECT_NEAR(world.At(6.0), msgs.back().pressure(), 1e-6);
-  EXPECT_EQ("outer::inner::link::pressure", FrameId(msgs.back().header()));
+  EXPECT_EQ("outer::inner::link::pressure", HeaderValue(msgs.back().header(), "frame_id"));
 }
 
 /////////////////////////////////////////////////
@@ -269,8 +361,7 @@ TEST(WaterPressure, FollowsItsLink)
 
   const auto msgs = readings.Wait(500);
   ASSERT_EQ(500u, msgs.size());
-  const double t =
-      msgs::Convert(msgs.back().header().stamp()).count() * 1e-9;
+  const double t = Stamp(msgs.back());
   EXPECT_NEAR(1.0, t, 1e-9);
   const double depth = 0.5 * world.gravity * t * t;
   // The physics integrates in steps, so the depth is off by a step's worth.
@@ -315,13 +406,157 @@ TEST(WaterPressure, SpawnedAtRunTime)
 }
 
 /////////////////////////////////////////////////
+/// A density that is not a finite number above zero, or a surface z or
+/// pressure that is not a finite number, is an error that names the
+/// parameter, and the default stays.
+TEST(WaterPressure, RefusesBadParameters)
+{
+  struct Case
+  {
+    std::string name;
+    std::string value;
+  };
+  const std::vector<Case> cases{
+      {"density", "heavy"}, {"density", "-1000"}, {"density", "0"},
+      {"density", "nan"}, {"density", "inf"}, {"surface_z", "inf"},
+      {"surface_z", "2 m"}, {"surface_pressure", "nan"},
+      {"surface_pressure", "air"}};
+  for (const auto &c : cases)
+  {
+    SCOPED_TRACE("<" + c.name + ">" + c.value);
+    const std::string tag = "<" + c.name + "> [" + c.value + "]";
+    const std::size_t before = gLog->Count(tag);
+    Readings readings("/plain/pressure");
+    PressureWorld world(PlainWorld(
+        Plugin("<" + c.name + ">" + c.value + "</" + c.name + ">")));
+    ASSERT_TRUE(world.Run(1));
+
+    const auto msgs = readings.Wait(1);
+    ASSERT_EQ(1u, msgs.size());
+    EXPECT_NEAR(world.At(10.0), msgs.back().pressure(), 1e-6);
+    EXPECT_EQ(before + 1, gLog->Count(tag));
+  }
+}
+
+/////////////////////////////////////////////////
+/// The system loaded twice in a world, under two spellings of its library,
+/// is warned about once; loaded once, not at all.
+TEST(WaterPressure, WarnsOnASecondCopy)
+{
+  const std::string warning = "loads this system more than once";
+  const std::size_t before = gLog->Count(warning);
+  {
+    PressureWorld world(PlainWorld(Plugin("")));
+    ASSERT_TRUE(world.Run(1));
+  }
+  EXPECT_EQ(before, gLog->Count(warning));
+
+  Readings readings("/plain/pressure");
+  PressureWorld world(PlainWorld(Plugin("") +
+      Plugin("", "libgz-maritime-water-pressure-system.so")));
+  ASSERT_TRUE(world.Run(1));
+  EXPECT_EQ(before + 1, gLog->Count(warning));
+  // Each copy publishes.
+  EXPECT_EQ(2u, readings.Wait(2).size());
+}
+
+/////////////////////////////////////////////////
+/// A reset world starts the stamps again and the readings go on, of the
+/// poses the reset put back.
+TEST(WaterPressure, Reset)
+{
+  Readings deep("/deep/pressure");
+  Readings sinking("/sinking/pressure");
+  PressureWorld world("water_pressure.sdf");
+  ASSERT_TRUE(world.Run(100));
+  world.fixture.Server()->ResetAll();
+  ASSERT_TRUE(world.Run(50));
+
+  // Where the stamps go back: the first reading after the reset.
+  auto restart = [](const std::vector<msgs::FluidPressure> &_msgs)
+  {
+    std::size_t at{0};
+    for (std::size_t i = 1; i < _msgs.size(); ++i)
+    {
+      if (Stamp(_msgs[i]) < Stamp(_msgs[i - 1]))
+      {
+        EXPECT_EQ(0u, at) << "the stamps went back twice";
+        at = i;
+      }
+    }
+    return at;
+  };
+
+  // 0.2 s at 50 Hz, then at least 0.04 s again.
+  const auto deepMsgs = deep.Wait(13);
+  ASSERT_GE(deepMsgs.size(), 13u);
+  const std::size_t d = restart(deepMsgs);
+  ASSERT_GT(d, 0u) << "the stamps never went back";
+  EXPECT_NEAR(0.2, Stamp(deepMsgs[d - 1]), 1e-9);
+  EXPECT_NEAR(0.002, Stamp(deepMsgs[d]), 1e-9);
+  EXPECT_NEAR(0.02, Stamp(deepMsgs[d + 1]), 1e-9);
+  EXPECT_EQ("0", HeaderValue(deepMsgs[d].header(), "seq"));
+  EXPECT_NEAR(world.At(10.0), deepMsgs.back().pressure(), 1e-6);
+
+  // The sinking sensor falls from the surface again.
+  const auto sinkingMsgs = sinking.Wait(140);
+  ASSERT_GE(sinkingMsgs.size(), 140u);
+  const std::size_t s = restart(sinkingMsgs);
+  ASSERT_GE(s, 100u) << "the stamps never went back";
+  EXPECT_NEAR(0.002, Stamp(sinkingMsgs[s]), 1e-9);
+  EXPECT_LT(sinkingMsgs[s].pressure(), sinkingMsgs[s - 1].pressure());
+  EXPECT_LT(sinkingMsgs.back().pressure(), sinkingMsgs[s - 1].pressure());
+  EXPECT_GT(sinkingMsgs.back().pressure(), sinkingMsgs[s].pressure());
+}
+
+/////////////////////////////////////////////////
+/// A model removed while the world runs takes its sensor with it; the
+/// others go on.
+TEST(WaterPressure, RemovedModel)
+{
+  Readings deep("/deep/pressure");
+  Readings above("/above/pressure");
+  PressureWorld world("water_pressure.sdf");
+  // At 50 Hz: readings at 0.002 s and 0.02 s, none due before 0.04 s.
+  ASSERT_TRUE(world.Run(10));
+  ASSERT_TRUE(world.fixture.Server()->RequestRemoveEntity("deep"));
+  // Ten more readings, had it stayed.
+  ASSERT_TRUE(world.Run(100));
+
+  EXPECT_EQ(110u, above.Wait(110).size());
+  const auto msgs = deep.Wait(3);
+  ASSERT_EQ(2u, msgs.size());
+  EXPECT_NEAR(0.02, Stamp(msgs.back()), 1e-9);
+}
+
+/////////////////////////////////////////////////
+/// A sensor publishes only while somebody listens: a subscriber that comes
+/// late gets the first reading the sensor sent, at the next step.
+TEST(WaterPressure, PublishesOnlyWhileListened)
+{
+  PressureWorld world("water_pressure.sdf");
+  ASSERT_TRUE(world.Run(50));
+
+  Readings readings("/above/pressure");
+  ASSERT_TRUE(world.Run(10));
+  const auto msgs = readings.Wait(10);
+  ASSERT_EQ(10u, msgs.size());
+  EXPECT_EQ("0", HeaderValue(msgs.front().header(), "seq"));
+  EXPECT_NEAR(0.102, Stamp(msgs.front()), 1e-9);
+}
+
+/////////////////////////////////////////////////
 /// Each run of the test keeps to a partition of its own, so its fixed topics
-/// stay apart from any other simulation on the machine.
+/// stay apart from any other simulation on the machine, and keeps the
+/// server's warnings and errors for the tests to read.
 int main(int _argc, char **_argv)
 {
   ::testing::InitGoogleTest(&_argc, _argv);
   const std::string partition =
       "gz_water_pressure_test_" + std::to_string(::getpid());
   ::setenv("GZ_PARTITION", partition.c_str(), 1);
+  common::Console::SetVerbosity(2);
+  gLog = std::make_shared<Log>();
+  common::Console::Root().RawLogger().sinks().push_back(gLog);
   return RUN_ALL_TESTS();
 }

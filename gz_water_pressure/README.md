@@ -33,7 +33,11 @@ One library, `gz-maritime-water-pressure-system`, holds both parts:
 </plugin>
 ```
 
-Every parameter is optional. Sea water is about 1025 kg/m^3.
+Every parameter is optional. Sea water is about 1025 kg/m^3. A value that
+is not a finite number, or a density that is not above zero, is an error
+that names the parameter, and its default stays. Load the system once per
+world: a second copy publishes every reading again, on the same topic, and
+is warned about.
 
 ## The sensor
 
@@ -68,8 +72,10 @@ simulation time and the frame id.
   every step.
 * `<noise>` is the same block every Gazebo sensor takes, applied to the
   pressure in pascals. It draws from the generator `gz sim --seed` seeds.
-* A sensor publishes whether or not anybody listens, so `<always_on>`
-  changes nothing.
+* A sensor publishes only while somebody listens to its topic, in Gazebo
+  or through a bridge; with nobody listening it publishes nothing and costs
+  nothing. A new subscriber gets a reading at the next step, then at the
+  sensor's rate. `<always_on>` changes nothing.
 
 For ROS, bridge the topic from `gz.msgs.FluidPressure` to
 `sensor_msgs/msg/FluidPressure`:
@@ -80,3 +86,13 @@ ros2 run ros_gz_bridge parameter_bridge \
 ```
 
 Depth from a reading is `(pressure - surface_pressure) / (density * g)`.
+
+## Upstream
+
+gazebosim/gz-sim#3497, open at the time of writing, proposes a sensor for
+the same reading, as a model plugin in gz-sim, with the Fofonoff and Millard
+formula for sea water. At the depths a vehicle here works, the two formulas
+differ little: about 0.3 % at 10 m in sea water. This package stays until
+that sensor is in a Gazebo release that ROS ships. Then, if it covers what
+this package does (any vehicle, spawned at any time, with the world's
+water), the worlds and vehicles switch to it and this package goes.
