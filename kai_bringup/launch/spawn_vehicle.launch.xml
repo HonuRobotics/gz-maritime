@@ -45,7 +45,7 @@
   <arg name="container_name" default="ros_gz_container"
        description="The container the simulation launch created"/>
   <arg name="instance_dir" default="$(env ROS_HOME $(env HOME)/.ros)/kai_bringup/$(var name)"
-       description="Where the files of this instance are written"/>
+       description="Where the files of this instance are written; with generator:=, its *.urdf, model.sdf and ros_gz_bridge.yaml are replaced"/>
 
   <!-- The instance files, produced now for the name into instance_dir. -->
   <let name="instantiate"

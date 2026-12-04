@@ -31,7 +31,9 @@ Whatever the source, the instance directory holds model.sdf, and when
 available ros_gz_bridge.yaml and robot.urdf, with the name filled in. Any
 /clock entry is dropped from the bridge config: the simulation launch bridges
 the clock once for every vehicle. The launch picks the directory (by default
-$ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. --has-bridge and
+$ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. The directory
+belongs to the instance: before a generator runs, its URDFs, model.sdf and
+ros_gz_bridge.yaml from an earlier run are removed. --has-bridge and
 --has-urdf print true or false for an instance already produced, so the
 launch can skip what a vehicle lacks.
 """
@@ -64,6 +66,9 @@ def pick_urdf(directory):
 
 def from_generator(command, name, out_dir):
     """Run `command --name name --out-dir out_dir`; return (model, bridge, urdf) paths."""
+    # What an earlier run left in a directory used again is not this run's.
+    for stale in [*out_dir.glob('*.urdf'), out_dir / 'model.sdf', out_dir / 'ros_gz_bridge.yaml']:
+        stale.unlink(missing_ok=True)
     cmd = shlex.split(command) + ['--name', name, '--out-dir', str(out_dir)]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0:
@@ -139,7 +144,9 @@ def main(argv=None):
     ap.add_argument('--bridge', default='', help='bridge config with @name@ placeholders')
     ap.add_argument('--urdf', default='',
                     help='URDF (xacro or plain) for robot_state_publisher, with --xacro')
-    ap.add_argument('--out-dir', required=True, help='directory to write the instance into')
+    ap.add_argument('--out-dir', required=True,
+                    help='directory to write the instance into; a generator run first '
+                         'removes its *.urdf, model.sdf and ros_gz_bridge.yaml')
     query = ap.add_mutually_exclusive_group()
     query.add_argument('--has-bridge', action='store_true',
                        help='print whether the instance already produced has a bridge config')
