@@ -698,6 +698,11 @@ in the camera plugin.</p></li>
 <li><p><strong>Caustics</strong> dance on a shallow seabed under waves:
 <code class="docutils literal notranslate"><span class="pre">&lt;caustics&gt;1&lt;/caustics&gt;</span></code> in the water optics, with the <code class="docutils literal notranslate"><span class="pre">underwater_optics</span></code>
 model in the world. Off by default; none on flat water.</p></li>
+<li><p><strong>Light shafts</strong> through the water under waves:
+<code class="docutils literal notranslate"><span class="pre">&lt;light_shafts&gt;1&lt;/light_shafts&gt;</span></code> in the water optics, with the
+<code class="docutils literal notranslate"><span class="pre">underwater_optics</span></code> model in the world. They follow the sun and the same
+pattern as the caustics, and show best looking up or towards the sun. Off
+by default; none on flat water, and none without a sun above the horizon.</p></li>
 <li><p><strong>Marine snow</strong>: <code class="docutils literal notranslate"><span class="pre">&lt;marine_snow&gt;0.2&lt;/marine_snow&gt;</span></code> in the water optics;
 specks show in the lamps’ light.</p></li>
 <li><p><strong>The surface from below</strong> shows Snell’s window: the sky through a

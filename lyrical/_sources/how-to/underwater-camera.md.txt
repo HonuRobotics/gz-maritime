@@ -227,6 +227,11 @@ deep, neighbouring types are 7 to 13 degrees apart (1C and 3C 7, 3C and 5C
 - **Caustics** dance on a shallow seabed under waves:
   `<caustics>1</caustics>` in the water optics, with the `underwater_optics`
   model in the world. Off by default; none on flat water.
+- **Light shafts** through the water under waves:
+  `<light_shafts>1</light_shafts>` in the water optics, with the
+  `underwater_optics` model in the world. They follow the sun and the same
+  pattern as the caustics, and show best looking up or towards the sun. Off
+  by default; none on flat water, and none without a sun above the horizon.
 - **Marine snow**: `<marine_snow>0.2</marine_snow>` in the water optics;
   specks show in the lamps' light.
 - **The surface from below** shows Snell's window: the sky through a
