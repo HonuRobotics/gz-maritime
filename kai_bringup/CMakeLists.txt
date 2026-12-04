@@ -19,6 +19,10 @@ if(BUILD_TESTING)
     TIMEOUT 120)
   ament_add_pytest_test(test_mount_accessories test/test_mount_accessories.py
     TIMEOUT 120)
+  # Generating the instances needs the vehicle packages; those tests skip
+  # themselves without them.
+  ament_add_pytest_test(test_robotx_2026 test/test_robotx_2026.py
+    TIMEOUT 120)
   # The demo needs the vehicle packages; the module skips itself without them.
   # NOCAPTURE so the launch output printed at teardown reaches the test logs.
   ament_add_pytest_test(test_multi_vehicle_demo test/test_multi_vehicle_demo.py

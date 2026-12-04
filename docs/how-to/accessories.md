@@ -107,3 +107,6 @@ added. A vehicle model that merges `robot.urdf`, as the
 - **One model of links.** A model that nests or includes other models is
   refused; flatten it first. A static model is refused too: Gazebo would
   not fix it to the vehicle. Give its links inertials and drop `<static>`.
+
+The [RobotX 2026 launch](site-worlds.md#robotx-2026) uses this for its boat
+and its UAV.

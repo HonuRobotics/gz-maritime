@@ -49,6 +49,21 @@ walks through it.
 | `gazebo_gui` | `true` | Start the Gazebo GUI. |
 | `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
 
+### `kai_bringup` `robotx_2026.launch.py`
+
+The RobotX 2026 world plus a BlueBoat, a BlueROV2 Heavy and an X500 at the
+pontoon of a course, with the sensors teams fielded: each vehicle from its
+own generator and `config/robotx_2026/<vehicle>.yaml`, the boat's and the
+X500's accessories from `config/robotx_2026/<vehicle>_accessories.yaml`.
+Needs bluerobotics_models and holybro_models in the workspace.
+[RobotX 2026](../how-to/site-worlds.md#robotx-2026) lists what each carries.
+
+| Argument | Default | Description |
+|---|---|---|
+| `course` | `a` | The course whose pontoon the vehicles start at: `a` to `d`. |
+| `gazebo_gui` | `true` | Start the Gazebo GUI. |
+| `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
+
 ### `kai_custom_vehicle` `sim.launch.xml`
 
 The simulation part plus one spawn of the custom USV, from the package's
