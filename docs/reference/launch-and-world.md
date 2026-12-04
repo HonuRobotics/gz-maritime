@@ -31,7 +31,7 @@ the simulation runs.
 | `x`, `y`, `z` | `0` | Spawn position [m]; z = 0 is the waterline. |
 | `roll`, `pitch`, `yaw` | `0` | Spawn orientation [rad]. |
 | `world` | empty | Name of the world to spawn into; empty picks the one running. |
-| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the instance's files are written; `~/.ros/kai_bringup/<name>` by default. |
+| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the instance's files are written; `~/.ros/kai_bringup/<name>` by default. It belongs to the instance: with `generator:=`, any `*.urdf`, `model.sdf` and `ros_gz_bridge.yaml` in it are removed first. |
 | `use_composition` | `true` | Load the bridge and state publisher into `container_name`. |
 | `container_name` | `ros_gz_container` | The simulation launch's container. |
 
