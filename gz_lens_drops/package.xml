@@ -16,9 +16,8 @@
   <!-- The set and state topics. -->
   <depend>gz_transport_vendor</depend>
   <depend>gz_msgs_vendor</depend>
-  <!-- The render pass, behind a dlopen'd bridge to Ogre Next. -->
-  <depend>gz_rendering_vendor</depend>
-  <depend>gz_ogre_next_vendor</depend>
+  <!-- The render pass on the camera, and the bridge to Ogre Next. -->
+  <depend>gz_camera_effects</depend>
   <!-- The world's wind, which brings rain onto the lens and pushes drops. -->
   <depend>gz_wind</depend>
 

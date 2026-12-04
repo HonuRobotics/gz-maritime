@@ -14,8 +14,8 @@
  * limitations under the License.
  *
  */
-#ifndef GZ_SIM_MARITIME_SYSTEMS_CAMERAPASSCLIENT_HH_
-#define GZ_SIM_MARITIME_SYSTEMS_CAMERAPASSCLIENT_HH_
+#ifndef GZ_SIM_CAMERA_EFFECTS_CAMERAPASSCLIENT_HH_
+#define GZ_SIM_CAMERA_EFFECTS_CAMERAPASSCLIENT_HH_
 
 #include <atomic>
 #include <functional>
@@ -29,21 +29,47 @@
 
 namespace gz::sim::maritime
 {
-/// \brief What every system of this package does to put a full screen pass
-/// on its camera: it checks the sensor, names the camera and its topics
-/// once the sensor is under the world (so a camera spawned at run time
-/// works), and on the render thread loads the Ogre bridge, reads the
-/// shaders and hands the camera the pass.
+/// \brief What a system inside a camera sensor does to put a full screen
+/// pass on its camera, in this package or another: it checks the sensor,
+/// names the camera and its topics once the sensor is under the world (so
+/// a camera spawned at run time works), and on the render thread loads the
+/// Ogre bridge, reads the shaders and hands the camera the pass.
 ///
-/// Its two callbacks run on the render thread: they lock what they share
-/// with the simulation thread themselves. It connects to scene updates,
-/// never to PreRender, which would make the sensors update the scene on
-/// every step.
+/// Its callbacks run on the render thread: they lock what they share with
+/// the simulation thread themselves. It connects to scene updates, never
+/// to PreRender, which would make the sensors update the scene on every
+/// step.
+///
+/// Declare it after everything its callbacks use, so it is destroyed
+/// first: its destructor waits for a callback in progress, and none comes
+/// after.
 class CameraPassClient
 {
+  /// \brief Where a pass goes among its camera's passes, whatever the
+  /// order the systems attach them in: the lower number first. Negative
+  /// is in front of the sensor, before the passes the camera has of its
+  /// own (its lens's distortion, its sensor's noise); zero or more is
+  /// after them.
+  public: enum Order : int
+  {
+    /// \brief What is on the glass in front of the lens: water.
+    kOnTheGlass = -200,
+
+    /// \brief What the lens does to the light: its glare.
+    kInTheLens = -100,
+
+    /// \brief What the camera's electronics do to the sensor's image.
+    kElectronics = 100
+  };
+
   /// \brief Fills the shader's block of numbers for a frame: its
-  /// simulation time, s, and CAMERA_PASS_VEC4 * 4 floats.
+  /// simulation time, s, and 32 floats, the shader's `uniform vec4 fx[8]`.
   public: using Pull = std::function<void(double, float *)>;
+
+  /// \brief Draws the pass's map for a frame, given its simulation time,
+  /// s. It returns mapWidth * mapHeight * 2 floats, row 0 at the top,
+  /// valid until the next call, or null if the map did not change.
+  public: using Map = std::function<const float *(double)>;
 
   /// \brief Whether the next frame needs the pass.
   public: using Wanted = std::function<bool()>;
@@ -51,18 +77,36 @@ class CameraPassClient
   /// \brief What makes one pass.
   public: struct Setup
   {
-    /// \brief A short name: the log's tag and the topics' last part.
+    /// \brief A short name: the log's tag.
     std::string label;
 
-    /// \brief The fragment shader's file, in the package's shader folder.
+    /// \brief The topics' last part; empty for the label.
+    std::string topic;
+
+    /// \brief The folder of the shaders; empty for this package's own.
+    std::string shaderDir;
+
+    /// \brief The vertex shader's file, in that folder.
+    std::string vertexShader{"camera_pass_vs_330.glsl"};
+
+    /// \brief The fragment shader's file, in that folder.
     std::string fragmentShader;
 
-    /// \brief Whether the pass goes after the camera's other passes (what
-    /// its electronics do) or before them (what its lens does).
-    bool last{false};
+    /// \brief Where the pass goes among the camera's: an Order, or a
+    /// number between two of them.
+    int order{kInTheLens};
+
+    /// \brief Texels across and down the pass's map, the shader's
+    /// `uniform sampler2D map`: two numbers a texel. 0 and 0 for a pass
+    /// with none.
+    int mapWidth{0};
+    int mapHeight{0};
 
     /// \brief Called right before each frame. Render thread.
     Pull pull;
+
+    /// \brief Called after pull, for a pass with a map. Render thread.
+    Map map;
 
     /// \brief Asked before each frame. Render thread.
     Wanted wanted;
@@ -91,7 +135,11 @@ class CameraPassClient
   /// \return The entity, or none before Configure accepted one.
   public: Entity Sensor() const;
 
-  /// \brief The topics' base: `/<scoped sensor name>/<label>`.
+  /// \brief The camera's name in the rendering scene.
+  /// \return The name; empty before Name returned true.
+  public: const std::string &CameraName() const;
+
+  /// \brief The topics' base: `/<scoped sensor name>/<topic>`.
   /// \return The base; empty before Name returned true.
   public: const std::string &Base() const;
 
@@ -119,7 +167,8 @@ class CameraPassClient
   private: void Release();
 
   /// \brief The bridge's callbacks.
-  private: static void PullThunk(void *_context, double _stamp, float *_fx);
+  private: static const float *PullThunk(void *_context, double _stamp,
+                                         float *_fx);
   private: static int WantedThunk(void *_context);
 
   /// \brief What makes the pass.
@@ -153,4 +202,4 @@ class CameraPassClient
 };
 }  // namespace gz::sim::maritime
 
-#endif  // GZ_SIM_MARITIME_SYSTEMS_CAMERAPASSCLIENT_HH_
+#endif  // GZ_SIM_CAMERA_EFFECTS_CAMERAPASSCLIENT_HH_

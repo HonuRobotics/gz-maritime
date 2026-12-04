@@ -37,9 +37,10 @@ What it works with:
 - **Rendering:** the ogre2 engine with OpenGL only (no Vulkan or Metal).
 - **Who sees the drops:** only the sensor's images; the GUI's view of the
   world is not affected.
-- **Pass order:** the drops are drawn first, before the lens distortion
-  and the sensor's noise: they are on the lens, and the noise is the
-  sensor's, on top.
+- **Pass order:** the image goes through the drops first, then through
+  the lens's glare (`gz_camera_effects`, if the camera has it), its
+  distortion and the sensor's noise, whichever plugin is first in the
+  file: the drops are on the glass, and the noise is the sensor's, on top.
 - **Spawned cameras:** a camera spawned at run time works as one in the
   world file. Its topics and its pass are set up on the first step that
   finds its model under the world.
@@ -48,7 +49,10 @@ What it works with:
 |---|---|
 | `gz_lens_drops_core` | The drop model (`Drops`) and the drop map (`DropMap`), with no Gazebo or rendering dependency. A static library the system and the tests link; not installed. |
 | `gz-maritime-lens-drops-system` | The system, inside the camera sensor. |
-| `lens-drops-ogre2-bridge` | The render pass and its texture, loaded by the system with `dlopen`. It is the only library that links `gz-rendering-ogre2`. |
+
+The render pass and its texture are `gz_camera_effects`': the system hands
+the camera its pass through `CameraPassClient`, which loads that package's
+Ogre Next bridge. This package links no renderer.
 
 ## On a camera
 
@@ -248,6 +252,8 @@ colcon test --packages-select gz_lens_drops && colcon test-result --verbose
   - a drop centred on the horizon shows the sea above and the sky below,
     the reverse of the scene beside it; flat water off the centre turns
     no ray; the mask has its area and a frame's stamp;
+  - on a camera with glare too, the image goes through the drops first,
+    whichever plugin is first in the file;
   - a shader that does not compile leaves the image as it is.
 
   On a machine with no EGL at all, gz-rendering crashes while creating its

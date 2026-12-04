@@ -33,6 +33,9 @@ find_package(gz_msgs_vendor REQUIRED)
 find_package(gz-msgs REQUIRED)
 find_package(gz_rendering_vendor REQUIRED)
 find_package(gz-rendering REQUIRED COMPONENTS ogre2)
+# The renderer's OpenGL, for the bridge alone: it compiles a pass's shaders
+# before Ogre draws with them.
+find_package(OpenGL REQUIRED COMPONENTS OpenGL)
 
 # The Ogre Next headers, for the bridge alone.
 get_target_property(_ogre2_incs gz-rendering::ogre2 INTERFACE_INCLUDE_DIRECTORIES)
@@ -80,11 +83,12 @@ target_include_directories(${PROJECT_NAME}_core
 target_link_libraries(${PROJECT_NAME}_core PUBLIC gz-math::gz-math)
 
 # The Ogre bridge: the only target that links gz-rendering's ogre2
-# component. The systems load it with dlopen (see gz_waves_rendering).
+# component. The client loads it with dlopen (see gz_waves_rendering).
 add_library(camera-pass-ogre2-bridge SHARED
   src/systems/Ogre2CameraPassBridge.cc)
 target_link_libraries(camera-pass-ogre2-bridge PRIVATE
-  gz-rendering::gz-rendering gz-rendering::ogre2 gz-common::gz-common)
+  gz-rendering::gz-rendering gz-rendering::ogre2 gz-common::gz-common
+  OpenGL::OpenGL)
 target_include_directories(camera-pass-ogre2-bridge SYSTEM PRIVATE
   ${OGRE_NEXT_INCLUDE_DIR})
 target_compile_definitions(camera-pass-ogre2-bridge PRIVATE
@@ -93,22 +97,49 @@ install(TARGETS camera-pass-ogre2-bridge LIBRARY DESTINATION lib)
 
 install(DIRECTORY share/shaders DESTINATION share/${PROJECT_NAME})
 
+# The pass's client: what a system inside a camera sensor links to put a
+# full screen pass on its camera through the bridge. This package's systems
+# use it, and other packages' (gz_lens_drops). Never link gz-rendering's
+# ogre2 component here.
+add_library(${PROJECT_NAME} SHARED
+  src/systems/CameraPassClient.cc
+)
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+  "CAMERA_EFFECTS_SHADER_DIR=\"${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/shaders\"")
+target_include_directories(${PROJECT_NAME}
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
+target_link_libraries(${PROJECT_NAME}
+  PUBLIC
+    gz-sim::core
+  PRIVATE
+    gz-rendering::gz-rendering
+    gz-common::gz-common
+    gz-transport::core
+    ${CMAKE_DL_LIBS})
+install(FILES include/gz/sim/camera_effects/CameraPassClient.hh
+  DESTINATION include/gz/sim/camera_effects)
+install(
+  TARGETS ${PROJECT_NAME}
+  EXPORT export_${PROJECT_NAME}
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin)
+
 # The systems, one library: each effect a plugin of its own in it.
 add_library(gz-maritime-camera-effects-system SHARED
   src/systems/CameraGlare.cc
-  src/systems/CameraPassClient.cc
 )
-target_compile_definitions(gz-maritime-camera-effects-system PRIVATE
-  "CAMERA_EFFECTS_SHADER_DIR=\"${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}/shaders\"")
 target_link_libraries(gz-maritime-camera-effects-system PRIVATE
+  ${PROJECT_NAME}
   ${PROJECT_NAME}_core
   gz-sim::core
   gz-plugin::register
-  gz-rendering::gz-rendering
   gz-common::gz-common
   gz-transport::core
-  gz-msgs::core
-  ${CMAKE_DL_LIBS})
+  gz-msgs::core)
 install(TARGETS gz-maritime-camera-effects-system
   LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 
@@ -136,7 +167,9 @@ if(BUILD_TESTING)
     TIMEOUT 300 SKIP_LINKING_MAIN_LIBRARIES)
   if(TARGET camera_effects_test)
     target_compile_definitions(camera_effects_test PRIVATE
-      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\""
+      "TEST_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/share/shaders\""
+      "TEST_BROKEN_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/broken_shaders\"")
     target_link_libraries(camera_effects_test
       gz-sim::core gz-transport::core gz-msgs::core)
     set_tests_properties(camera_effects_test PROPERTIES
@@ -144,5 +177,9 @@ if(BUILD_TESTING)
         "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_CAMERA_EFFECTS_SHADER_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/shaders")
   endif()
 endif()
+
+ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
+ament_export_include_directories(include)
+ament_export_dependencies(gz_sim_vendor)
 
 ament_package()

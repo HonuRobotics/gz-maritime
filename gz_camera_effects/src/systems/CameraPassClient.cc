@@ -14,7 +14,7 @@
  * limitations under the License.
  *
  */
-#include "CameraPassClient.hh"
+#include "gz/sim/camera_effects/CameraPassClient.hh"
 
 #include <dlfcn.h>
 
@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <string>
 
 #include <gz/common/Console.hh>
 #include <gz/rendering/Camera.hh>
@@ -151,6 +152,8 @@ bool CameraPassClient::Configure(Entity _sensor,
     const Setup &_setup)
 {
   this->setup = _setup;
+  if (this->setup.topic.empty())
+    this->setup.topic = this->setup.label;
   const auto *camera = _ecm.Component<components::Camera>(_sensor);
   if (!camera || !camera->Data().CameraSensor())
   {
@@ -187,7 +190,7 @@ bool CameraPassClient::Name(const EntityComponentManager &_ecm)
     return false;
   const std::string scoped = scopedName(this->sensor, _ecm);
   const std::string topic = transport::TopicUtils::AsValidTopic(
-      "/" + scoped + "/" + this->setup.label);
+      "/" + scoped + "/" + this->setup.topic);
   if (topic.empty())
   {
     gzerr << "[" << this->setup.label << "] no valid topic for [" << scoped
@@ -206,6 +209,12 @@ bool CameraPassClient::Name(const EntityComponentManager &_ecm)
 Entity CameraPassClient::Sensor() const
 {
   return this->sensor;
+}
+
+//////////////////////////////////////////////////
+const std::string &CameraPassClient::CameraName() const
+{
+  return this->cameraName;
 }
 
 //////////////////////////////////////////////////
@@ -278,8 +287,9 @@ void CameraPassClient::OnSceneUpdate()
     this->failed = true;
     return;
   }
-  const std::string dir = ShaderDir();
-  const std::string vsPath = dir + "/camera_pass_vs_330.glsl";
+  const std::string dir =
+      this->setup.shaderDir.empty() ? ShaderDir() : this->setup.shaderDir;
+  const std::string vsPath = dir + "/" + this->setup.vertexShader;
   const std::string fsPath = dir + "/" + this->setup.fragmentShader;
   const std::string vs = ReadFile(vsPath);
   const std::string fs = ReadFile(fsPath);
@@ -291,8 +301,9 @@ void CameraPassClient::OnSceneUpdate()
     return;
   }
   camera_pass_t made = api.create(vs.c_str(), fs.c_str(), label.c_str(),
+      this->setup.mapWidth, this->setup.mapHeight,
       &CameraPassClient::PullThunk, &CameraPassClient::WantedThunk, this);
-  if (!made || !api.attach(made, camera.get(), this->setup.last ? 1 : 0))
+  if (!made || !api.attach(made, camera.get(), this->setup.order))
   {
     api.destroy(made);
     gzerr << "[" << label << "] could not add the render pass to ["
@@ -305,8 +316,14 @@ void CameraPassClient::OnSceneUpdate()
     this->pass = made;
   }
   this->attached = true;
-  gzmsg << "[" << label << "] render pass on [" << this->cameraName
-        << "]\n";
+  std::string map;
+  if (this->setup.mapWidth > 0)
+  {
+    map = ", map " + std::to_string(this->setup.mapWidth) + "x" +
+        std::to_string(this->setup.mapHeight);
+  }
+  gzmsg << "[" << label << "] render pass on [" << this->cameraName << "]"
+        << map << "\n";
 }
 
 //////////////////////////////////////////////////
@@ -332,11 +349,13 @@ void CameraPassClient::Release()
 }
 
 //////////////////////////////////////////////////
-void CameraPassClient::PullThunk(void *_context, double _stamp, float *_fx)
+const float *CameraPassClient::PullThunk(void *_context, double _stamp,
+    float *_fx)
 {
   auto *self = static_cast<CameraPassClient *>(_context);
   if (self->setup.pull)
     self->setup.pull(_stamp, _fx);
+  return self->setup.map ? self->setup.map(_stamp) : nullptr;
 }
 
 //////////////////////////////////////////////////
