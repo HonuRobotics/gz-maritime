@@ -46,7 +46,6 @@ launch can skip what a vehicle lacks.
 
 import argparse
 import pathlib
-import re
 import shlex
 import subprocess
 import sys
@@ -55,9 +54,7 @@ import mount_accessories
 import yaml
 
 TOKEN = '@name@'
-# A name is a Gazebo model name, a topic prefix, a ROS namespace and a TF
-# frame prefix at once, so it is held to the strictest of those.
-NAME = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
+NAME = mount_accessories.NAME
 
 
 def fail(message):

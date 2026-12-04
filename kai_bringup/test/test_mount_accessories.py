@@ -15,6 +15,7 @@
 
 from pathlib import Path
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 from ament_index_python.packages import get_package_prefix
@@ -220,8 +221,25 @@ def test_two_mounts_of_one_model(instance):
     ([dict(GADGET, pose='0 0 0')], 'takes'),
     ([GADGET, GADGET], 'must be unique'),
     ([dict(GADGET, name='mast')], 'exist already'),
+    ([dict(GADGET, xyz='0 0')], 'not three numbers'),
+    ([dict(GADGET, xyz='up a bit')], 'not three numbers'),
+    ([dict(GADGET, xyz='nan 0 0')], 'not three numbers'),
+    ([dict(GADGET, rpy=[0, 0])], 'not three numbers'),
+    ([dict(GADGET, rpy=[0, 'x', 0])], 'not three numbers'),
+    ([dict(GADGET, name='my lidar')], 'letters, digits and underscores'),
+    ([dict(GADGET, name='a/b')], 'letters, digits and underscores'),
+    ([dict(GADGET, name=7)], 'letters, digits and underscores'),
+    ([dict(GADGET, name='vehicle')], "not 'vehicle'"),
+    ([dict(GADGET, parent=7)], 'is not a string'),
+    (GADGET, 'a list of accessories'),
+    (['lidar'], 'each accessory is a mapping'),
+    ([dict(GADGET, model='pinned')], 'a static model cannot be mounted'),
 ])
 def test_a_refused_list_leaves_the_instance_alone(instance, entries, reason):
+    pinned = instance.parent / 'pinned'
+    pinned.mkdir()
+    (pinned / 'model.sdf').write_text(ACCESSORY.replace('<pose>9 9 9 0 0 0</pose>',
+                                                        '<static>true</static>'))
     out = mount(instance, entries, check=False)
     assert out.returncode != 0 and reason in out.stderr, out.stderr
     assert (instance / 'model.sdf').read_text() == VEHICLE
@@ -252,3 +270,81 @@ def test_instantiate_mounts_them(instance, tmp_path):
         topics = [e['ros_topic_name'] for e in
                   yaml.safe_load((out_dir / 'ros_gz_bridge.yaml').read_text())]
         assert topics.count('/usv/top/imu') == 1
+
+
+def test_a_pose_may_be_a_yaml_list(instance):
+    mount(instance, [dict(GADGET, xyz=[0, 0, 0.5], rpy=[0, 0, 1])])
+    pose = ET.parse(instance / 'model.sdf').getroot().find('model/model/pose')
+    assert pose.text.split() == '0 0 0.5 0 0 1'.split()
+
+
+def test_a_camera_with_no_camera_element_is_named(instance):
+    gadget = instance.parent / 'gadget' / 'model.sdf'
+    gadget.write_text(ACCESSORY.replace(
+        '<camera><image><width>64</width><height>48</height></image></camera>', ''))
+    mount(instance, [GADGET])
+    cam = next(s for s in ET.parse(instance / 'model.sdf').getroot().iter('sensor')
+               if s.get('name') == 'cam')
+    assert cam.findtext('camera/camera_info_topic') == 'usv/top/cam/camera_info'
+
+
+def test_a_static_vehicle_stays_static(instance):
+    (instance / 'model.sdf').write_text(VEHICLE.replace(
+        '<model name="usv">', '<model name="usv">\n    <static>true</static>'))
+    mount(instance, [GADGET])
+    model = ET.parse(instance / 'model.sdf').getroot().find('model')
+    assert model.findtext('static') == 'true'
+
+
+def test_without_a_urdf_the_parent_is_checked_in_the_model(instance):
+    (instance / 'robot.urdf').unlink()
+    out = mount(instance, [dict(GADGET, parent='nowhere')], check=False)
+    assert out.returncode != 0 and "no frame 'nowhere'" in out.stderr, out.stderr
+    assert (instance / 'model.sdf').read_text() == VEHICLE
+    mount(instance, [GADGET])
+
+
+def test_an_instance_carrying_accessories_is_refused(instance):
+    (instance / 'robot.urdf').unlink()
+    mount(instance, [GADGET])
+    wrapper = (instance / 'model.sdf').read_text()
+    out = mount(instance, [dict(GADGET, name='aft')], check=False)
+    assert out.returncode != 0 and 'carries accessories already' in out.stderr, out.stderr
+    assert (instance / 'model.sdf').read_text() == wrapper
+    assert (instance / 'vehicle.sdf').read_text() == VEHICLE
+
+
+def test_a_generator_after_a_vehicle_with_accessories_gets_its_own_urdf(instance, tmp_path):
+    # A vehicle that merges its URDF leaves vehicle.urdf, which sorts before
+    # the generator's.
+    xacro = tmp_path / 'model.sdf.xacro'
+    xacro.write_text("""\
+<?xml version="1.0"?>
+<sdf version="1.12" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="urdf_uri" default=""/>
+  <model name="usv">
+    <include merge="true"><uri>$(arg urdf_uri)</uri></include>
+  </model>
+</sdf>
+""")
+    urdf = tmp_path / 'usv.urdf'
+    urdf.write_text(URDF)
+    listing = tmp_path / 'accessories.yaml'
+    listing.write_text(yaml.safe_dump([GADGET]))
+    generator = tmp_path / 'generate.py'
+    generator.write_text(f"""#!{sys.executable}
+import pathlib, sys
+out = pathlib.Path(sys.argv[sys.argv.index('--out-dir') + 1])
+(out / 'model.sdf').write_text('<sdf version="1.12"><model name="x"/></sdf>')
+(out / 'x500.urdf').write_text('<robot name="x500"/>')
+""")
+    generator.chmod(0o755)
+    out_dir = tmp_path / 'v'
+    for source in (['--xacro', str(xacro), '--urdf', str(urdf), '--accessories', str(listing)],
+                   ['--generator', str(generator)]):
+        out = subprocess.run([str(INSTANTIATE), '--name', 'v', '--out-dir', str(out_dir), *source],
+                             capture_output=True, text=True, timeout=120)
+        assert out.returncode == 0, out.stderr
+        if source[0] == '--xacro':
+            assert (out_dir / 'vehicle.urdf').is_file()
+    assert (out_dir / 'robot.urdf').read_text() == '<robot name="x500"/>'
