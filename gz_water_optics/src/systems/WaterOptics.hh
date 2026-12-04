@@ -48,6 +48,9 @@ namespace gz::sim::maritime
   ///   default 0; scaled by the wave height (none on flat water).
   /// * `<marine_snow>`: fraction of 25 cm cells near the camera holding a
   ///   speck, 0 to 1, default 0.
+  /// * `<light_shafts>`: strength of the light shafts the waves cast
+  ///   through the water, 0 to 1, default 0; scaled by the wave height,
+  ///   and none without a sun above the horizon.
   /// * `<publish_rate>`: ground truth rate, Hz of wall time (it keeps coming
   ///   while paused), default 1; 0 for on a change only. A change is always
   ///   published.

@@ -35,6 +35,7 @@ world system:
 | `<daylight>` | How strong the daylight is, against the renderer's sun: it scales the veil. Default 1; 0 at night, when only the vehicle's lamps light the water. |
 | `<caustics>` | Strength of the caustics on what faces up, 0 to 1, default 0 (off); scaled by the waves' height (none on flat water). |
 | `<marine_snow>` | Fraction of 25 cm cells near the camera holding a speck of marine snow, 0 to 1, default 0. |
+| `<light_shafts>` | Strength of the light shafts the waves cast through the water, 0 to 1, default 0 (off); scaled by the waves' height like the caustics; none without a sun above the horizon. |
 | `<publish_rate>` | Rate of the ground truth, Hz of wall time, so it keeps coming while paused; it is also published on every change. 0 publishes on a change only. Default 1. |
 
 Any other element is warned about. A water type nobody knows, a visibility
@@ -141,6 +142,15 @@ call is safe from any thread.
 A world without the system has clear water: nothing fades and there is no
 veil.
 
+`gz/sim/water_optics/Sunlight.hh` has what everything that draws the
+sunlight under the water shares, so it is written once: `SunlightInWater`,
+the sun bent at the surface by Snell's law, with none of it from the
+horizon or below; `CausticPhases`, the phases of the pattern the waves
+draw, for the caustics and the light shafts; `WaveFocus`, how much of
+either a sea of a given height shows; and `SetDrawnShafts` and
+`GetDrawnShafts`, by which the renderer tells the water surface's shader
+the light shafts it draws.
+
 ## Tests
 
 ```bash
@@ -154,7 +164,8 @@ colcon test --packages-select gz_water_optics
   all four ignoring the type; the errors; the sampler's closed forms, its
   copy on a new generation only, and depth below the wave from the recipe
   alone, as in the GUI; every parameter in the reference and among the set
-  topic's keys.
+  topic's keys; the sun under the water by Snell's law, none from below
+  the horizon; the pattern's phases wrapped without a jump.
 - `water_optics_test`, in running worlds: the recipe written; the set topic
   and the ground truth; bad messages and messages that change nothing
   leaving the generation as it was, each checked with a marker sent after

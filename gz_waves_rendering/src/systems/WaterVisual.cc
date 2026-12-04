@@ -50,6 +50,7 @@
 
 #include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/Wavefield.hh"
+#include "gz/sim/water_optics/Sunlight.hh"
 #include "gz/sim/water_optics/WaterOpticsSampler.hh"
 #include "gz/sim/waves/WaveSimulation.hh"
 #include "gz/sim/waves/Wavefield.hh"
@@ -150,6 +151,10 @@ class WaterVisual::Implementation
   /// made, then the water last uploaded (itself none when not drawn).
   /// Render thread.
   public: std::optional<std::optional<std::array<float, 13>>> uwUploaded;
+
+  /// \brief Whether the light shafts' buffers hold shafts: they are filled
+  /// every frame while they do, and once more to clear them. Render thread.
+  public: bool shaftsUploaded{false};
 
   // Grid/displacement path state (engine + heightmap; its scalar cache is in
   // the 4-byte band). The engine is this visual's private instance, written by
@@ -592,7 +597,37 @@ void WaterVisual::Implementation::OnSceneUpdate()
           (*fsParams)[names[k]].InitializeBuffer(4);
         (*fsParams)[names[k]].UpdateBuffer(v);
       }
+      if (!this->uwUploaded)
+      {
+        (*fsParams)["uwShafts"].InitializeBuffer(4);
+        (*fsParams)["uwShaftPhase"].InitializeBuffer(4);
+        float zero[4] = {0, 0, 1, 0};
+        (*fsParams)["uwShafts"].UpdateBuffer(zero);
+        (*fsParams)["uwShaftPhase"].UpdateBuffer(zero);
+        (*fsParams)["uwShaftSteps"] = 0.0f;
+        this->shaftsUploaded = false;
+      }
       this->uwUploaded = this->underwater;
+    }
+    // The light shafts under the surface are the ones the renderer draws
+    // in the open water: its sun, its strength (by the waves and the sun)
+    // and its steps. They move with the time, so their buffers are filled
+    // every frame, but only while there are shafts.
+    const water_optics::DrawnShafts shafts =
+        this->underwater ? water_optics::GetDrawnShafts()
+                         : water_optics::DrawnShafts();
+    if (shafts.strength > 0.0f || this->shaftsUploaded)
+    {
+      auto fsParams = this->material->FragmentShaderParams();
+      float v[4] = {
+          static_cast<float>(shafts.from.X()),
+          static_cast<float>(shafts.from.Y()),
+          static_cast<float>(shafts.from.Z()), shafts.strength};
+      auto phases = water_optics::CausticPhases(sceneTime);
+      (*fsParams)["uwShafts"].UpdateBuffer(v);
+      (*fsParams)["uwShaftPhase"].UpdateBuffer(phases.data());
+      (*fsParams)["uwShaftSteps"] = shafts.steps;
+      this->shaftsUploaded = shafts.strength > 0.0f;
     }
   }
 

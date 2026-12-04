@@ -79,7 +79,8 @@ bool Resolve(const WaterOpticsSpec &_spec, WaterOpticsData &_out,
   // number is an error
   for (const auto &[name, value] :
        {std::make_pair("caustics", _spec.caustics),
-        std::make_pair("marine_snow", _spec.marineSnow)})
+        std::make_pair("marine_snow", _spec.marineSnow),
+        std::make_pair("light_shafts", _spec.lightShafts)})
   {
     if (std::isnan(value))
     {
@@ -155,6 +156,7 @@ bool Resolve(const WaterOpticsSpec &_spec, WaterOpticsData &_out,
   out.daylight = _spec.daylight;
   out.caustics = std::clamp(_spec.caustics, 0.0, 1.0);
   out.marineSnow = std::clamp(_spec.marineSnow, 0.0, 1.0);
+  out.lightShafts = std::clamp(_spec.lightShafts, 0.0, 1.0);
 
   struct Override
   {
@@ -212,6 +214,11 @@ const std::vector<NumberParam> &NumberParams()
      { _s.marineSnow = _v.value_or(0.0); },
      false,
      [](const WaterOpticsData &_d) { return _d.marineSnow; }},
+    {"light_shafts",
+     [](WaterOpticsSpec &_s, std::optional<double> _v)
+     { _s.lightShafts = _v.value_or(0.0); },
+     false,
+     [](const WaterOpticsData &_d) { return _d.lightShafts; }},
   };
   return params;
 }

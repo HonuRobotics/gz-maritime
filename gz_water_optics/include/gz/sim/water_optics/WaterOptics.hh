@@ -84,6 +84,11 @@ struct WaterOpticsSpec
   /// \brief Marine snow: the fraction of 25 cm cells near the camera that
   /// hold a speck, 0 to 1. 0, none.
   double marineSnow{0.0};
+
+  /// \brief Strength of the light shafts the waves cast through the water,
+  /// 0 to 1; scaled by how high the waves are, like the caustics, and none
+  /// without a sun above the horizon. Off unless asked for.
+  double lightShafts{0.0};
 };
 
 /// \brief The water's optics, resolved: what every consumer reads.
@@ -123,6 +128,9 @@ struct WaterOpticsData
 
   /// \brief Marine snow density, 0 to 1.
   double marineSnow{0.0};
+
+  /// \brief Light shafts strength, 0 to 1.
+  double lightShafts{0.0};
 
   /// \brief Goes up on every change, so a consumer knows to re-read.
   std::uint64_t generation{0};
@@ -230,7 +238,7 @@ inline std::ostream &operator<<(std::ostream &_os, const WaterOpticsData &_d)
   const auto old = _os.precision(std::numeric_limits<double>::max_digits10);
   _os << std::quoted(_d.jerlov) << ' ' << _d.generation << ' '
       << _d.waterLevel << ' ' << _d.daylight << ' ' << _d.caustics << ' '
-      << _d.marineSnow;
+      << _d.marineSnow << ' ' << _d.lightShafts;
   for (const Rgb *v : {&_d.attenuation, &_d.backscatter, &_d.veil,
                        &_d.diffuseAttenuation})
   {
@@ -247,7 +255,7 @@ inline std::ostream &operator<<(std::ostream &_os, const WaterOpticsData &_d)
 inline std::istream &operator>>(std::istream &_is, WaterOpticsData &_d)
 {
   _is >> std::quoted(_d.jerlov) >> _d.generation >> _d.waterLevel
-      >> _d.daylight >> _d.caustics >> _d.marineSnow;
+      >> _d.daylight >> _d.caustics >> _d.marineSnow >> _d.lightShafts;
   for (Rgb *v : {&_d.attenuation, &_d.backscatter, &_d.veil,
                  &_d.diffuseAttenuation})
   {

@@ -403,6 +403,10 @@ TEST(WaterOpticsSystem, StrengthsOutOfRangeAreClamped)
   Send(node, topic, SetNumber("caustics", -0.5));
   ASSERT_TRUE(StepPast(run, run.optics.generation));
   EXPECT_DOUBLE_EQ(run.optics.caustics, 0.0);
+  EXPECT_DOUBLE_EQ(run.optics.lightShafts, 0.0) << "on without being asked";
+  Send(node, topic, SetNumber("light_shafts", 0.6));
+  ASSERT_TRUE(StepPast(run, run.optics.generation));
+  EXPECT_DOUBLE_EQ(run.optics.lightShafts, 0.6);
   EXPECT_EQ(run.optics.jerlov, "3C");
 }
 

@@ -227,6 +227,20 @@
       <water_level>0</water_level>
     </plugin>
 
+    <!-- Water pressure (gz_water_pressure): depth sensors, custom sensors
+         with gz:type="water_pressure", read the air's pressure plus the
+         weight of the fresh water above them, from the still surface at
+         z = 0. This is the water the buoyancy above describes
+         (<default_density>, and its surface at <above_depth>) and the
+         acoustics' <water_level>: nothing keeps them in step, so change
+         them together. -->
+    <plugin
+      filename="gz-maritime-water-pressure-system"
+      name="gz::sim::maritime::WaterPressure">
+      <density>1000</density>
+      <surface_z>0</surface_z>
+    </plugin>
+
     <!-- ==================================================================
          WAVE SOURCE — the engine is the plugin's identity. Keep exactly ONE of
          the two <plugin> blocks below active and comment the other out. Both

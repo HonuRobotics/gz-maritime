@@ -293,9 +293,54 @@
 				uwBeams *= passBuf.uwLampInfo.w;
 			}
 		@end
+			// Light shafts: the waves focus the sunlight, so the light the
+			// water scatters into the view (the veil) is brighter along some
+			// sun rays and dimmer along others. Along the view ray, the
+			// caustic pattern where each point's sun ray crossed the surface,
+			// less the pattern's mean (0.2), averaged with a weight that
+			// falls off over 6 m: nearer water shows its shafts, farther water
+			// averages them away. Brighter looking towards the sun, as water
+			// scatters forward, and fading with depth as the caustics do. An
+			// effect for the eye, not a radiometric model: the veil with its
+			// shafts never goes below zero, so where the shafts are stronger
+			// than the veil built so far (clear water, towards the sun) they
+			// add light on the whole.
+			float3 uwShafts = float3( 0.0, 0.0, 0.0 );
+			if( passBuf.uwEffects.z > 0.0 )
+			{
+				float3 uwDirS = ( uwWorld - uwCam ) / max( uwRange, 1e-6 );
+				float3 uwSun = passBuf.uwSun.xyz;
+				float uwSteps = passBuf.uwSun.w;
+				float uwLen = 6.0;
+				// The weight's integral up to the fragment, or where the ray
+				// leaves the water: steps of equal weight.
+				float uwFull = 1.0 - exp( -uwW / uwLen );
+				// Each pixel starts its march at its own offset, so the few
+				// steps do not band, and at another in each frame, so the
+				// grain they leave does not stand still on the image.
+				float uwJit = fract( 52.9829189 * fract( dot( gl_FragCoord.xy,
+				                     float2( 0.06711056, 0.00583715 ) ) ) +
+				                     fract( sin( passBuf.uwCausticPhase.y * 12.9898 ) *
+				                            43758.5453 ) );
+				float uwAcc = 0.0;
+				for( float s = 0.0; s < uwSteps; s += 1.0 )
+				{
+					float t = -uwLen * log( 1.0 - ( s + uwJit ) / uwSteps * uwFull );
+					float3 p = uwCam + uwDirS * t;
+					float d = max( 0.0, uwLevel - p.z );
+					float2 q = p.xy + uwSun.xy * ( d / uwSun.z );
+					uwAcc += ( uwCaustic( q * 1.3, passBuf.uwCausticPhase ) - 0.2 ) *
+					         exp( -passBuf.uwDiffuse.y * d );
+				}
+				float uwToSun = max( 0.0, dot( uwDirS, uwSun ) );
+				float uwForward = 0.6 + 2.4 * uwToSun * uwToSun * uwToSun;
+				uwShafts = passBuf.uwVeil.xyz *
+				           ( uwAcc / uwSteps * uwFull * 2.0 * passBuf.uwEffects.z * uwForward );
+			}
 			float3 uwOut = uwLit * exp( -passBuf.uwAttenuation.xyz * uwW ) +
-			               passBuf.uwVeil.xyz *
-			               ( float3( 1.0, 1.0, 1.0 ) - exp( -passBuf.uwBackscatter.xyz * uwW ) ) +
+			               max( passBuf.uwVeil.xyz *
+			                    ( float3( 1.0, 1.0, 1.0 ) - exp( -passBuf.uwBackscatter.xyz * uwW ) ) +
+			                    uwShafts, float3( 0.0, 0.0, 0.0 ) ) +
 			               uwBeams;
 			// Marine snow: specks fixed in the world, one per cell where the
 			// cell's hash says so, found by walking the 25 cm cells the view
