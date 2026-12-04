@@ -336,6 +336,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#ocean-current-markup">Ocean current markup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#ocean-current-parameters">Ocean current parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#water-optics-parameters">Water optics parameters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#water-pressure-parameters">Water pressure parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#underwater-camera-parameters">Underwater camera parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#underwater-rendering">Underwater rendering</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../reference/launch-and-world.html#thruster-command">Thruster command</a></li>
@@ -488,10 +489,13 @@ already has its half; this page is about yours.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gz-maritime-wind-system</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">anemometer</span></code> sensors: <code class="docutils literal notranslate"><span class="pre">type=&quot;custom&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">gz:type=&quot;anemometer&quot;</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz-maritime-acoustics-system</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz-maritime-water-pressure-system</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">water_pressure</span></code> sensors: <code class="docutils literal notranslate"><span class="pre">type=&quot;custom&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">gz:type=&quot;water_pressure&quot;</span></code>, the absolute pressure at the sensor’s depth, for a depth sensor. Not in every world yet; see <code class="docutils literal notranslate"><span class="pre">gz_water_pressure</span></code>, and its <a class="reference internal" href="../reference/launch-and-world.html#water-pressure-parameters"><span class="std std-ref">parameters</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gz-maritime-acoustics-system</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">acoustic_receiver</span></code> sensors: <code class="docutils literal notranslate"><span class="pre">type=&quot;custom&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">gz:type=&quot;acoustic_receiver&quot;</span></code>; see <a class="reference internal" href="acoustic-pingers.html"><span class="std std-doc">Find an acoustic pinger</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gz-sim-sensors-system</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz-sim-sensors-system</span></code></p></td>
 <td><p>Rendered sensors: <code class="docutils literal notranslate"><span class="pre">camera</span></code>, <code class="docutils literal notranslate"><span class="pre">depth_camera</span></code>, <code class="docutils literal notranslate"><span class="pre">gpu_lidar</span></code> and so on. These need a GPU.</p></td>
 </tr>
 </tbody>

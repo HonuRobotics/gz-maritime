@@ -336,6 +336,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#ocean-current-markup">Ocean current markup</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#ocean-current-parameters">Ocean current parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#water-optics-parameters">Water optics parameters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#water-pressure-parameters">Water pressure parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#underwater-camera-parameters">Underwater camera parameters</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#underwater-rendering">Underwater rendering</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#thruster-command">Thruster command</a></li>
@@ -1135,6 +1136,36 @@ open ocean, so <code class="docutils literal notranslate"><span class="pre">III<
 the <code class="docutils literal notranslate"><span class="pre">WaterOptics</span></code> component; a system that sees through water keeps a
 <code class="docutils literal notranslate"><span class="pre">gz::sim::water_optics::WaterOpticsSampler</span></code>, from the <code class="docutils literal notranslate"><span class="pre">gz_water_optics</span></code>
 library.</p>
+</section>
+<section id="water-pressure-parameters">
+<h2>Water pressure parameters<a class="headerlink" href="#water-pressure-parameters" title="Link to this heading"></a></h2>
+<p>What a world says to the water pressure system,
+<code class="docutils literal notranslate"><span class="pre">gz-maritime-water-pressure-system</span></code>, which serves the depth sensors
+(<code class="docutils literal notranslate"><span class="pre">type=&quot;custom&quot;</span> <span class="pre">gz:type=&quot;water_pressure&quot;</span></code>). Each reads
+<code class="docutils literal notranslate"><span class="pre">surface_pressure</span> <span class="pre">+</span> <span class="pre">density</span> <span class="pre">*</span> <span class="pre">g</span> <span class="pre">*</span> <span class="pre">depth</span></code> in pascals, with <code class="docutils literal notranslate"><span class="pre">g</span></code> the world’s
+gravity and <code class="docutils literal notranslate"><span class="pre">depth</span></code> below a flat, still surface; waves are ignored.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Markup</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&lt;density&gt;</span></code></p></td>
+<td><p>Density of the water, kg/m³, default 1000. Sea water is about 1025.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&lt;surface_z&gt;</span></code></p></td>
+<td><p>World z of the still water surface, m, default 0. Above it a sensor reads the surface pressure.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&lt;surface_pressure&gt;</span></code></p></td>
+<td><p>Pressure of the air on the surface, Pa, default 101325.</p></td>
+</tr>
+</tbody>
+</table>
+<p>A value that is not a finite number, or a density that is not above zero,
+is an error that names it, and its default stays. Keep the density and the
+surface in step with the world’s buoyancy; nothing ties them. The sensor’s
+own markup is in <code class="docutils literal notranslate"><span class="pre">gz_water_pressure</span></code>’s README.</p>
 </section>
 <section id="underwater-camera-parameters">
 <h2>Underwater camera parameters<a class="headerlink" href="#underwater-camera-parameters" title="Link to this heading"></a></h2>
