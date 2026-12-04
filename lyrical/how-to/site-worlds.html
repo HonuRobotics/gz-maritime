@@ -328,6 +328,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-bringup-simulation-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">simulation.launch.xml</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-bringup-spawn-vehicle-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">spawn_vehicle.launch.xml</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-bringup-multi-vehicle-demo-launch-py"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">multi_vehicle_demo.launch.py</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-bringup-robotx-2026-launch-py"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">robotx_2026.launch.py</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-custom-vehicle-sim-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">sim.launch.xml</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-custom-vehicle-rviz-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">rviz.launch.xml</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="../reference/launch-and-world.html#kai-custom-vehicle-display-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">display.launch.xml</span></code></a></li>
@@ -835,6 +836,46 @@ come from the RobotX_2026 collection on Fuel, about 30 MB on first use.</p>
 </tr>
 </tbody>
 </table>
+<p><code class="docutils literal notranslate"><span class="pre">robotx_2026.launch.py</span></code> adds the three vehicles a team brings, at the
+pontoon of a course: a BlueBoat and a BlueROV2 Heavy afloat off the launch
+fingers and an X500 on the UAV platform, with the sensors teams fielded in
+2026. Needs <a class="reference external" href="https://github.com/HonuRobotics/bluerobotics_models">bluerobotics_models</a>
+and <a class="reference external" href="https://github.com/HonuRobotics/holybro_models">holybro_models</a> in the
+workspace.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>launch<span class="w"> </span>kai_bringup<span class="w"> </span>robotx_2026.launch.py<span class="w">            </span><span class="c1"># course:=a to d</span>
+</pre></div>
+</div>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Vehicle</p></th>
+<th class="head"><p>From its maker</p></th>
+<th class="head"><p>Mounted as <a class="reference internal" href="accessories.html"><span class="std std-doc">accessories</span></a></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">blueboat</span></code></p></td>
+<td><p>IMU, compass, GPS at 5 Hz, Ping echosounder</p></td>
+<td><p>16 beam lidar on the mast, stereo camera on the payload bracket, hydrophone array</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bluerov2</span></code></p></td>
+<td><p>Camera, IMU, compass, depth (water pressure), DVL at 8 Hz</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x500</span></code></p></td>
+<td><p>IMU, barometer, compass, GPS at 10 Hz, gimbal camera looking down</p></td>
+<td><p>Rangefinder looking down</p></td>
+</tr>
+</tbody>
+</table>
+<p>Every sensor has noise, and every topic is under its vehicle’s name:
+<code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">topic</span> <span class="pre">list</span> <span class="pre">|</span> <span class="pre">grep</span> <span class="pre">blueboat</span></code>. The bridges publish reliably and only
+what is subscribed to, so the simulation runs in real time until you ask
+for the images: with every camera and lidar of the three vehicles
+subscribed at once it runs at about half of it. The DVL’s system is the
+dearest part. It joins every render of the world, whether its topic is read
+or not and whether a vehicle carries a DVL or not: in a copy of the world
+without it, and with the DVL off the ROV, the same load runs at about three
+quarters. That is why this is the only world that loads it.</p>
 </section>
 </section>
 <section id="what-to-know">
