@@ -63,6 +63,13 @@ uniform vec4 uwAttenuation;
 uniform vec4 uwBackscatter;
 uniform vec4 uwVeil;
 uniform vec4 uwDiffuse;
+// The light shafts under the surface, as gz_underwater_rendering draws
+// them on everything else and tells them: where the sunlight comes from
+// under the water (xyz, unit, z up) and their strength (w, 0 for none);
+// the caustic pattern's four phases; and the steps of the march.
+uniform vec4 uwShafts;
+uniform vec4 uwShaftPhase;
+uniform float uwShaftSteps;
 
 in block
 {
@@ -126,6 +133,47 @@ float ComputeFoamMask()
   return 1.0 - smoothstep(-foamThreshold, foamThreshold, J);
 }
 
+// The caustic pattern the waves draw, as gz_underwater_rendering's pieces
+// have it (uwCaustic): keep the two alike.
+float Caustic(vec2 _p, vec4 _ph)
+{
+  float a = sin(_p.x * 0.9 + 1.7 * sin(_p.y * 1.3 + _ph.x) + _ph.y);
+  float b = sin(_p.y * 1.1 + 1.5 * sin(_p.x * 0.7 - _ph.z) - _ph.w);
+  return pow(max(0.0, 1.0 - 0.6 * abs(a + b)), 6.0);
+}
+
+// The light shafts between the camera and the surface, as a factor on the
+// veil: the caustic pattern where each point's sun ray crossed the surface,
+// less its mean (0.2), averaged along the view ray with a weight that falls off
+// over 6 m. The same march as gz_underwater_rendering's pieces, of as many
+// steps and from the same offsets, and like it an effect for the eye, not
+// a radiometric model.
+// _E: the unit view ray; _range: to the surface, m; _depth: the camera's
+// depth, m; _cam: the camera's world x and y.
+float Shafts(vec3 _E, float _range, float _depth, vec2 _cam)
+{
+  const float kLen = 6.0;
+  float steps = max(uwShaftSteps, 1.0);
+  float full = 1.0 - exp(-_range / kLen);
+  // Each pixel starts its march at its own offset, so the few steps do not
+  // band, and at another in each frame, so the grain they leave does not
+  // stand still on the image.
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy,
+      vec2(0.06711056, 0.00583715))) +
+      fract(sin(uwShaftPhase.y * 12.9898) * 43758.5453));
+  float acc = 0.0;
+  for (float s = 0.0; s < steps; s += 1.0)
+  {
+    float t = -kLen * log(1.0 - (s + jit) / steps * full);
+    float d = max(0.0, _depth - _E.z * t);
+    vec2 q = _cam + _E.xy * t + uwShafts.xy * (d / uwShafts.z);
+    acc += (Caustic(q * 1.3, uwShaftPhase) - 0.2) * exp(-uwDiffuse.g * d);
+  }
+  float toSun = max(0.0, dot(_E, uwShafts.xyz));
+  return acc / steps * full * 2.0 * uwShafts.w *
+         (0.6 + 2.4 * toSun * toSun * toSun);
+}
+
 // The surface seen from below. Within Snell's window, a cone of half-angle
 // asin(1 / n) = 48.6 degrees about the vertical, the sky shows through,
 // refracted and weighted by the transmission (1 - Schlick's reflectance);
@@ -184,8 +232,13 @@ void main()
       float range = length(inPs.eyeVec);
       float depth = max(inPs.eyeVec.z, 0.0);
       vec3 veil = uwVeil.rgb * exp(-uwDiffuse.rgb * depth);
-      fragColor.rgb = fragColor.rgb * exp(-uwAttenuation.rgb * range) +
-                      veil * (vec3(1.0) - exp(-uwBackscatter.rgb * range));
+      vec3 built = veil * (vec3(1.0) - exp(-uwBackscatter.rgb * range));
+      if (uwShafts.w > 0.0)
+      {
+        built = max(built + veil * Shafts(E, range, depth,
+            inPs.baseXY - inPs.eyeVec.xy), vec3(0.0));
+      }
+      fragColor.rgb = fragColor.rgb * exp(-uwAttenuation.rgb * range) + built;
     }
     return;
   }
