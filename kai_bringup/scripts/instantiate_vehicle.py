@@ -37,14 +37,15 @@ the clock once for every vehicle.
                      to the three files whatever the source
 
 The launch picks the directory (by default
-$ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. --has-bridge and
+$ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. The directory
+belongs to the instance: before a generator runs, its URDFs, model.sdf and
+ros_gz_bridge.yaml from an earlier run are removed. --has-bridge and
 --has-urdf print true or false for an instance already produced, so the
 launch can skip what a vehicle lacks.
 """
 
 import argparse
 import pathlib
-import re
 import shlex
 import subprocess
 import sys
@@ -53,9 +54,7 @@ import mount_accessories
 import yaml
 
 TOKEN = '@name@'
-# A name is a Gazebo model name, a topic prefix, a ROS namespace and a TF
-# frame prefix at once, so it is held to the strictest of those.
-NAME = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
+NAME = mount_accessories.NAME
 
 
 def fail(message):
@@ -63,20 +62,17 @@ def fail(message):
 
 
 def pick_urdf(directory):
-    """
-    Return the URDF a generator wrote, or None.
-
-    Gazebo flavoured copies are skipped. robot.urdf is this script's own
-    output, left by an earlier run in a directory used again, so it only
-    counts when the generator wrote no other.
-    """
+    """Return the URDF a generator wrote, or None; Gazebo flavoured copies are skipped."""
     urdfs = sorted(p for p in pathlib.Path(directory).glob('*.urdf')
                    if not p.name.endswith('.gazebo.urdf'))
-    return next((p for p in urdfs if p.name != 'robot.urdf'), urdfs[0] if urdfs else None)
+    return urdfs[0] if urdfs else None
 
 
 def from_generator(command, name, out_dir):
     """Run `command --name name --out-dir out_dir`; return (model, bridge, urdf) paths."""
+    # What an earlier run left in a directory used again is not this run's.
+    for stale in [*out_dir.glob('*.urdf'), out_dir / 'model.sdf', out_dir / 'ros_gz_bridge.yaml']:
+        stale.unlink(missing_ok=True)
     cmd = shlex.split(command) + ['--name', name, '--out-dir', str(out_dir)]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0:
@@ -154,7 +150,9 @@ def main(argv=None):
                     help='URDF (xacro or plain) for robot_state_publisher, with --xacro')
     ap.add_argument('--accessories', default='',
                     help='list of accessories to mount on the vehicle (yaml)')
-    ap.add_argument('--out-dir', required=True, help='directory to write the instance into')
+    ap.add_argument('--out-dir', required=True,
+                    help='directory to write the instance into; a generator run first '
+                         'removes its *.urdf, model.sdf and ros_gz_bridge.yaml')
     query = ap.add_mutually_exclusive_group()
     query.add_argument('--has-bridge', action='store_true',
                        help='print whether the instance already produced has a bridge config')

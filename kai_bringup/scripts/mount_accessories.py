@@ -52,8 +52,10 @@ them by the model.
 """
 
 import argparse
+import math
 import os
 import pathlib
+import re
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -64,6 +66,14 @@ GZ_NS = 'http://gazebosim.org/schema'
 ET.register_namespace('gz', GZ_NS)
 
 KEYS = {'name', 'model', 'parent', 'xyz', 'rpy'}
+# A robot's or a mount's name is a Gazebo model name, a topic prefix, a ROS
+# namespace and a TF frame prefix at once, so it is held to the strictest of
+# those. instantiate_vehicle.py holds the robot's name to it too.
+NAME = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
+# The name the vehicle's own model takes inside the merged model.
+VEHICLE = 'vehicle'
+# Model level elements a merged include does not bring with it.
+MODEL_ELEMENTS = ('static', 'self_collide', 'allow_auto_disable', 'enable_wind')
 # Elements holding a path that an SDF file may give relative to itself.
 PATH_TAGS = {'uri', 'albedo_map', 'normal_map', 'roughness_map', 'metalness_map',
              'emissive_map', 'light_map', 'environment_map'}
@@ -133,6 +143,19 @@ def pose_of(element):
     return xyz, rpy, pose.get('relative_to')
 
 
+def triple(entry, key):
+    """Return an entry's xyz or rpy as "a b c": three numbers, as text or a YAML list."""
+    value = entry.get(key, '0 0 0')
+    parts = value if isinstance(value, list) else str(value).split()
+    try:
+        numbers = [float(v) for v in parts if not isinstance(v, bool)]
+    except (TypeError, ValueError):
+        numbers = []
+    if len(parts) != 3 or len(numbers) != 3 or not all(map(math.isfinite, numbers)):
+        raise MountError(f'accessory {entry["name"]!r}: {key} {value!r} is not three numbers')
+    return ' '.join(f'{v:g}' for v in numbers)
+
+
 def sensor_type(sensor):
     """Return a sensor's type; a custom sensor's is its gz:type."""
     kind = sensor.get('type')
@@ -163,7 +186,10 @@ def name_sensor(sensor, base, frame):
     if kind == 'camera':
         # A camera's topic is its image; the others publish under theirs.
         set_text(sensor, 'topic', f'{base}/image')
-        set_text(sensor.find('camera'), 'camera_info_topic', f'{base}/camera_info')
+        camera = sensor.find('camera')
+        if camera is None:
+            camera = ET.SubElement(sensor, 'camera')
+        set_text(camera, 'camera_info_topic', f'{base}/camera_info')
     else:
         set_text(sensor, 'topic', base)
     return [(f'{base}/{t[0]}' if t[0] else base, t[1], t[2] if len(t) > 2 else 'GZ_TO_ROS')
@@ -188,10 +214,19 @@ def mount(entry, robot, base_dir):
     model, renamed and with its sensors named after the robot and the mount,
     and its fixed joint; the frames TF needs; the bridge entries.
     """
+    if not isinstance(entry, dict):
+        raise MountError(f'accessory {entry!r}: each accessory is a mapping of {sorted(KEYS)}')
     unknown = sorted(set(entry) - KEYS)
     if unknown or 'name' not in entry or 'model' not in entry:
         raise MountError(f'accessory {entry}: needs name and model, takes {sorted(KEYS)}')
     name, parent = entry['name'], entry.get('parent', 'base_link')
+    if not isinstance(name, str) or not NAME.match(name) or name == VEHICLE:
+        raise MountError(f'accessory name {name!r}: letters, digits and underscores, '
+                         f'starting with a letter, and not {VEHICLE!r}')
+    for key in ('model', 'parent'):
+        if key in entry and not isinstance(entry[key], str):
+            raise MountError(f'accessory {name!r}: {key} {entry[key]!r} is not a string')
+    xyz, rpy = triple(entry, 'xyz'), triple(entry, 'rpy')
     sdf_file = find_model(entry['model'], base_dir)
     try:
         root = ET.parse(sdf_file).getroot()
@@ -201,6 +236,11 @@ def mount(entry, robot, base_dir):
     if model is None or model.find('model') is not None or model.find('include') is not None:
         raise MountError(f'{sdf_file}: an accessory is one <model> of links, '
                          'with no nested model or include')
+    if (model.findtext('static') or '').strip() in ('true', '1'):
+        # Gazebo would not build the mount joint, and the vehicle would leave
+        # the accessory behind.
+        raise MountError(f'{sdf_file}: a static model cannot be mounted; '
+                         'give its links inertials and drop <static>')
     model.set('name', name)
     for el in model.iter():
         if el.tag in PATH_TAGS and el.text and '://' not in el.text \
@@ -210,11 +250,10 @@ def mount(entry, robot, base_dir):
     if old_pose is not None:
         model.remove(old_pose)
     pose = ET.Element('pose', relative_to=parent)
-    pose.text = f'{entry.get("xyz", "0 0 0")} {entry.get("rpy", "0 0 0")}'
+    pose.text = f'{xyz} {rpy}'
     model.insert(0, pose)
 
-    urdf = urdf_frame(name, parent, str(entry.get('xyz', '0 0 0')),
-                      str(entry.get('rpy', '0 0 0')))
+    urdf = urdf_frame(name, parent, xyz, rpy)
     bridge = []
     links = {link.get('name') for link in model.findall('link')}
     for link in model.findall('link'):
@@ -271,27 +310,49 @@ def keep_urdf_apart(vehicle, urdf_file):
     vehicle.write_text(text)
 
 
+def sdf_frames(model):
+    """
+    Return the frames a vehicle's SDF model names, or None when it cannot tell.
+
+    An include brings frames that only Gazebo resolves.
+    """
+    if model.find('include') is not None:
+        return None
+    return {'__model__'} | {el.get('name') for tag in ('link', 'frame', 'joint', 'model')
+                            for el in model.findall(tag)}
+
+
 def mount_all(robot, directory, accessories_file):
     """Mount every accessory of the list on the instance in `directory`."""
-    directory = pathlib.Path(directory)
+    # The merged model names the vehicle's file by an absolute URI.
+    directory = pathlib.Path(directory).resolve()
     accessories_file = pathlib.Path(accessories_file)
     entries = yaml.safe_load(accessories_file.read_text()) or []
-    names = [e.get('name') for e in entries]
+    if not isinstance(entries, list):
+        raise MountError(f'{accessories_file}: a list of accessories, '
+                         f'not a {type(entries).__name__}')
+    mounted = [mount(e, robot, accessories_file.parent) for e in entries]
+    names = [e['name'] for e in entries]
     if len(set(names)) != len(names):
         raise MountError(f'{accessories_file}: mount names {names} must be unique')
-    mounted = [mount(e, robot, accessories_file.parent) for e in entries]
 
     # Everything is checked before anything is written, so a list that is
     # refused leaves the instance as it was.
+    vehicle = directory / 'vehicle.sdf'
+    vehicle_model = ET.parse(directory / 'model.sdf').getroot().find('model')
+    if any(uri.text == f'file://{vehicle}' for uri in vehicle_model.iter('uri')):
+        raise MountError(f'{directory}: the instance carries accessories already; '
+                         'produce it again before mounting')
     urdf_file = directory / 'robot.urdf'
     tree = ET.parse(urdf_file) if urdf_file.is_file() else None
-    if tree is not None:
-        have = {link.get('name') for link in tree.getroot().findall('link')}
-        for entry, (_, frames, _) in zip(entries, mounted):
-            parent = entry.get('parent', 'base_link')
-            if parent not in have:
-                raise MountError(f'accessory {entry["name"]!r}: the vehicle has no frame '
-                                 f'{parent!r} (frames: {sorted(have)})')
+    have = {link.get('name') for link in tree.getroot().findall('link')} \
+        if tree is not None else sdf_frames(vehicle_model)
+    for entry, (_, frames, _) in zip(entries, mounted):
+        parent = entry.get('parent', 'base_link')
+        if have is not None and parent not in have:
+            raise MountError(f'accessory {entry["name"]!r}: the vehicle has no frame '
+                             f'{parent!r} (frames: {sorted(have)})')
+        if tree is not None:
             new = [f.get('name') for f in frames if f.tag == 'link']
             clash = sorted(have.intersection(new))
             if clash:
@@ -299,17 +360,19 @@ def mount_all(robot, directory, accessories_file):
             have.update(new)
             tree.getroot().extend(frames)
 
-    vehicle = directory / 'vehicle.sdf'
     (directory / 'model.sdf').replace(vehicle)
     if tree is not None:
         keep_urdf_apart(vehicle, urdf_file)
     sdf = ET.Element('sdf', version='1.12')
     model = ET.SubElement(sdf, 'model', name=robot)
+    for tag in MODEL_ELEMENTS:
+        if vehicle_model.find(tag) is not None:
+            ET.SubElement(model, tag).text = vehicle_model.findtext(tag)
     include = ET.SubElement(model, 'include', merge='true')
     ET.SubElement(include, 'uri').text = f'file://{vehicle}'
     # A name of its own for the merged model: its frame is named after it,
     # and the vehicle's model already merged its URDF under the robot's.
-    ET.SubElement(include, 'name').text = 'vehicle'
+    ET.SubElement(include, 'name').text = VEHICLE
     for elements, _, _ in mounted:
         model.extend(elements)
     ET.indent(sdf)

@@ -103,21 +103,32 @@ def test_model_alone_is_enough(tmp_path):
     assert sorted(p.name for p in out.iterdir()) == ['model.sdf']
 
 
-def fake_generator(directory):
-    """Write a generator following the contract: `--name N --out-dir D` fills D."""
-    script = directory / 'generate.py'
-    script.write_text(f"""#!{sys.executable}
-import pathlib, sys
-name = sys.argv[sys.argv.index('--name') + 1]
-out = pathlib.Path(sys.argv[sys.argv.index('--out-dir') + 1])
-out.mkdir(parents=True, exist_ok=True)
-(out / 'model.sdf').write_text('<model name="%s"/>' % name)
-(out / 'ros_gz_bridge.yaml').write_text({yaml.safe_dump(BRIDGE)!r}.replace('@name@', name))
-(out / 'boat.gazebo.urdf').write_text('gazebo flavour, not for TF')
-(out / 'boat.urdf').write_text('<robot name="%s"/>' % name)
-""")
-    script.chmod(0o755)
-    return script
+def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py'):
+    """
+    Write a generator following the contract: `--name N --out-dir D` fills D.
+
+    It writes model.sdf, a Gazebo flavoured URDF copy, the URDF named `urdf`
+    (none when it is None) and the bridge config when `bridge` is true.
+    """
+    lines = [
+        f'#!{sys.executable}',
+        'import pathlib, sys',
+        "name = sys.argv[sys.argv.index('--name') + 1]",
+        "out = pathlib.Path(sys.argv[sys.argv.index('--out-dir') + 1])",
+        'out.mkdir(parents=True, exist_ok=True)',
+        """(out / 'model.sdf').write_text('<model name="%s"/>' % name)""",
+    ]
+    if bridge:
+        lines.append(f"(out / 'ros_gz_bridge.yaml').write_text("
+                     f"{yaml.safe_dump(BRIDGE)!r}.replace('@name@', name))")
+    if urdf is not None:
+        stem = urdf.removesuffix('.urdf')
+        lines.append(f"(out / '{stem}.gazebo.urdf').write_text('gazebo flavour, not for TF')")
+        lines.append(f"""(out / '{urdf}').write_text('<robot name="%s"/>' % name)""")
+    path = directory / script
+    path.write_text('\n'.join(lines) + '\n')
+    path.chmod(0o755)
+    return path
 
 
 def test_generator_mode_takes_what_the_generator_wrote(tmp_path):
@@ -133,12 +144,34 @@ def test_generator_mode_takes_what_the_generator_wrote(tmp_path):
 
 def test_a_directory_used_again_takes_the_new_urdf(tmp_path):
     """robot.urdf of an earlier run is not mistaken for the generator's, whatever sorts first."""
-    script = fake_generator(tmp_path)
-    script.write_text(script.read_text().replace("'boat.urdf'", "'zebra.urdf'"))
+    script = fake_generator(tmp_path, urdf='zebra.urdf')
     instance = tmp_path / 'zebra'
     run('--name', 'first', '--generator', str(script), '--out-dir', str(instance))
     run('--name', 'second', '--generator', str(script), '--out-dir', str(instance))
     assert (instance / 'robot.urdf').read_text() == '<robot name="second"/>'
+
+
+def test_a_directory_used_again_by_another_generator_takes_its_urdf(tmp_path):
+    """A URDF another generator left, sorting first, is not taken for this one's."""
+    first = fake_generator(tmp_path, urdf='blueboat.urdf', script='blueboat.py')
+    second = fake_generator(tmp_path, urdf='x500.urdf', script='x500.py')
+    instance = tmp_path / 'v'
+    run('--name', 'first', '--generator', str(first), '--out-dir', str(instance))
+    run('--name', 'second', '--generator', str(second), '--out-dir', str(instance))
+    assert (instance / 'robot.urdf').read_text() == '<robot name="second"/>'
+
+
+def test_a_directory_used_again_keeps_nothing_the_generator_no_longer_writes(tmp_path):
+    """A second run that writes no URDF and no bridge has neither, not the first run's."""
+    full = fake_generator(tmp_path, script='full.py')
+    bare = fake_generator(tmp_path, urdf=None, bridge=False, script='bare.py')
+    instance = tmp_path / 'v'
+    run('--name', 'first', '--generator', str(full), '--out-dir', str(instance))
+    run('--name', 'second', '--generator', str(bare), '--out-dir', str(instance))
+    for query in ('--has-urdf', '--has-bridge'):
+        out = run('--name', 'second', '--out-dir', str(instance), query)
+        assert out.stdout.strip() == 'false', query
+    assert sorted(p.name for p in instance.iterdir()) == ['model.sdf']
 
 
 def test_bad_input_is_refused(tmp_path):

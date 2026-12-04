@@ -40,13 +40,15 @@ A list, one entry per accessory:
 ```
 
 - `name` is the mount. Topics and frames carry it, so it is unique on the
-  vehicle; the same model can be mounted twice under two names.
+  vehicle, made of letters, digits and underscores, starting with a letter,
+  and not `vehicle`; the same model can be mounted twice under two names.
 - `model` is a `model://` URI, found on `GZ_SIM_RESOURCE_PATH`, or the path
   of a model directory or SDF file, relative to the list.
 - `parent` is a frame of the vehicle: a link of its URDF, such as the
-  `mast` part or a slot like `base_link_payload`. It defaults to
-  `base_link`.
-- `xyz` and `rpy` place the model's origin in that frame.
+  `mast` part or a slot like `base_link_payload`, or of its model when it
+  has no URDF. It defaults to `base_link`.
+- `xyz` and `rpy` place the model's origin in that frame: three numbers
+  each, as text (`"0 0 0.5"`) or a list (`[0, 0, 0.5]`).
 
 Give the list to the spawn launch, next to the vehicle's own source:
 
@@ -103,7 +105,8 @@ added. A vehicle model that merges `robot.urdf`, as the
 - **A plugin inside an accessory keeps the topics it names.** Leave them
   out of the model, and Gazebo scopes them by the robot and the mount.
 - **One model of links.** A model that nests or includes other models is
-  refused; flatten it first.
+  refused; flatten it first. A static model is refused too: Gazebo would
+  not fix it to the vehicle. Give its links inertials and drop `<static>`.
 
 The [RobotX 2026 launch](site-worlds.md#robotx-2026) uses this for its boat
 and its UAV.
