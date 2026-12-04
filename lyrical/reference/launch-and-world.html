@@ -178,6 +178,13 @@
 <li class="toctree-l4"><a class="reference internal" href="../how-to/several-vehicles.html#what-to-know">What to know</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/accessories.html">Mount an accessory on a vehicle</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/accessories.html#an-accessory-is-a-model">An accessory is a model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/accessories.html#say-what-goes-where">Say what goes where</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/accessories.html#what-you-get">What you get</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/accessories.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="../how-to/site-worlds.html">Sail the competition sites</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../how-to/site-worlds.html#sydney-international-regatta-centre">Sydney International Regatta Centre</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../how-to/site-worlds.html#nathan-benderson-park">Nathan Benderson Park</a></li>
@@ -528,27 +535,31 @@ the simulation runs.</p>
 <td><p></p></td>
 <td><p>Instead of <code class="docutils literal notranslate"><span class="pre">xacro</span></code>: a command run as <code class="docutils literal notranslate"><span class="pre">&lt;command&gt;</span> <span class="pre">--name</span> <span class="pre">&lt;name&gt;</span> <span class="pre">--out-dir</span> <span class="pre">&lt;dir&gt;</span></code> that writes <code class="docutils literal notranslate"><span class="pre">model.sdf</span></code>, <code class="docutils literal notranslate"><span class="pre">ros_gz_bridge.yaml</span></code> and a URDF there.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">accessories</span></code></p></td>
+<td><p>empty</p></td>
+<td><p>List of models to mount on the vehicle’s frames; see <a class="reference internal" href="../how-to/accessories.html"><span class="std std-doc">Mount an accessory</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 <td><p>Spawn position [m]; z = 0 is the waterline.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">roll</span></code>, <code class="docutils literal notranslate"><span class="pre">pitch</span></code>, <code class="docutils literal notranslate"><span class="pre">yaw</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">roll</span></code>, <code class="docutils literal notranslate"><span class="pre">pitch</span></code>, <code class="docutils literal notranslate"><span class="pre">yaw</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 <td><p>Spawn orientation [rad].</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">world</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">world</span></code></p></td>
 <td><p>empty</p></td>
 <td><p>Name of the world to spawn into; empty picks the one running.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">instance_dir</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">instance_dir</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">$ROS_HOME/kai_bringup/&lt;name&gt;</span></code></p></td>
 <td><p>Where the instance’s files are written; <code class="docutils literal notranslate"><span class="pre">~/.ros/kai_bringup/&lt;name&gt;</span></code> by default. It belongs to the instance: with <code class="docutils literal notranslate"><span class="pre">generator:=</span></code>, any <code class="docutils literal notranslate"><span class="pre">*.urdf</span></code>, <code class="docutils literal notranslate"><span class="pre">model.sdf</span></code> and <code class="docutils literal notranslate"><span class="pre">ros_gz_bridge.yaml</span></code> in it are removed first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">use_composition</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">use_composition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Load the bridge and state publisher into <code class="docutils literal notranslate"><span class="pre">container_name</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">container_name</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">container_name</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ros_gz_container</span></code></p></td>
 <td><p>The simulation launch’s container.</p></td>
 </tr>

@@ -27,6 +27,7 @@ the simulation runs.
 | `bridge` | | Bridge config template with `@name@` where the name goes; a `/clock` entry is dropped. Optional. |
 | `urdf` | | URDF, xacro or plain, for `robot_state_publisher`. Optional. |
 | `generator` | | Instead of `xacro`: a command run as `<command> --name <name> --out-dir <dir>` that writes `model.sdf`, `ros_gz_bridge.yaml` and a URDF there. |
+| `accessories` | empty | List of models to mount on the vehicle's frames; see [Mount an accessory](../how-to/accessories.md). |
 | `x`, `y`, `z` | `0` | Spawn position [m]; z = 0 is the waterline. |
 | `roll`, `pitch`, `yaw` | `0` | Spawn orientation [rad]. |
 | `world` | empty | Name of the world to spawn into; empty picks the one running. |
