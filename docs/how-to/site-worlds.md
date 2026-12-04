@@ -332,9 +332,12 @@ ros2 launch kai_bringup robotx_2026.launch.py            # course:=a to d
 Every sensor has noise, and every topic is under its vehicle's name:
 `ros2 topic list | grep blueboat`. The bridges publish reliably and only
 what is subscribed to, so the simulation runs in real time until you ask
-for the images: with every camera and lidar of the three vehicles and
-the DVL subscribed at once it runs at about half of it. The DVL is the
-dearest: without it the same load runs at about three quarters.
+for the images: with every camera and lidar of the three vehicles
+subscribed at once it runs at about half of it. The DVL's system is the
+dearest part. It joins every render of the world, whether its topic is read
+or not and whether a vehicle carries a DVL or not: in a copy of the world
+without it, and with the DVL off the ROV, the same load runs at about three
+quarters. That is why this is the only world that loads it.
 
 ## What to know
 

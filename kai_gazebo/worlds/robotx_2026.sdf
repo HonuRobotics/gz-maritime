@@ -104,8 +104,9 @@
     </plugin>
 
     <!-- Doppler velocity logs (a custom sensor with gz:type="dvl"). The
-         world loads the system because one that a spawned model brings
-         along never finds its sensor. -->
+         system is the world's to load: a vehicle brings no copy. It joins
+         every render, so it slows a world with cameras down even when no
+         vehicle carries a DVL: think twice before copying it elsewhere. -->
     <plugin
       filename="gz-sim-dvl-system"
       name="gz::sim::systems::DopplerVelocityLogSystem">
