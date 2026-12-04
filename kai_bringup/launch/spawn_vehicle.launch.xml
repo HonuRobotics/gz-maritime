@@ -14,6 +14,10 @@
                           name goes and an optional urdf:=FILE (xacro or plain),
                           handed to the model xacro as urdf_uri:=
 
+  Either way, accessories:=FILE mounts models of their own on the vehicle's
+  frames, a lidar or a camera the vehicle's package knows nothing about
+  (see mount_accessories.py for the list).
+
   The model is spawned under the name at the given pose; the bridge and
   robot_state_publisher run in the /<name> namespace, the latter prefixing
   every TF frame with <name>/. The clock is not bridged here: the simulation
@@ -32,6 +36,8 @@
        description="Model xacro rendered with name:=&lt;name&gt; (and urdf_uri:= when a URDF is given)"/>
   <arg name="bridge" default="" description="Bridge config template with @name@ where the name goes (with xacro:=)"/>
   <arg name="urdf" default="" description="URDF, xacro or plain, for robot_state_publisher (with xacro:=)"/>
+  <arg name="accessories" default=""
+       description="List of accessories to mount on the vehicle (yaml); see mount_accessories.py"/>
   <arg name="x" default="0" description="Spawn position x (m)"/>
   <arg name="y" default="0" description="Spawn position y (m)"/>
   <arg name="z" default="0" description="Spawn position z (m)"/>
@@ -51,7 +57,7 @@
   <let name="instantiate"
        value="$(find-pkg-prefix kai_bringup)/lib/kai_bringup/instantiate_vehicle.py --name $(var name) --out-dir $(var instance_dir)"/>
   <let name="vehicle_dir" value="$(var instance_dir)"/>
-  <log_info message="$(command '$(var instantiate) --generator &quot;$(var generator)&quot; --xacro &quot;$(var xacro)&quot; --bridge &quot;$(var bridge)&quot; --urdf &quot;$(var urdf)&quot;')"/>
+  <log_info message="$(command '$(var instantiate) --generator &quot;$(var generator)&quot; --xacro &quot;$(var xacro)&quot; --bridge &quot;$(var bridge)&quot; --urdf &quot;$(var urdf)&quot; --accessories &quot;$(var accessories)&quot;')"/>
   <let name="has_bridge" value="$(command '$(var instantiate) --has-bridge')"/>
   <let name="has_urdf" value="$(command '$(var instantiate) --has-urdf')"/>
 
