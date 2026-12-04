@@ -321,17 +321,21 @@ bool ExpectGpu()
 
 namespace
 {
-/// \brief The brightest pixel of an image over another's, by the sum of
-/// its three bytes.
+/// \brief Where an image is brightest over another, by the sum of a
+/// pixel's three bytes: the middle of the pixels that are, as a glare that
+/// saturates has many.
 /// \param[in] _image The image, 160 pixels wide, RGB.
 /// \param[in] _base The image to take from it, the same size.
-/// \param[out] _u Its column.
-/// \param[out] _v Its row.
-/// \return How much brighter it is, in bytes summed over the channels.
+/// \param[out] _u Their mean column.
+/// \param[out] _v Their mean row.
+/// \return How much brighter they are, in bytes summed over the channels.
 int BrightestOver(const std::string &_image, const std::string &_base,
-                  int &_u, int &_v)
+                  double &_u, double &_v)
 {
   int best = -1;
+  int count = 0;
+  double sumU = 0.0;
+  double sumV = 0.0;
   for (std::size_t k = 0; k + 2 < _image.size() && k + 2 < _base.size();
        k += 3)
   {
@@ -344,9 +348,21 @@ int BrightestOver(const std::string &_image, const std::string &_base,
     if (sum > best)
     {
       best = sum;
-      _u = static_cast<int>((k / 3) % 160);
-      _v = static_cast<int>((k / 3) / 160);
+      count = 0;
+      sumU = 0.0;
+      sumV = 0.0;
     }
+    if (sum == best)
+    {
+      ++count;
+      sumU += static_cast<double>((k / 3) % 160);
+      sumV += static_cast<double>((k / 3) / 160);
+    }
+  }
+  if (count > 0)
+  {
+    _u = sumU / count;
+    _v = sumV / count;
   }
   return best;
 }
@@ -355,7 +371,8 @@ int BrightestOver(const std::string &_image, const std::string &_base,
 //////////////////////////////////////////////////
 // Without rendering: a camera looking at a sun 0.2 rad up has it in the
 // middle of its image's width and above the middle of its height; one
-// looking away has it behind; the angles are the sun's.
+// looking away has it behind; the angles are the sun's. The sun is the
+// world's second directional light: the first is off, and is passed over.
 TEST(CameraGlare, SaysWhereTheSunIs)
 {
   State into(Topic("glare_headless", "into", "state"));
@@ -365,6 +382,8 @@ TEST(CameraGlare, SaysWhereTheSunIs)
   Server server(config);
   ASSERT_TRUE(StepUntil(server, [&]() { return into.Seen() > 1 &&
       away.Seen() > 1; }, 20));
+  ASSERT_EQ(into.Value("sun_brightness"), 1.0)
+      << "no sun: the first directional light, which is off, was taken";
   const double tanV = std::tan(0.6) / (4.0 / 3.0);
   EXPECT_NEAR(into.Value("sun_u"), 0.5, 1e-6);
   EXPECT_NEAR(into.Value("sun_v"), 0.5 - 0.2 / (2.0 * tanV), 1e-6);
@@ -379,6 +398,22 @@ TEST(CameraGlare, SaysWhereTheSunIs)
   EXPECT_DOUBLE_EQ(into.Value("bloom"), 0.5);
   EXPECT_DOUBLE_EQ(into.Value("flare"), 0.4);
   EXPECT_DOUBLE_EQ(into.Value("threshold"), 0.8);
+}
+
+//////////////////////////////////////////////////
+// Without rendering: a light that points up is a sun under the horizon,
+// and gives no glare, even to a camera that looks down at where it would
+// be.
+TEST(CameraGlare, ASunUnderTheHorizonIsNoSun)
+{
+  State under(Topic("glare_headless", "under", "state"));
+  ServerConfig config;
+  config.SetSdfFile(common::joinPaths(TEST_WORLD_DIR, "glare_headless.sdf"));
+  Server server(config);
+  ASSERT_TRUE(StepUntil(server, [&]() { return under.Seen() > 1; }, 20));
+  EXPECT_EQ(under.Value("sun_brightness"), 0.0);
+  EXPECT_EQ(under.Value("sun_angle"), -1.0);
+  EXPECT_EQ(under.Value("sun_in_frame"), 0.0);
 }
 
 //////////////////////////////////////////////////
@@ -471,10 +506,11 @@ TEST(CameraGlare, NotACameraAndACameraSpawnedLater)
 }
 
 //////////////////////////////////////////////////
-// Rendered: the camera looking at the sun has its glare where the system
-// says the sun is, and is brighter all over than the same view without
-// the plugin; disabled, or with veil, bloom and flare all at 0, it is that
-// view, and the pass is off.
+// Rendered: the camera, turned 0.25 rad to its left of the sun, has the sun
+// right of the middle of its image and above it; its glare is where the
+// system says the sun is, and it is brighter all over than the same view
+// without the plugin; disabled, or with veil, bloom and flare all at 0, it
+// is that view, and the pass is off.
 TEST(CameraGlare, TheSunShowsWhereItIs)
 {
   Images images("/glare/into");
@@ -492,16 +528,23 @@ TEST(CameraGlare, TheSunShowsWhereItIs)
   ASSERT_TRUE(plain);
   EXPECT_EQ(state.Value("drawing"), 1.0);
 
-  int u = -1;
-  int v = -1;
+  double u = -1.0;
+  double v = -1.0;
   const int over = BrightestOver(*glared, *plain, u, v);
-  const double sunU = state.Value("sun_u") * 160.0;
-  const double sunV = state.Value("sun_v") * 120.0;
+  // A pixel's middle is half a pixel past its index
+  const double sunU = state.Value("sun_u") * 160.0 - 0.5;
+  const double sunV = state.Value("sun_v") * 120.0 - 0.5;
   std::cout << "glare brightest at (" << u << ", " << v << "), by " << over
             << "; the sun at (" << sunU << ", " << sunV << ")\n";
   EXPECT_GT(over, 200) << "no glare at all";
-  EXPECT_NEAR(u, sunU, 3.0);
-  EXPECT_NEAR(v, sunV, 3.0);
+  // Off the middle both ways, so a glare mirrored left to right or top to
+  // bottom is not where the sun is
+  const double tanH = std::tan(0.6);
+  EXPECT_NEAR(state.Value("sun_u"), 0.5 + std::tan(0.25) / (2.0 * tanH), 1e-6);
+  EXPECT_NEAR(state.Value("sun_v"),
+      0.5 - 0.2 / std::cos(0.25) / (2.0 * tanH / (4.0 / 3.0)), 1e-6);
+  EXPECT_NEAR(u, sunU, 2.0);
+  EXPECT_NEAR(v, sunV, 2.0);
   // Veiling glare: brighter far from the sun too, at the bottom corner
   const std::size_t corner = (115u * 160u + 5u) * 3u;
   EXPECT_GT(static_cast<unsigned char>((*glared)[corner + 1]),
@@ -550,6 +593,64 @@ TEST(CameraGlare, TheSunBehindLeavesOnlyBloom)
   const auto off = Frame(*server, images, 3);
   ASSERT_TRUE(off);
   EXPECT_LT(Changed(*on, *off), 10) << "the sun behind the camera showed";
+}
+
+//////////////////////////////////////////////////
+// Rendered: a camera with the sun behind it and, ahead, a panel brighter
+// than the bloom's threshold. The bloom lights the dark next to the panel;
+// the panel keeps its level, and what is far from it does not change. With
+// no bloom the pass is off and the image is the one without it.
+TEST(CameraGlare, BloomBleedsFromWhatIsBright)
+{
+  Images images("/glare/bright");
+  State state(Topic("glare", "bright", "state"));
+  auto server = Start("glare.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  const auto on = Frame(*server, images, 3);
+  ASSERT_TRUE(on);
+  EXPECT_EQ(state.Value("drawing"), 1.0);
+  ASSERT_TRUE(Set(Topic("glare", "bright", "set"), {{"enabled", 0.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("drawing") == 0.0; }, 30));
+  const auto off = Frame(*server, images, 3);
+  ASSERT_TRUE(off);
+
+  // The green of a pixel. The panel covers columns 61 to 99 and rows 41
+  // to 79 of the 160 by 120 image; above row 60 the sky around it is black.
+  const auto green = [](const std::string &_image, int _u, int _v)
+  {
+    return static_cast<int>(static_cast<unsigned char>(
+        _image[(static_cast<std::size_t>(_v) * 160u + _u) * 3u + 1u]));
+  };
+  ASSERT_GT(green(*off, 80, 50), 204)
+      << "the panel is not over the threshold: nothing to bloom";
+  ASSERT_LT(green(*off, 58, 50), 30) << "the sky next to the panel is not dark";
+  std::cout << "bloom: left of the panel " << green(*off, 58, 50) << " to "
+            << green(*on, 58, 50) << ", above it " << green(*off, 80, 38)
+            << " to " << green(*on, 80, 38) << ", on it "
+            << green(*off, 80, 50) << " to " << green(*on, 80, 50) << "\n";
+  EXPECT_GT(green(*on, 58, 50), green(*off, 58, 50) + 8)
+      << "no bloom left of the panel";
+  EXPECT_GT(green(*on, 102, 50), green(*off, 102, 50) + 8)
+      << "no bloom right of the panel";
+  EXPECT_GT(green(*on, 80, 38), green(*off, 80, 38) + 8)
+      << "no bloom above the panel";
+  EXPECT_NEAR(green(*on, 80, 50), green(*off, 80, 50), 4)
+      << "the bloom changed the level of a wide bright area";
+  EXPECT_NEAR(green(*on, 20, 20), green(*off, 20, 20), 2)
+      << "the bloom reached far from anything bright";
+
+  ASSERT_TRUE(Set(Topic("glare", "bright", "set"),
+      {{"enabled", 1.0}, {"bloom", 0.0}}));
+  ASSERT_TRUE(StepUntil(*server, [&]() { return
+      state.Value("enabled") == 1.0 && state.Value("bloom") == 0.0; }, 30));
+  const auto none = Frame(*server, images, 3);
+  ASSERT_TRUE(none);
+  EXPECT_EQ(state.Value("drawing"), 0.0) << "the pass on with nothing to draw";
+  EXPECT_LT(Changed(*off, *none), 10);
 }
 
 //////////////////////////////////////////////////

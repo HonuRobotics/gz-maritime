@@ -43,7 +43,8 @@ namespace gz::sim::maritime
   /// * `<threshold>`: what counts as bright for the bloom, 0.1 to 1,
   ///   default 0.8.
   /// * `<sun>`: the name of the light that is the sun. Default: the first
-  ///   directional light.
+  ///   directional light that is on. A sun under the horizon, its light
+  ///   pointing up, gives no glare.
   /// * `<enabled>`: default true.
   ///
   /// Topics, on the sensor's scoped name:

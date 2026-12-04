@@ -49,21 +49,25 @@ void main()
   vec3 seen = scene;
 
   // Bloom: what is brighter than the threshold bleeds into what is next
-  // to it, from two rings of taps.
+  // to it, from two rings of taps. A pixel takes only what a tap has over
+  // the threshold and over the pixel itself, so a wide bright area keeps
+  // its level and it is its edge that glows.
   float bloom = fx[1].y;
   if (bloom > 0.0)
   {
     float threshold = fx[1].w;
+    vec3 level = max(scene, vec3(threshold));
     vec3 glow = vec3(0.0);
     for (int k = 0; k < 12; ++k)
     {
       vec2 o = kTaps[k] * vec2(1.0 / aspect, 1.0);
       vec3 tapNear = texture(RT, clamp(uv + o * 0.012, 0.0, 1.0)).rgb;
       vec3 tapFar = texture(RT, clamp(uv + o * 0.04, 0.0, 1.0)).rgb;
-      glow += max(tapNear - threshold, 0.0) +
-          0.6 * max(tapFar - threshold, 0.0);
+      glow += max(tapNear - level, 0.0) + 0.6 * max(tapFar - level, 0.0);
     }
-    seen += glow * (bloom * 0.3 / (1.0 - threshold + 0.05));
+    // The taps' weighted mean (12 of 1 and 12 of 0.6), as a part of what
+    // there is between the threshold and full white
+    seen += glow / 19.2 * (bloom / (1.0 - threshold + 0.05));
   }
 
   // The sun: only with it in front of the lens.

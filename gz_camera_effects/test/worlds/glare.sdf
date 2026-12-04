@@ -1,13 +1,17 @@
 <?xml version="1.0"?>
 <!--
   The glare, rendered: a dark world (black background, a dark ground) with
-  a sun ahead along +x, atan(0.2) up. Nothing in it is bright, so what a
-  camera's glare pass adds is all the brightness there is.
+  a sun ahead along +x, atan(0.2) up. But for one panel nothing in it is
+  bright, so what a camera's glare pass adds is all the brightness there is.
 
-  * into: a camera looking at the sun, with the plugin.
+  * into: a camera turned 0.25 rad to its left of the sun, with the plugin:
+    the sun is right of the middle of its image, and above it.
   * plain: the same view, without it.
   * away: a camera looking along -x, with the plugin.
   * no_bloom: one looking along -x with <bloom>0: nothing to draw.
+  * bright: a camera looking along -x, the sun behind it, at panel, a
+    square that glows brighter than the bloom's threshold, 3 m ahead. No
+    other camera sees the panel.
 -->
 <sdf version="1.9">
   <world name="glare">
@@ -25,13 +29,13 @@
       <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
       <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse><specular>0 0 0 1</specular></material>
     </visual></link></model>
-    <model name="into"><static>true</static><pose>0 0 1 0 0 0</pose>
+    <model name="into"><static>true</static><pose>0 0 1 0 0 0.25</pose>
       <link name="link"><sensor name="camera" type="camera">
         <topic>/glare/into</topic><update_rate>10</update_rate><always_on>1</always_on>
         <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
         <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare"/>
       </sensor></link></model>
-    <model name="plain"><static>true</static><pose>0 0 1 0 0 0</pose>
+    <model name="plain"><static>true</static><pose>0 0 1 0 0 0.25</pose>
       <link name="link"><sensor name="camera" type="camera">
         <topic>/glare/plain</topic><update_rate>10</update_rate><always_on>1</always_on>
         <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
@@ -49,6 +53,17 @@
         <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare">
           <bloom>0</bloom>
         </plugin>
+      </sensor></link></model>
+    <model name="panel"><static>true</static><pose>-3 20 1 0 0 0</pose>
+      <link name="l"><visual name="v">
+        <geometry><box><size>0.02 1 1</size></box></geometry>
+        <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular><emissive>0.85 0.85 0.85 1</emissive></material>
+      </visual></link></model>
+    <model name="bright"><static>true</static><pose>0 20 1 0 0 3.14159265358979</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/glare/bright</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare"/>
       </sensor></link></model>
   </world>
 </sdf>

@@ -30,10 +30,10 @@ render thread (see `gz_waves_rendering` for why).
 | Element | Default | Range | What |
 |---|---|---|---|
 | `<veil>` | 0.35 | 0 to 1 | Veiling glare: the haze the sun throws over the whole image, most around the sun, more the nearer the sun is to the lens's axis. |
-| `<bloom>` | 0.5 | 0 to 1 | How much the brightest parts of the image bleed into what is next to them. It needs no sun. |
+| `<bloom>` | 0.5 | 0 to 1 | How much the brightest parts of the image bleed into what is next to them. A wide bright area keeps its level: its edge glows. It needs no sun. |
 | `<flare>` | 0.4 | 0 to 1 | The sun's glow, the streak across it, and the ghosts on the line through the middle of the image. |
 | `<threshold>` | 0.8 | 0.1 to 1 | What counts as bright for the bloom, of full white. |
-| `<sun>` | | | The name of the light that is the sun. Default: the world's first directional light. |
+| `<sun>` | | | The name of the light that is the sun. Default: the world's first directional light that is on. |
 | `<enabled>` | true | | Draw it. |
 
 Values out of range are clamped.
@@ -44,7 +44,8 @@ Values out of range are clamped.
   lights (looked for again five times a second), and where it falls in
   the camera's image: a Gazebo camera looks along its +x, its image's
   right is -y and its down is -z. A sun that is off, beside or behind the
-  camera gives no veil and no flare.
+  camera, or under the horizon (its light points up), gives no veil and
+  no flare.
 - **The pass** goes first among the camera's passes, before its noise and
   distortion: the lens comes before the sensor. With `gz_lens_drops` on
   the same camera, the one configured last is first. It is on only while
@@ -96,9 +97,12 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   the image of a level camera, a turned one and a rolled one, at the edge
   and behind; no sun from nonsense; when there is something to draw.
 - **`camera_effects_test`**, in worlds stepped from the test. Without
-  rendering: where the system says the sun is, the set topic, the plugin
-  on an IMU refused, a camera spawned at run time. Rendered (needs a GPU;
-  skips without one, or fails with `GZ_CAMERA_EFFECTS_EXPECT_GPU` set):
-  the glare's brightest pixel within 3 pixels of where the system says the
-  sun is, a veil far from it, the image unchanged with the pass disabled
-  or with nothing to draw, and a sun behind the camera not showing.
+  rendering: where the system says the sun is, with a first light that is
+  off passed over; no sun from a light under the horizon; the set topic;
+  the plugin on an IMU refused; a camera spawned at run time. Rendered
+  (needs a GPU; skips without one, or fails with
+  `GZ_CAMERA_EFFECTS_EXPECT_GPU` set): with the sun off the middle of the
+  image both ways, the glare within 2 pixels of where the system says the
+  sun is, a veil far from it, and the image unchanged with the pass
+  disabled or with nothing to draw; a sun behind the camera not showing;
+  the bloom next to a bright panel, with the panel's own level kept.

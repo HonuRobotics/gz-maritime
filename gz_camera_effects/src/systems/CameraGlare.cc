@@ -78,12 +78,10 @@ class gz::sim::maritime::CameraGlarePrivate
   /// \brief Apply the messages that came.
   public: void TakeMessages();
 
-  /// \brief Find the sun: the light named, or the first directional light.
+  /// \brief Find the sun: the light named, or the first directional light
+  /// that is on.
   /// \param[in] _ecm The entity component manager.
   public: void FindSun(const EntityComponentManager &_ecm);
-
-  /// \brief The pass on the camera.
-  public: CameraPassClient client;
 
   /// \brief Guards what the render thread reads: the parameters, the sun
   /// in the image, its brightness and colour, and enabled.
@@ -114,6 +112,12 @@ class gz::sim::maritime::CameraGlarePrivate
   /// \brief Transport.
   public: transport::Node node;
   public: transport::Node::Publisher statePub;
+
+  /// \brief The pass on the camera. Last, so it is destroyed first: it
+  /// cuts the scene update and the pass's link, waiting for a call in
+  /// progress, while the mutex and what the render thread reads are still
+  /// here.
+  public: CameraPassClient client;
 };
 
 //////////////////////////////////////////////////
@@ -168,8 +172,11 @@ void CameraGlarePrivate::FindSun(const EntityComponentManager &_ecm)
       {
         if (_light->Data().Type() != sdf::LightType::DIRECTIONAL)
           return true;
-        if (!this->sunName.empty() && _name->Data() != this->sunName)
+        if (this->sunName.empty() ? !_light->Data().LightOn() :
+            _name->Data() != this->sunName)
+        {
           return true;
+        }
         this->sunEntity = _entity;
         return false;
       });
@@ -277,13 +284,18 @@ void CameraGlare::PostUpdate(const UpdateInfo &_info,
     const sdf::Light &l = light->Data();
     const math::Vector3d towards =
         -(worldPose(d.sunEntity, _ecm).Rot() * l.Direction());
-    sun = camera_effects::ProjectSun(
-        worldPose(d.client.Sensor(), _ecm).Rot(), towards,
-        d.client.Hfov(), d.client.Aspect());
-    const math::Color &c = l.Diffuse();
-    const double peak = std::max({c.R(), c.G(), c.B(), 1e-6f});
-    colour.Set(c.R() / peak, c.G() / peak, c.B() / peak);
-    brightness = std::clamp(l.Intensity() * peak, 0.0, 4.0);
+    // A light that points up is a sun under the horizon: no glare, even
+    // for a camera that looks down at where it would be
+    if (towards.Z() > 0.0)
+    {
+      sun = camera_effects::ProjectSun(
+          worldPose(d.client.Sensor(), _ecm).Rot(), towards,
+          d.client.Hfov(), d.client.Aspect());
+      const math::Color &c = l.Diffuse();
+      const double peak = std::max({c.R(), c.G(), c.B(), 1e-6f});
+      colour.Set(c.R() / peak, c.G() / peak, c.B() / peak);
+      brightness = std::clamp(l.Intensity() * peak, 0.0, 4.0);
+    }
   }
   camera_effects::GlareParams params;
   bool enabled{true};

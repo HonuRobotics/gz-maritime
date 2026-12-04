@@ -25,7 +25,8 @@ With the world's sun in front of the camera you get:
   image as the camera turns.
 
 `<veil>`, `<bloom>` and `<flare>`, each 0 to 1, set how much of each. The
-sun is the world's first directional light; name another with `<sun>`.
+sun is the world's first directional light that is on; name another with
+`<sun>`. A sun under the horizon gives no glare.
 
 ## Change it while the world runs
 
