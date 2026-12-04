@@ -35,6 +35,7 @@ Imaging, sidescan and profiling sonars, from watching one to labeled training da
 - [Use your own world](own-world.md)
 - [Change and see the wind and the current](wind-and-current.md)
 - [Put rain on a camera's lens](lens-drops.md)
+- [Sun glare in a camera's lens](glare.md)
 - [Find an acoustic pinger](acoustic-pingers.md)
 - [Troubleshooting](faq.md)
 
@@ -54,6 +55,7 @@ aquatic-centre
 own-world
 wind-and-current
 lens-drops
+glare
 underwater-camera
 sonar-imaging
 sonar-survey
