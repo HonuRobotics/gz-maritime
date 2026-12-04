@@ -123,8 +123,10 @@ score a raindrop detector against the camera's images.
 
 - **Simulation time.** The drops are stepped on simulation time: a paused
   world keeps its drops, and a reset wipes the lens.
-- **Under the drops.** The camera's own `<noise>` and `<distortion>` are
-  drawn first, so the drops sit on top of them.
+- **Order.** The drops are on the glass, so the image goes through them
+  first; then come the lens's [glare](glare.md), if the camera has it, and
+  the camera's own `<distortion>` and `<noise>`, whichever plugin is first
+  in the file.
 - **Cameras.** Only `type="camera"`: an RGBD, depth, wide-angle or
   thermal camera is refused with an error.
 - **Cost.** The drops are drawn only for frames the camera renders, and

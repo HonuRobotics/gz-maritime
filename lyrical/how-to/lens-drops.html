@@ -634,8 +634,10 @@ score a raindrop detector against the camera’s images.</p>
 <ul class="simple">
 <li><p><strong>Simulation time.</strong> The drops are stepped on simulation time: a paused
 world keeps its drops, and a reset wipes the lens.</p></li>
-<li><p><strong>Under the drops.</strong> The camera’s own <code class="docutils literal notranslate"><span class="pre">&lt;noise&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;distortion&gt;</span></code> are
-drawn first, so the drops sit on top of them.</p></li>
+<li><p><strong>Order.</strong> The drops are on the glass, so the image goes through them
+first; then come the lens’s <a class="reference internal" href="glare.html"><span class="std std-doc">glare</span></a>, if the camera has it, and
+the camera’s own <code class="docutils literal notranslate"><span class="pre">&lt;distortion&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;noise&gt;</span></code>, whichever plugin is first
+in the file.</p></li>
 <li><p><strong>Cameras.</strong> Only <code class="docutils literal notranslate"><span class="pre">type=&quot;camera&quot;</span></code>: an RGBD, depth, wide-angle or
 thermal camera is refused with an error.</p></li>
 <li><p><strong>Cost.</strong> The drops are drawn only for frames the camera renders, and
