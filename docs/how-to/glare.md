@@ -45,6 +45,7 @@ camera and drawing.
 - **Nothing blocks the sun.** A building in front of the sun does not stop
   its glare: the pass does not know what is in front of what.
 - **Order.** Glare comes before the camera's own noise and distortion, as
-  in a real camera, and works with [drops on the lens](lens-drops.md).
+  in a real camera. With [drops on the lens](lens-drops.md) the image goes
+  through the drops first, whichever plugin is first in the file.
 - **Cost.** Nothing measurable, and nothing at all with the sun behind the
   camera and no bloom.

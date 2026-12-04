@@ -16,21 +16,16 @@
  */
 #include "LensDrops.hh"
 
-#include <dlfcn.h>
-
-#include <atomic>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
-#include <fstream>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <random>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -41,24 +36,16 @@
 #include <gz/math/Pose3.hh>
 #include <gz/math/Vector3.hh>
 #include <gz/plugin/Register.hh>
-#include <gz/rendering/Camera.hh>
-#include <gz/rendering/GraphicsAPI.hh>
-#include <gz/rendering/RenderEngine.hh>
-#include <gz/rendering/RenderingIface.hh>
-#include <gz/rendering/Scene.hh>
 #include <gz/sim/Link.hh>
 #include <gz/sim/Util.hh>
 #include <gz/sim/components/Camera.hh>
 #include <gz/sim/components/Gravity.hh>
 #include <gz/sim/components/ParentEntity.hh>
-#include <gz/sim/components/World.hh>
-#include <gz/sim/rendering/Events.hh>
 #include <gz/transport/Node.hh>
-#include <gz/transport/TopicUtils.hh>
 #include <sdf/Camera.hh>
 #include <sdf/Sensor.hh>
 
-#include "Ogre2LensDropsBridge.hh"
+#include "gz/sim/camera_effects/CameraPassClient.hh"
 #include "gz/sim/lens_drops/DropMap.hh"
 #include "gz/sim/lens_drops/Drops.hh"
 #include "gz/sim/wind/WindSampler.hh"
@@ -67,82 +54,6 @@ namespace
 {
 /// \brief Standard gravity, m/s^2: the drops' gravity is in g.
 constexpr double kStandardGravity = 9.80665;
-
-/// \brief The dlopen'd bridge: the library handle and its functions, typed
-/// by the bridge's own declarations so the compiler checks them.
-struct BridgeApi
-{
-  /// \brief dlopen handle of liblens-drops-ogre2-bridge.so.
-  void *handle{nullptr};
-
-  /// \brief The bridge's functions.
-  decltype(&lens_drops_ogre2_abi_version) abiVersion{nullptr};
-  decltype(&lens_drops_ogre2_create) create{nullptr};
-  decltype(&lens_drops_ogre2_attach) attach{nullptr};
-  decltype(&lens_drops_ogre2_destroy) destroy{nullptr};
-
-  /// \brief True once the library, every function and the right ABI
-  /// version were found.
-  bool loaded{false};
-};
-
-//////////////////////////////////////////////////
-/// \brief Load the bridge once, on the render thread, after the render
-/// engine. The only point where Ogre symbols enter the process from here.
-/// \return The bridge; `loaded` false if it could not be loaded.
-const BridgeApi &LoadBridge()
-{
-  static BridgeApi api;
-  static std::once_flag flag;
-  std::call_once(flag, [&]()
-  {
-    api.handle = dlopen("liblens-drops-ogre2-bridge.so", RTLD_NOW | RTLD_LOCAL);
-    if (!api.handle)
-    {
-      const char *error = dlerror();
-      gzerr << "[LensDrops] failed to dlopen liblens-drops-ogre2-bridge.so: "
-            << (error ? error : "unknown") << "\n";
-      return;
-    }
-    api.abiVersion = reinterpret_cast<decltype(api.abiVersion)>(
-        dlsym(api.handle, "lens_drops_ogre2_abi_version"));
-    api.create = reinterpret_cast<decltype(api.create)>(
-        dlsym(api.handle, "lens_drops_ogre2_create"));
-    api.attach = reinterpret_cast<decltype(api.attach)>(
-        dlsym(api.handle, "lens_drops_ogre2_attach"));
-    api.destroy = reinterpret_cast<decltype(api.destroy)>(
-        dlsym(api.handle, "lens_drops_ogre2_destroy"));
-    if (!api.abiVersion || !api.create || !api.attach || !api.destroy)
-    {
-      gzerr << "[LensDrops] liblens-drops-ogre2-bridge.so is missing one or "
-            << "more functions\n";
-      return;
-    }
-    if (api.abiVersion() != LENS_DROPS_OGRE2_ABI)
-    {
-      gzerr << "[LensDrops] liblens-drops-ogre2-bridge.so speaks ABI "
-            << api.abiVersion() << ", this system needs "
-            << LENS_DROPS_OGRE2_ABI << "\n";
-      return;
-    }
-    api.loaded = true;
-  });
-  return api;
-}
-
-//////////////////////////////////////////////////
-/// \brief Read a whole file.
-/// \param[in] _path The file.
-/// \return Its text, or empty if it cannot be opened.
-std::string ReadFile(const std::string &_path)
-{
-  std::ifstream in(_path);
-  if (!in)
-    return std::string();
-  std::stringstream text;
-  text << in.rdbuf();
-  return text.str();
-}
 
 //////////////////////////////////////////////////
 /// \brief Where the shaders are: where this package installs them, or
@@ -223,33 +134,12 @@ class LensDropsPrivate
   /// \param[in] _msg The message.
   public: void OnSet(const msgs::Param &_msg);
 
-  /// \brief Put the render pass on the camera once it is in the scene.
-  /// Render thread.
-  public: void OnSceneUpdate();
-
-  /// \brief Let go of the pass before the scene goes. Render thread.
-  public: void OnTeardown();
-
-  /// \brief Let go of the pass: it never calls back once this returns.
-  /// Any thread.
-  public: void Release();
-
-  /// \brief What the pass asks for right before the camera draws a frame.
-  /// Render thread.
-  /// \param[in] _context This.
+  /// \brief Draw the map for a frame, if the drops changed since the last
+  /// one, and publish its mask. The pass asks right before the camera
+  /// draws. Render thread.
   /// \param[in] _stamp The frame's simulation time, s.
-  /// \param[out] _focus 0 blurred to 1 sharp.
-  /// \param[out] _enabled Whether the pass draws.
   /// \return The map if it was drawn again, else null.
-  public: static const float *Pull(void *_context, double _stamp,
-                                   float *_focus, int *_enabled);
-
-  /// \brief Whether the next frame needs the pass: the lens wet and the
-  /// drops enabled. The bridge asks it before the frame's passes are
-  /// chained. Render thread.
-  /// \param[in] _context This.
-  /// \return Non-zero if so.
-  public: static int Wanted(void *_context);
+  public: const float *DrawMap(double _stamp);
 
   /// \brief What the world does to the lens this step, from the sensor's
   /// pose, its link's motion, the world's gravity and its wind. Sim thread.
@@ -259,7 +149,7 @@ class LensDropsPrivate
   public: lens_drops::Environment Environment(const UpdateInfo &_info,
                                              const EntityComponentManager &_ecm);
 
-  /// \brief Guards drops, enabled, attached, seed, covered and draws.
+  /// \brief Guards drops, enabled, seed, covered and draws.
   public: std::mutex mutex;
 
   /// \brief The drops on the lens.
@@ -267,9 +157,6 @@ class LensDropsPrivate
 
   /// \brief Whether to draw the drops: <enabled>, then the set topic.
   public: bool enabled{true};
-
-  /// \brief True once the pass is on the camera.
-  public: bool attached{false};
 
   /// \brief The seed, before the camera's name is mixed in.
   public: std::uint32_t seed{1};
@@ -280,11 +167,6 @@ class LensDropsPrivate
   /// \brief Maps drawn so far.
   public: std::uint64_t draws{0};
 
-  /// \brief Whether the pass was wanted the last time the renderer asked,
-  /// as it chained the frame's passes: on, or off with a dry lens or the
-  /// drops disabled.
-  public: bool drawing{false};
-
   /// \brief The drop map's width, texels. Set in Configure.
   public: int mapWidth{1};
 
@@ -294,7 +176,7 @@ class LensDropsPrivate
   /// \brief True to publish the mask. Set in Configure.
   public: bool publishMask{false};
 
-  /// \brief The drop map. Render thread only; made on attach.
+  /// \brief The drop map. Render thread only; made for the first frame.
   public: std::unique_ptr<lens_drops::DropMap> map;
 
   /// \brief Generation of the drops last drawn. Render thread only.
@@ -309,9 +191,6 @@ class LensDropsPrivate
   /// \brief Publisher of the mask.
   public: transport::Node::Publisher maskPub;
 
-  /// \brief The sensor entity. Set in Configure.
-  public: Entity sensor{kNullEntity};
-
   /// \brief The link the sensor is on. Set in Configure.
   public: Entity link{kNullEntity};
 
@@ -321,14 +200,14 @@ class LensDropsPrivate
   /// \brief The world's wind. Sim thread only.
   public: wind::WindSampler sampler;
 
-  /// \brief Take the camera's names and the topics, and start the drops,
-  /// once the sensor is under the world: a model spawned at run time is
-  /// not yet in Configure, and its names would then lack the world's.
+  /// \brief Bring the topics up and start the drops, once the camera is
+  /// named: a model spawned at run time is not yet under the world in
+  /// Configure, and its names would then lack the world's.
   /// \param[in] _ecm The entity component manager.
-  /// \return True once named.
-  public: bool Name(const EntityComponentManager &_ecm);
+  /// \return True once started.
+  public: bool Start(const EntityComponentManager &_ecm);
 
-  /// \brief The parameters and seed from the SDF, until Name starts the
+  /// \brief The parameters and seed from the SDF, until Start starts the
   /// drops with them.
   public: lens_drops::Params params;
 
@@ -341,27 +220,12 @@ class LensDropsPrivate
   /// \brief True once Configure found a camera. Sim thread only.
   public: bool configured{false};
 
-  /// \brief The camera's name in the rendering scene. Set by Name.
-  public: std::string cameraName;
+  /// \brief True once Start brought the topics up and started the drops.
+  /// Sim thread only.
+  public: bool started{false};
 
-  /// \brief The base of the topics. Set by Name.
+  /// \brief The base of the topics. Set by Start, before it subscribes.
   public: std::string base;
-
-  /// \brief True once named: the topics are up and the drops started.
-  /// Written after cameraName and base, read on the render thread.
-  public: std::atomic<bool> valid{false};
-
-  /// \brief The pass's handle. Guarded by passMutex.
-  public: lens_drops_pass_t pass{nullptr};
-
-  /// \brief Guards pass, between the render thread and the destructor.
-  public: std::mutex passMutex;
-
-  /// \brief True once the render path gave up. Render thread only.
-  public: bool failed{false};
-
-  /// \brief Frames spent looking for the camera. Render thread only.
-  public: int tries{0};
 
   /// \brief When the state was last published. Sim thread only.
   public: std::chrono::steady_clock::duration lastState{0};
@@ -369,17 +233,17 @@ class LensDropsPrivate
   /// \brief True once the state was published. Sim thread only.
   public: bool published{false};
 
-  /// \brief Connection to the SceneUpdate event.
-  public: common::ConnectionPtr sceneUpdateConn;
-
-  /// \brief Connection to the RenderTeardown event.
-  public: common::ConnectionPtr teardownConn;
-
   /// \brief Publisher of the state.
   public: transport::Node::Publisher statePub;
 
-  /// \brief Transport node. Last, so it is destroyed first.
+  /// \brief Transport node. After everything its callback uses, so it is
+  /// destroyed before it.
   public: transport::Node node;
+
+  /// \brief The camera, its topics and the render pass. Last, so it is
+  /// destroyed first: from then on nothing on the render thread calls
+  /// back, while what its callbacks use is still here.
+  public: CameraPassClient client;
 };
 
 //////////////////////////////////////////////////
@@ -389,28 +253,7 @@ LensDrops::LensDrops()
 }
 
 //////////////////////////////////////////////////
-LensDrops::~LensDrops()
-{
-  // No more scene updates, then the pass lets go of this, waiting for a
-  // pull in progress: from here nothing on the render thread touches this.
-  // The pass stays with its camera, which goes with the sensor.
-  this->dataPtr->sceneUpdateConn.reset();
-  this->dataPtr->teardownConn.reset();
-  this->dataPtr->Release();
-}
-
-//////////////////////////////////////////////////
-void LensDropsPrivate::Release()
-{
-  const std::lock_guard<std::mutex> lock(this->passMutex);
-  if (this->pass)
-  {
-    const BridgeApi &api = LoadBridge();
-    if (api.loaded)
-      api.destroy(this->pass);
-  }
-  this->pass = nullptr;
-}
+LensDrops::~LensDrops() = default;
 
 //////////////////////////////////////////////////
 void LensDrops::Configure(const Entity &_entity,
@@ -425,7 +268,6 @@ void LensDrops::Configure(const Entity &_entity,
     return;
   }
 
-  this->dataPtr->sensor = _entity;
   if (auto *parent = _ecm.Component<components::ParentEntity>(_entity))
   {
     this->dataPtr->link = parent->Data();
@@ -478,59 +320,66 @@ void LensDrops::Configure(const Entity &_entity,
 
   this->dataPtr->seed = seed;
   this->dataPtr->params = params;
-  this->dataPtr->configured = true;
 
-  // Scene updates, not PreRender: a PreRender connection makes the sensors
-  // system update the scene on every physics step. Nothing is drawn until
-  // the camera is named.
-  this->dataPtr->sceneUpdateConn = _eventMgr.Connect<events::SceneUpdate>(
-      std::bind(&LensDropsPrivate::OnSceneUpdate, this->dataPtr.get()));
-  this->dataPtr->teardownConn = _eventMgr.Connect<events::RenderTeardown>(
-      std::bind(&LensDropsPrivate::OnTeardown, this->dataPtr.get()));
+  CameraPassClient::Setup setup;
+  setup.label = "LensDrops";
+  setup.topic = "lens_drops";
+  setup.shaderDir = ShaderDir();
+  setup.vertexShader = "lens_drops_vs_330.glsl";
+  setup.fragmentShader = "lens_drops_fs_330.glsl";
+  // The drops are on the glass: the image goes through them, then through
+  // the lens, its distortion and the sensor's noise, which belongs on top
+  setup.order = CameraPassClient::kOnTheGlass;
+  setup.mapWidth = this->dataPtr->mapWidth;
+  setup.mapHeight = this->dataPtr->mapHeight;
+  LensDropsPrivate *self = this->dataPtr.get();
+  setup.pull = [self](double, float *_fx)
+  {
+    const std::lock_guard<std::mutex> lock(self->mutex);
+    _fx[0] = static_cast<float>(self->drops.Parameters().focus);
+  };
+  setup.map = [self](double _stamp)
+  {
+    return self->DrawMap(_stamp);
+  };
+  // The lens wet and the drops enabled: asked before the frame's passes
+  // are chained, so the first wet frame has its drops
+  setup.wanted = [self]()
+  {
+    const std::lock_guard<std::mutex> lock(self->mutex);
+    return self->enabled && (!self->drops.List().empty() ||
+                             !self->drops.Trails().empty());
+  };
+  this->dataPtr->configured =
+      this->dataPtr->client.Configure(_entity, _ecm, _eventMgr, setup);
 
   // A camera in the world file is under the world now; a spawned one is
   // named on the first step that finds it there
-  this->dataPtr->Name(_ecm);
+  this->dataPtr->Start(_ecm);
 }
 
 //////////////////////////////////////////////////
-bool LensDropsPrivate::Name(const EntityComponentManager &_ecm)
+bool LensDropsPrivate::Start(const EntityComponentManager &_ecm)
 {
-  if (this->valid)
+  if (this->started)
     return true;
-  // Up the parents to the world
-  Entity top = this->sensor;
-  while (const auto *parent = _ecm.Component<components::ParentEntity>(top))
-    top = parent->Data();
-  if (!_ecm.Component<components::World>(top))
+  if (!this->configured || !this->client.Name(_ecm))
     return false;
-
-  const std::string scoped = scopedName(this->sensor, _ecm);
-  const std::string name =
-      removeParentScope(scopedName(this->sensor, _ecm, "::", false), "::");
-  const std::string topic =
-      transport::TopicUtils::AsValidTopic("/" + scoped + "/lens_drops");
-  if (topic.empty())
-  {
-    gzerr << "[LensDrops] no valid topic for [" << scoped << "]\n";
-    this->configured = false;
-    return false;
-  }
-  this->cameraName = name;
-  this->base = topic;
+  this->base = this->client.Base();
   {
     const std::lock_guard<std::mutex> lock(this->mutex);
     this->drops = lens_drops::Drops(
-        this->seed ^ lens_drops::Hash(this->cameraName), this->params);
+        this->seed ^ lens_drops::Hash(this->client.CameraName()),
+        this->params);
   }
   this->node.Subscribe(this->base + "/set", &LensDropsPrivate::OnSet, this);
   this->statePub = this->node.Advertise<msgs::Param>(this->base + "/state");
   if (this->publishMask)
     this->maskPub = this->node.Advertise<msgs::Image>(this->base + "/mask");
 
-  this->valid = true;
-  gzmsg << "[LensDrops] on [" << this->cameraName << "], seed " << this->seed
-        << ", set on [" << this->base << "/set]\n";
+  this->started = true;
+  gzmsg << "[LensDrops] on [" << this->client.CameraName() << "], seed "
+        << this->seed << ", set on [" << this->base << "/set]\n";
   return true;
 }
 
@@ -540,7 +389,7 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
 {
   if (!this->dataPtr->configured || _info.paused)
     return;
-  if (!this->dataPtr->Name(_ecm))
+  if (!this->dataPtr->Start(_ecm))
     return;
 
   if (_info.simTime < this->dataPtr->lastState)
@@ -591,9 +440,9 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
            static_cast<int>(this->dataPtr->drops.List().size()));
     SetInt(msg, "draws", static_cast<int>(this->dataPtr->draws));
     SetBool(msg, "enabled", this->dataPtr->enabled);
-    SetBool(msg, "attached", this->dataPtr->attached);
-    SetBool(msg, "drawing", this->dataPtr->drawing);
   }
+  SetBool(msg, "attached", this->dataPtr->client.Attached());
+  SetBool(msg, "drawing", this->dataPtr->client.Drawing());
   this->dataPtr->statePub.Publish(msg);
 
   this->dataPtr->lastState = _info.simTime;
@@ -603,12 +452,12 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
 //////////////////////////////////////////////////
 void LensDrops::Reset(const UpdateInfo &, EntityComponentManager &)
 {
-  if (!this->dataPtr->valid)
+  if (!this->dataPtr->started)
     return;
   {
     const std::lock_guard<std::mutex> lock(this->dataPtr->mutex);
-    this->dataPtr->drops.Reset(
-        this->dataPtr->seed ^ lens_drops::Hash(this->dataPtr->cameraName));
+    this->dataPtr->drops.Reset(this->dataPtr->seed ^
+        lens_drops::Hash(this->dataPtr->client.CameraName()));
   }
   this->dataPtr->lastState = std::chrono::steady_clock::duration::zero();
   this->dataPtr->published = false;
@@ -624,7 +473,7 @@ lens_drops::Environment LensDropsPrivate::Environment(
 
   // The sensor's world pose. A Gazebo camera looks along +X; the image's
   // right is -Y and its down is -Z.
-  const math::Pose3d pose = worldPose(this->sensor, _ecm);
+  const math::Pose3d pose = worldPose(this->client.Sensor(), _ecm);
   const math::Quaterniond &q = pose.Rot();
   const math::Vector3d right = q.RotateVector(-math::Vector3d::UnitY);
   const math::Vector3d down = q.RotateVector(-math::Vector3d::UnitZ);
@@ -751,153 +600,58 @@ void LensDropsPrivate::OnSet(const msgs::Param &_msg)
 }
 
 //////////////////////////////////////////////////
-void LensDropsPrivate::OnSceneUpdate()
+const float *LensDropsPrivate::DrawMap(double _stamp)
 {
-  if (!this->valid || this->failed)
-    return;
+  if (!this->map)
   {
-    const std::lock_guard<std::mutex> lock(this->passMutex);
-    if (this->pass)
-      return;
+    this->map = std::make_unique<lens_drops::DropMap>(this->mapWidth,
+                                                      this->mapHeight);
   }
-
-  rendering::ScenePtr scene = rendering::sceneFromFirstRenderEngine();
-  if (!scene || !scene->IsInitialized())
-    return;
-  auto camera = std::dynamic_pointer_cast<rendering::Camera>(
-      scene->SensorByName(this->cameraName));
-  if (!camera)
-  {
-    // The sensors system makes the camera a few frames in; keep looking.
-    if (++this->tries == 300)
-    {
-      gzwarn << "[LensDrops] camera [" << this->cameraName
-             << "] not found in the scene yet\n";
-    }
-    return;
-  }
-  if (scene->Engine()->Name() != "ogre2" ||
-      scene->Engine()->GraphicsAPI() != rendering::GraphicsAPI::OPENGL)
-  {
-    gzerr << "[LensDrops] needs the ogre2 render engine on OpenGL (its "
-          << "shaders are GLSL); no drops are drawn\n";
-    this->failed = true;
-    return;
-  }
-  const BridgeApi &api = LoadBridge();
-  if (!api.loaded)
-  {
-    this->failed = true;
-    return;
-  }
-  const std::string dir = ShaderDir();
-  const std::string vsPath = dir + "/lens_drops_vs_330.glsl";
-  const std::string fsPath = dir + "/lens_drops_fs_330.glsl";
-  const std::string vs = ReadFile(vsPath);
-  const std::string fs = ReadFile(fsPath);
-  if (vs.empty() || fs.empty())
-  {
-    gzerr << "[LensDrops] shader missing or empty: ["
-          << (vs.empty() ? vsPath : fsPath) << "]\n";
-    this->failed = true;
-    return;
-  }
-  this->map = std::make_unique<lens_drops::DropMap>(this->mapWidth,
-                                                    this->mapHeight);
-  lens_drops_pass_t made = api.create(vs.c_str(), fs.c_str(), this->mapWidth,
-      this->mapHeight, &LensDropsPrivate::Pull, &LensDropsPrivate::Wanted,
-      this);
-  if (!made || !api.attach(made, camera.get()))
-  {
-    api.destroy(made);
-    gzerr << "[LensDrops] could not add the render pass to ["
-          << this->cameraName << "]\n";
-    this->failed = true;
-    return;
-  }
-  {
-    const std::lock_guard<std::mutex> lock(this->passMutex);
-    this->pass = made;
-  }
-  {
-    const std::lock_guard<std::mutex> lock(this->mutex);
-    this->attached = true;
-  }
-  gzmsg << "[LensDrops] render pass on [" << this->cameraName << "], map "
-        << this->mapWidth << "x" << this->mapHeight << "\n";
-}
-
-//////////////////////////////////////////////////
-int LensDropsPrivate::Wanted(void *_context)
-{
-  auto *self = static_cast<LensDropsPrivate *>(_context);
-  const std::lock_guard<std::mutex> lock(self->mutex);
-  const bool wet =
-      !self->drops.List().empty() || !self->drops.Trails().empty();
-  self->drawing = self->enabled && wet;
-  return self->drawing ? 1 : 0;
-}
-
-//////////////////////////////////////////////////
-const float *LensDropsPrivate::Pull(void *_context, double _stamp,
-    float *_focus, int *_enabled)
-{
-  auto *self = static_cast<LensDropsPrivate *>(_context);
   // The drops are copied under the lock; the map is drawn outside it
   std::optional<lens_drops::Drops> copy;
-  bool wet{false};
+  bool shown{false};
   {
-    const std::lock_guard<std::mutex> lock(self->mutex);
-    *_focus = static_cast<float>(self->drops.Parameters().focus);
-    wet = !self->drops.List().empty() || !self->drops.Trails().empty();
-    *_enabled = self->enabled && wet ? 1 : 0;
-    if (!self->drewOnce || self->drops.Generation() != self->drawn)
+    const std::lock_guard<std::mutex> lock(this->mutex);
+    const bool wet =
+        !this->drops.List().empty() || !this->drops.Trails().empty();
+    shown = this->enabled && wet;
+    if (!this->drewOnce || this->drops.Generation() != this->drawn)
     {
-      copy.emplace(self->drops);
-      self->drawn = self->drops.Generation();
+      copy.emplace(this->drops);
+      this->drawn = this->drops.Generation();
     }
   }
   const float *drawnMap{nullptr};
   if (copy)
   {
-    self->drewOnce = true;
-    self->map->Render(*copy);
-    drawnMap = self->map->Data().data();
+    this->drewOnce = true;
+    this->map->Render(*copy);
+    drawnMap = this->map->Data().data();
     const double texels =
-        static_cast<double>(self->map->Width()) * self->map->Height();
-    const std::lock_guard<std::mutex> lock(self->mutex);
-    self->covered = static_cast<double>(self->map->Covered()) / texels;
-    ++self->draws;
+        static_cast<double>(this->map->Width()) * this->map->Height();
+    const std::lock_guard<std::mutex> lock(this->mutex);
+    this->covered = static_cast<double>(this->map->Covered()) / texels;
+    ++this->draws;
   }
 
   // The mask of this frame, stamped as it, while someone listens and the
   // drops are drawn
-  if (self->publishMask && *_enabled && self->maskPub.HasConnections())
+  if (this->publishMask && shown && this->maskPub.HasConnections())
   {
-    self->map->Mask(self->mask);
+    this->map->Mask(this->mask);
     msgs::Image image;
     *image.mutable_header()->mutable_stamp() =
         convert<msgs::Time>(std::chrono::duration_cast<
             std::chrono::steady_clock::duration>(
                 std::chrono::duration<double>(_stamp)));
-    image.set_width(static_cast<unsigned int>(self->map->Width()));
-    image.set_height(static_cast<unsigned int>(self->map->Height()));
-    image.set_step(static_cast<unsigned int>(self->map->Width()));
+    image.set_width(static_cast<unsigned int>(this->map->Width()));
+    image.set_height(static_cast<unsigned int>(this->map->Height()));
+    image.set_step(static_cast<unsigned int>(this->map->Width()));
     image.set_pixel_format_type(msgs::PixelFormatType::L_INT8);
-    image.set_data(self->mask.data(), self->mask.size());
-    self->maskPub.Publish(image);
+    image.set_data(this->mask.data(), this->mask.size());
+    this->maskPub.Publish(image);
   }
   return drawnMap;
-}
-
-//////////////////////////////////////////////////
-void LensDropsPrivate::OnTeardown()
-{
-  this->Release();
-  this->failed = true;
-  const std::lock_guard<std::mutex> lock(this->mutex);
-  this->attached = false;
-  this->drawing = false;
 }
 }  // namespace gz::sim::maritime
 

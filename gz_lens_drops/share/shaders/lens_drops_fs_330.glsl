@@ -9,10 +9,12 @@
 // surface by Snell's law, and the direction it goes out on is projected back
 // into the image to find what the drop shows.
 uniform sampler2D RT;
-uniform sampler2D dropMap;   // r: water height (image heights), g: wet film
+// The drop map. r: water height (image heights), g: wet film
+uniform sampler2D map;
 uniform float aspect;
 uniform float tanHalfH;
-uniform float focus;
+// fx[0].x: the focus, 0 blurred to 1 sharp
+uniform vec4 fx[8];
 uniform vec2 texel;
 
 in vec2 uv;
@@ -44,7 +46,7 @@ vec3 Blur(vec2 _at, float _radius)
 
 void main()
 {
-  vec4 m = texture(dropMap, uv);
+  vec4 m = texture(map, uv);
   float h = m.r;
   float wet = m.g;
   vec3 scene = texture(RT, uv).rgb;
@@ -58,10 +60,10 @@ void main()
   vec3 filmed = mix(scene, Blur(uv, 0.004) * 0.92 + 0.04, clamp(wet, 0.0, 1.0));
 
   // Slope of the water, in image heights per image height.
-  float hx1 = texture(dropMap, uv + vec2(texel.x, 0.0)).r;
-  float hx0 = texture(dropMap, uv - vec2(texel.x, 0.0)).r;
-  float hy1 = texture(dropMap, uv + vec2(0.0, texel.y)).r;
-  float hy0 = texture(dropMap, uv - vec2(0.0, texel.y)).r;
+  float hx1 = texture(map, uv + vec2(texel.x, 0.0)).r;
+  float hx0 = texture(map, uv - vec2(texel.x, 0.0)).r;
+  float hy1 = texture(map, uv + vec2(0.0, texel.y)).r;
+  float hy0 = texture(map, uv - vec2(0.0, texel.y)).r;
   float gx = (hx1 - hx0) / (2.0 * texel.x * aspect);
   float gyDown = (hy1 - hy0) / (2.0 * texel.y);
   vec3 n = normalize(vec3(-gx, gyDown, -1.0));   // outward, camera frame, y up
@@ -74,7 +76,7 @@ void main()
   vec3 r = refract(dw, -n, kIor);
 
   // Out of focus: drops on the lens are far nearer than the scene.
-  float spread = mix(0.03, 0.004, focus);
+  float spread = mix(0.03, 0.004, fx[0].x);
   vec3 seen;
   if (dot(r, r) < 1e-6 || r.z > -1e-4)
   {

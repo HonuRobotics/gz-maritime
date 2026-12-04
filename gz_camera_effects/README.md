@@ -8,10 +8,11 @@ screen pass to that camera.
   the sun and with bright things: veiling glare, bloom and the sun's
   flare.
 
-The plugins are in one library, `gz-maritime-camera-effects-system`. Only
-its small Ogre Next bridge, `camera-pass-ogre2-bridge`, links
-gz-rendering's ogre2 component; the plugins load it with `dlopen` on the
-render thread (see `gz_waves_rendering` for why).
+| Library | What |
+|---|---|
+| `gz-maritime-camera-effects-system` | The plugins, one per effect. |
+| `gz_camera_effects` | `CameraPassClient`: what a plugin inside a camera sensor links to put a full screen pass on its camera. Other packages link it too (`gz_lens_drops`); see [A pass of your own](#a-pass-of-your-own). |
+| `camera-pass-ogre2-bridge` | The render pass. It is the only library that links gz-rendering's ogre2 component; the client loads it with `dlopen` on the render thread (see `gz_waves_rendering` for why). |
 
 ## Glare
 
@@ -46,9 +47,10 @@ Values out of range are clamped.
   right is -y and its down is -z. A sun that is off, beside or behind the
   camera, or under the horizon (its light points up), gives no veil and
   no flare.
-- **The pass** goes first among the camera's passes, before its noise and
+- **The pass** goes before the camera's own passes, its noise and
   distortion: the lens comes before the sensor. With `gz_lens_drops` on
-  the same camera, the one configured last is first. It is on only while
+  the same camera the drops come first, whichever plugin is first in the
+  file: they are on the glass, in front of the lens. It is on only while
   there is something to draw: bloom, or veil or flare with a sun in front.
 - **Light.** The pass adds light in the renderer's linear space, before
   the image is encoded, so a glare over a dark scene is not washed out by
@@ -68,6 +70,34 @@ With `<sensor>` the sensor's scoped name, for example
   axis, -1 with no sun; `sun_in_frame`; `sun_brightness`; `attached`, true
   once the pass is on the camera; `drawing`, whether it was on for the
   last frame.
+
+## A pass of your own
+
+`CameraPassClient` (`gz/sim/camera_effects/CameraPassClient.hh`, target
+`gz_camera_effects::gz_camera_effects`) does what every such plugin needs:
+it checks the sensor, names the camera and its topics once the sensor is
+under the world, and on the render thread loads the bridge, reads the
+shaders and hands the camera the pass. A plugin gives it a `Setup`:
+
+- **Shaders.** A folder, a vertex shader and a fragment shader. The
+  fragment shader may declare `uniform sampler2D RT` (the image so far),
+  `uniform vec4 fx[8]` (the plugin's numbers), `aspect`, `tanHalfH` and
+  `pixel`. A shader that does not compile turns the pass off, with the
+  compiler's message in the log; the camera goes on.
+- **`order`.** Where the pass goes among the camera's, whatever order the
+  plugins load in: `kOnTheGlass` (water on the glass), then `kInTheLens`
+  (glare), then the camera's own distortion and noise, then
+  `kElectronics`. Lower numbers first; negative before the camera's own.
+- **`pull`**, called right before each frame, fills `fx`. **`wanted`**
+  says whether the next frame needs the pass at all.
+- **A map**, optional: `mapWidth`, `mapHeight` and a `map` callback that
+  draws two numbers a texel on the CPU. The shader reads it as
+  `uniform sampler2D map`, with `uniform vec2 texel`.
+
+The callbacks run on the render thread. Declare the client last in the
+plugin's data, so it is destroyed first: its destructor waits for a
+callback in progress, and none comes after. `CameraGlare.cc` is the
+smallest example; `gz_lens_drops` uses a map.
 
 ## Cost
 
@@ -105,4 +135,8 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   image both ways, the glare within 2 pixels of where the system says the
   sun is, a veil far from it, and the image unchanged with the pass
   disabled or with nothing to draw; a sun behind the camera not showing;
-  the bloom next to a bright panel, with the panel's own level kept.
+  the bloom next to a bright panel, with the panel's own level kept; a
+  shader that does not compile leaves the image as it is.
+
+The pass's map, and the order of two passes on one camera, are tested in
+`gz_lens_drops`, which uses both.

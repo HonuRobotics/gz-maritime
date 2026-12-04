@@ -35,7 +35,7 @@
 #include <gz/transport/Node.hh>
 #include <sdf/Light.hh>
 
-#include "CameraPassClient.hh"
+#include "gz/sim/camera_effects/CameraPassClient.hh"
 #include "gz/sim/camera_effects/Glare.hh"
 
 using namespace gz;
@@ -208,8 +208,8 @@ void CameraGlare::Configure(const Entity &_entity,
   CameraPassClient::Setup setup;
   setup.label = "glare";
   setup.fragmentShader = "glare_fs_330.glsl";
-  // The lens comes before the sensor: before the camera's noise
-  setup.last = false;
+  // The lens comes before the sensor, and after what is on its glass
+  setup.order = CameraPassClient::kInTheLens;
   CameraGlarePrivate *self = this->dataPtr.get();
   setup.pull = [self](double, float *_fx)
   {

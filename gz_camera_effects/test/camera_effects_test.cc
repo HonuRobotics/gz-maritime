@@ -19,7 +19,8 @@
 // says the sun is, its set topic, a sensor that is not a camera, a camera
 // spawned at run time. Rendered (test/worlds/glare.sdf): the sun shows
 // where the system says it is, a disabled pass leaves the image as it is,
-// and with nothing to draw the pass is off.
+// with nothing to draw the pass is off, and a shader that does not compile
+// (test/broken_shaders) turns the pass off, not the camera.
 //
 // The rendered tests need a GPU; without one no image comes and they
 // skip, unless GZ_CAMERA_EFFECTS_EXPECT_GPU is set, when they fail.
@@ -651,6 +652,41 @@ TEST(CameraGlare, BloomBleedsFromWhatIsBright)
   ASSERT_TRUE(none);
   EXPECT_EQ(state.Value("drawing"), 0.0) << "the pass on with nothing to draw";
   EXPECT_LT(Changed(*off, *none), 10);
+}
+
+//////////////////////////////////////////////////
+// Rendered: a fragment shader that does not compile turns the pass off,
+// not the camera, whose images go on coming as they are without the
+// plugin. Ogre compiles a shader only when it first draws with it, and
+// throws from the middle of the frame, so the pass tries it first.
+TEST(CameraGlare, ABrokenShaderLeavesTheImage)
+{
+  ::setenv("GZ_CAMERA_EFFECTS_SHADER_PATH", TEST_BROKEN_SHADER_DIR, 1);
+  struct Restore
+  {
+    ~Restore()
+    {
+      ::setenv("GZ_CAMERA_EFFECTS_SHADER_PATH", TEST_SHADER_DIR, 1);
+    }
+  } restore;
+
+  Images images("/glare/into");
+  Images plainImages("/glare/plain");
+  State state(Topic("glare", "into", "state"));
+  auto server = Start("glare.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20))
+      << "the render pass never went on the camera";
+  const std::uint64_t before = images.Count();
+  const auto glared = Frame(*server, images, 5);
+  ASSERT_TRUE(glared) << "the camera stopped with a broken shader";
+  const auto plain = Frame(*server, plainImages, 2);
+  ASSERT_TRUE(plain);
+  EXPECT_GE(images.Count(), before + 5);
+  EXPECT_LT(Changed(*plain, *glared), 10)
+      << "a pass with a broken shader changed the image";
 }
 
 //////////////////////////////////////////////////

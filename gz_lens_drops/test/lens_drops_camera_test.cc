@@ -16,14 +16,17 @@
  */
 
 // The drops show in a camera's images. A server renders camera sensors
-// (test/worlds/lens_drops_camera.sdf, lens_drops_horizon.sdf) with the lens
-// drops system, stepped from the test: the render pass must go on the
-// camera; a dry lens, or one with <enabled> false, must leave the image as
-// it is; rain must change it and a wipe give the dry image back; a drop is
-// a lens and its mask is stamped as a frame; two cameras, one with noise
-// and distortion, get their own drops; the map is drawn per frame only
-// when the drops changed; removing a camera while it renders is safe; and
-// a shader that does not compile turns the pass off, not the camera.
+// (test/worlds/lens_drops_camera.sdf, lens_drops_horizon.sdf,
+// lens_drops_glare.sdf) with the lens drops system, stepped from the test:
+// the render pass must go on the camera; a dry lens, or one with <enabled>
+// false, must leave the image as it is; rain must change it and a wipe
+// give the dry image back; a drop is a lens and its mask is stamped as a
+// frame; two cameras, one with noise and distortion, get their own drops;
+// the map is drawn per frame only when the drops changed; removing a
+// camera while it renders is safe; on a camera with glare too
+// (gz_camera_effects) the image goes through the drops first, whichever
+// plugin comes first in the file; and a shader that does not compile turns
+// the pass off, not the camera.
 //
 // It needs a GPU; without one no image comes and it skips, unless
 // GZ_LENS_DROPS_EXPECT_GPU is set, when it fails.
@@ -39,6 +42,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <functional>
@@ -156,6 +160,35 @@ int Changed(const std::string &_a, const std::string &_b)
         static_cast<unsigned char>(_b[i]);
     if (std::abs(d) > 24)
       ++n;
+  }
+  return n;
+}
+
+/// \brief The middle of an image's saturated pixels: those whose green is
+/// 250 or more.
+/// \param[in] _image RGB pixels, three bytes each.
+/// \param[in] _width The image's width, pixels.
+/// \param[out] _u Their mean column.
+/// \param[out] _v Their mean row.
+/// \return How many there are.
+int Saturated(const std::string &_image, int _width, double &_u, double &_v)
+{
+  int n{0};
+  double sumU{0.0};
+  double sumV{0.0};
+  for (std::size_t i = 0; i + 2 < _image.size(); i += 3)
+  {
+    if (static_cast<unsigned char>(_image[i + 1]) < 250)
+      continue;
+    const int pixel = static_cast<int>(i / 3);
+    sumU += pixel % _width;
+    sumV += pixel / _width;
+    ++n;
+  }
+  if (n > 0)
+  {
+    _u = sumU / n;
+    _v = sumV / n;
   }
   return n;
 }
@@ -679,6 +712,81 @@ TEST(LensDropsCamera, RefractionInvertsHorizon)
     EXPECT_TRUE(images.HadStamp(maskStamp))
         << "the mask's stamp " << maskStamp << " is no frame's";
   }
+}
+
+//////////////////////////////////////////////////
+// Drops and glare on one camera: the drops are on the glass and the glare
+// is in the lens behind it, so the image goes through the drops first,
+// whichever plugin comes first in the file. A drop over the sun leaves the
+// sun's glare as it is with no drop: drawn the other way round, the drop
+// would bend the glare. A drop across the horizon shows the drops are
+// drawn.
+TEST(LensDropsCamera, TheDropsComeBeforeTheGlare)
+{
+  const auto base = [](const std::string &_model, const std::string &_what)
+  {
+    return "/world/lens_drops_glare/model/" + _model +
+        "/link/link/sensor/camera/" + _what;
+  };
+  Images dropsFirst("/lens_drops_glare/drops_first");
+  Images glareFirst("/lens_drops_glare/glare_first");
+  Images glareOnly("/lens_drops_glare/glare_only");
+  State one(base("drops_first", "lens_drops/state"));
+  State two(base("glare_first", "lens_drops/state"));
+  State oneGlare(base("drops_first", "glare/state"));
+  State twoGlare(base("glare_first", "glare/state"));
+  State onlyGlare(base("glare_only", "glare/state"));
+  auto server = Start("lens_drops_glare.sdf");
+  const auto first = Frame(*server, dropsFirst, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server, [&]() {
+      return one.Value("attached") == 1.0 && two.Value("attached") == 1.0 &&
+          oneGlare.Value("attached") == 1.0 &&
+          twoGlare.Value("attached") == 1.0 &&
+          onlyGlare.Value("attached") == 1.0; }, 30))
+      << "a render pass never went on its camera";
+
+  // The sun is at about (0.687, 0.299) of the image: one drop over it, off
+  // its own middle, and one across the horizon, far from the sun
+  for (const std::string model : {"drops_first", "glare_first"})
+  {
+    const std::string set = base(model, "lens_drops/set");
+    ASSERT_TRUE(Set(set,
+        {{"add_x", 0.649}, {"add_y", 0.299}, {"add_radius", 0.1}}));
+    ASSERT_TRUE(Set(set,
+        {{"add_x", 0.25}, {"add_y", 0.5}, {"add_radius", 0.1}}));
+  }
+  ASSERT_TRUE(StepUntil(*server, [&]() {
+      return one.Value("count") == 2.0 && two.Value("count") == 2.0 &&
+          one.Value("drawing") == 1.0 && two.Value("drawing") == 1.0; }, 30))
+      << "drops " << one.Value("count") << " and " << two.Value("count");
+  EXPECT_EQ(oneGlare.Value("drawing"), 1.0);
+  EXPECT_EQ(twoGlare.Value("drawing"), 1.0);
+  const auto a = Frame(*server, dropsFirst, 3);
+  const auto b = Frame(*server, glareFirst, 3);
+  const auto plain = Frame(*server, glareOnly, 3);
+  ASSERT_TRUE(a);
+  ASSERT_TRUE(b);
+  ASSERT_TRUE(plain);
+
+  EXPECT_LT(Changed(*a, *b), 10)
+      << "the image depends on which plugin comes first in the file";
+  EXPECT_GT(Changed(*a, *plain), 500) << "the drops are not drawn";
+
+  // The sun's glare, under the drop, is where it is with no drop
+  double u{-1.0};
+  double v{-1.0};
+  double plainU{-1.0};
+  double plainV{-1.0};
+  const int bright = Saturated(*a, 160, u, v);
+  const int plainBright = Saturated(*plain, 160, plainU, plainV);
+  std::cout << "the sun's glare: " << bright << " pixels at (" << u << ", "
+            << v << ") under a drop, " << plainBright << " at (" << plainU
+            << ", " << plainV << ") with none\n";
+  ASSERT_GT(plainBright, 5) << "no glare to look at";
+  EXPECT_NEAR(bright, plainBright, 2) << "the drop bent the sun's glare";
+  EXPECT_NEAR(u, plainU, 1.0);
+  EXPECT_NEAR(v, plainV, 1.0);
 }
 
 //////////////////////////////////////////////////
