@@ -39,6 +39,7 @@
 #include "gz/sim/waves/WaveSimulation.hh"
 #include "gz/sim/waves/Wavefield.hh"
 #include "gz/sim/water_optics/Jerlov.hh"
+#include "gz/sim/water_optics/Sunlight.hh"
 #include "gz/sim/water_optics/WaterOptics.hh"
 #include "gz/sim/water_optics/WaterOpticsSampler.hh"
 
@@ -1056,15 +1057,200 @@ TEST(Resolve, StrengthsClamped)
   spec.jerlov = "3C";
   spec.caustics = 1.5;
   spec.marineSnow = -0.2;
+  spec.lightShafts = 7.0;
   WaterOpticsData out;
   std::string error, warning;
   ASSERT_TRUE(Resolve(spec, out, error, warning)) << error;
   EXPECT_DOUBLE_EQ(out.caustics, 1.0);
   EXPECT_DOUBLE_EQ(out.marineSnow, 0.0);
+  EXPECT_DOUBLE_EQ(out.lightShafts, 1.0);
+  EXPECT_NE(warning.find("<light_shafts>"), std::string::npos) << warning;
   EXPECT_NE(warning.find("<caustics>"), std::string::npos) << warning;
   EXPECT_NE(warning.find("<marine_snow>"), std::string::npos) << warning;
 
   spec.caustics = std::nan("");
   EXPECT_FALSE(Resolve(spec, out, error, warning));
   EXPECT_NE(error.find("caustics"), std::string::npos) << error;
+}
+
+/////////////////////////////////////////////////
+// The strengths survive the component's text form.
+TEST(Resolve, StrengthsSurviveTheTextForm)
+{
+  WaterOpticsSpec spec;
+  spec.jerlov = "3C";
+  spec.caustics = 0.5;
+  spec.marineSnow = 0.75;
+  spec.lightShafts = 0.25;
+  WaterOpticsData out;
+  std::string error, warning;
+  ASSERT_TRUE(Resolve(spec, out, error, warning)) << error;
+  std::stringstream text;
+  text << out;
+  WaterOpticsData back;
+  text >> back;
+  EXPECT_DOUBLE_EQ(back.lightShafts, 0.25);
+  EXPECT_DOUBLE_EQ(back.caustics, 0.5);
+  EXPECT_DOUBLE_EQ(back.marineSnow, 0.75);
+  EXPECT_EQ(back.attenuation, out.attenuation);
+}
+
+/////////////////////////////////////////////////
+// The sun under the water: bent towards the vertical by Snell's law, about
+// the same azimuth, whatever the length of the direction given.
+TEST(Sunlight, BentBySnell)
+{
+  // Overhead: straight down, all of it
+  auto sun = water_optics::SunlightInWater({0, 0, 3});
+  EXPECT_EQ(sun.from, math::Vector3d(0, 0, 1));
+  EXPECT_DOUBLE_EQ(sun.strength, 1.0);
+
+  // 30 degrees off the vertical, as the test worlds' sun: sin 30 / 1.333
+  sun = water_optics::SunlightInWater({0.5, 0, 0.8660254});
+  EXPECT_NEAR(sun.from.X(), 0.5 / 1.333, 1e-6);
+  EXPECT_NEAR(sun.from.Y(), 0.0, 1e-12);
+  EXPECT_NEAR(sun.from.Z(), std::sqrt(1.0 - 0.375094 * 0.375094), 1e-6);
+  EXPECT_DOUBLE_EQ(sun.strength, 1.0);
+
+  // Any azimuth and any length: the same bend, the same azimuth, a unit
+  // vector
+  for (const double azimuth : {0.3, 1.9, -2.5})
+  {
+    for (const double zenith : {0.2, 0.9, 1.4})
+    {
+      const math::Vector3d to(std::sin(zenith) * std::cos(azimuth),
+                              std::sin(zenith) * std::sin(azimuth),
+                              std::cos(zenith));
+      sun = water_optics::SunlightInWater(to * 7.5);
+      EXPECT_NEAR(sun.from.Length(), 1.0, 1e-12);
+      EXPECT_NEAR(std::atan2(sun.from.Y(), sun.from.X()), azimuth, 1e-9);
+      EXPECT_NEAR(std::hypot(sun.from.X(), sun.from.Y()),
+                  std::sin(zenith) / 1.333, 1e-9)
+          << "zenith " << zenith;
+      EXPECT_GT(sun.from.Z(), 0.0);
+    }
+  }
+
+  // Another water: the index is the bend
+  sun = water_optics::SunlightInWater({1, 0, 1}, 1.5);
+  EXPECT_NEAR(sun.from.X(), std::sqrt(0.5) / 1.5, 1e-9);
+  // No bend at index 1
+  sun = water_optics::SunlightInWater({1, 0, 1}, 1.0);
+  EXPECT_NEAR(sun.from.X(), std::sqrt(0.5), 1e-9);
+}
+
+/////////////////////////////////////////////////
+// A sun at the horizon is at the edge of Snell's window and none of it gets
+// in; below it there is no sunlight; neither with a direction that is not
+// one.
+TEST(Sunlight, NoneFromBelowTheHorizon)
+{
+  // Just above: at 48.6 degrees from the vertical, and next to nothing
+  auto sun = water_optics::SunlightInWater({1, 0, 1e-4});
+  EXPECT_NEAR(std::acos(sun.from.Z()), std::asin(1.0 / 1.333), 1e-4);
+  EXPECT_LT(sun.strength, 0.01);
+  EXPECT_GT(sun.strength, 0.0);
+
+  // It comes in over the first 6 degrees
+  const double low = water_optics::SunlightInWater(
+      {std::cos(0.03), 0, std::sin(0.03)}).strength;
+  const double higher = water_optics::SunlightInWater(
+      {std::cos(0.06), 0, std::sin(0.06)}).strength;
+  EXPECT_GT(low, 0.2);
+  EXPECT_GT(higher, low + 0.2);
+  EXPECT_LT(higher, 1.0);
+  EXPECT_DOUBLE_EQ(water_optics::SunlightInWater(
+      {std::cos(0.11), 0, std::sin(0.11)}).strength, 1.0);
+
+  for (const math::Vector3d &to :
+       {math::Vector3d(1, 0, 0), math::Vector3d(0.5, 0.2, -0.3),
+        math::Vector3d(0, 0, -1), math::Vector3d(0, 0, 0),
+        math::Vector3d(std::nan(""), 0, 1),
+        math::Vector3d(0, std::numeric_limits<double>::infinity(), 1)})
+  {
+    sun = water_optics::SunlightInWater(to);
+    EXPECT_DOUBLE_EQ(sun.strength, 0.0) << to;
+    EXPECT_EQ(sun.from, math::Vector3d(0, 0, 1)) << to;
+  }
+  EXPECT_DOUBLE_EQ(
+      water_optics::SunlightInWater({0, 0, 1}, 0.5).strength, 0.0);
+  EXPECT_DOUBLE_EQ(
+      water_optics::SunlightInWater({0, 0, 1}, std::nan("")).strength, 0.0);
+}
+
+/////////////////////////////////////////////////
+// The pattern's phases, wrapped in double before the shader's float: each
+// wave's rate times the time, within [0, 2 pi), the same pattern as the
+// unwrapped phase however long the world has run, and no jump from one
+// frame to the next.
+TEST(Sunlight, CausticPhasesWrap)
+{
+  const double twoPi = 6.283185307179586;
+  const double rates[4] = {0.8, 1.0, 0.9, 1.1};
+  auto phases = water_optics::CausticPhases(0.0);
+  for (int i = 0; i < 4; ++i)
+    EXPECT_FLOAT_EQ(phases[i], 0.0f);
+  phases = water_optics::CausticPhases(2.0);
+  for (int i = 0; i < 4; ++i)
+    EXPECT_FLOAT_EQ(phases[i], static_cast<float>(2.0 * rates[i]));
+
+  for (const double time : {-7.3, 999.95, 1000.0, 1000.05, 12345.678,
+                            1e6 + 0.7, 3.1e7, 3.1e7 + 0.01})
+  {
+    phases = water_optics::CausticPhases(time);
+    for (int i = 0; i < 4; ++i)
+    {
+      EXPECT_GE(phases[i], 0.0f) << time;
+      EXPECT_LT(phases[i], static_cast<float>(twoPi)) << time;
+      // The same angle as the product itself, in long double
+      const long double exact = std::fmod(
+          static_cast<long double>(rates[i]) * time,
+          static_cast<long double>(twoPi));
+      EXPECT_NEAR(std::sin(phases[i]), std::sin(static_cast<double>(exact)),
+                  1e-5) << time;
+      EXPECT_NEAR(std::cos(phases[i]), std::cos(static_cast<double>(exact)),
+                  1e-5) << time;
+    }
+  }
+  // A hundredth of a second moves the pattern as much after a year as at
+  // the start: a float of the product itself would not see it
+  const auto late = water_optics::CausticPhases(3.1e7);
+  const auto later = water_optics::CausticPhases(3.1e7 + 0.01);
+  EXPECT_NEAR(std::remainder(later[1] - late[1], twoPi), 0.01, 1e-5);
+}
+
+/////////////////////////////////////////////////
+// Caustics and light shafts need waves: none on flat water, all from a
+// 0.5 m sea.
+TEST(Sunlight, WaveFocus)
+{
+  EXPECT_DOUBLE_EQ(water_optics::WaveFocus(0.0), 0.0);
+  EXPECT_DOUBLE_EQ(water_optics::WaveFocus(-1.0), 0.0);
+  EXPECT_DOUBLE_EQ(water_optics::WaveFocus(0.25), 0.5);
+  EXPECT_DOUBLE_EQ(water_optics::WaveFocus(0.5), 1.0);
+  EXPECT_DOUBLE_EQ(water_optics::WaveFocus(4.0), 1.0);
+  EXPECT_DOUBLE_EQ(water_optics::WaveFocus(std::nan("")), 0.0);
+}
+
+/////////////////////////////////////////////////
+// What the renderer says it draws is what the water surface reads, and
+// none until something is said.
+TEST(Sunlight, DrawnShaftsAreHanded)
+{
+  auto drawn = water_optics::GetDrawnShafts();
+  EXPECT_FLOAT_EQ(drawn.strength, 0.0f);
+  EXPECT_EQ(drawn.from, math::Vector3d(0, 0, 1));
+
+  water_optics::DrawnShafts shafts;
+  shafts.from.Set(0.3, 0.1, 0.9486833);
+  shafts.strength = 0.6f;
+  shafts.steps = 10.0f;
+  water_optics::SetDrawnShafts(shafts);
+  drawn = water_optics::GetDrawnShafts();
+  EXPECT_EQ(drawn.from, shafts.from);
+  EXPECT_FLOAT_EQ(drawn.strength, 0.6f);
+  EXPECT_FLOAT_EQ(drawn.steps, 10.0f);
+
+  water_optics::SetDrawnShafts({});
+  EXPECT_FLOAT_EQ(water_optics::GetDrawnShafts().strength, 0.0f);
 }

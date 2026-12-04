@@ -39,6 +39,7 @@ find_package(gz_waves REQUIRED)
 add_library(${PROJECT_NAME} SHARED
   src/components.cc
   src/Jerlov.cc
+  src/Sunlight.cc
   src/WaterOptics.cc
   src/WaterOpticsSampler.cc
 )
