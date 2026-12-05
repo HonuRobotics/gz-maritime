@@ -17,7 +17,8 @@
 // The water moves with the waves in a world whose physics follows them
 // (one that runs gz_waves_buoyancy): a damped body just under the surface is
 // carried back and forth by the waves' orbital velocity, and one deep down
-// hardly at all. In a world whose waves are drawn only, nothing changes.
+// hardly at all, the depth counted from the still water of the world's ocean
+// current recipe. In a world whose waves are drawn only, nothing changes.
 
 #include <gtest/gtest.h>
 
@@ -89,6 +90,25 @@ TEST(HydrodynamicsWaves, CarriedNearTheSurfaceHardlyDeepDown)
 
   // A 0.3 m wave of 4 s moves the water 0.3 m each way at the surface; its
   // orbit fades as e^(-k d), k = 0.25 / m: to 0.86 at 0.6 m, 0.28 at 5 m.
+  EXPECT_GT(shallow, 0.25);
+  EXPECT_LT(deep, 0.5 * shallow);
+}
+
+//////////////////////////////////////////////////
+/// The depth that fades the waves' water velocity is counted from the still
+/// water of the world's ocean current recipe. With that 4.4 m down, a body
+/// 5 m down is 0.6 m under the water and carried as the shallow one above,
+/// where 5 m under water at z = 0 it hardly moves, and one 9.4 m down is
+/// the deep one.
+TEST(HydrodynamicsWaves, TheDepthIsBelowTheRecipesWaterLevel)
+{
+  const auto swing = Swings("waves_coupled_low_water.sdf");
+  ASSERT_EQ(2u, swing.size());
+  const double shallow = swing.at("shallow").Span();
+  const double deep = swing.at("deep").Span();
+  RecordProperty("shallow_swing_m", std::to_string(shallow));
+  RecordProperty("deep_swing_m", std::to_string(deep));
+
   EXPECT_GT(shallow, 0.25);
   EXPECT_LT(deep, 0.5 * shallow);
 }

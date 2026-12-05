@@ -29,6 +29,8 @@
   <test_depend>gz_buoyancy</test_depend>
   <!-- The waves' water velocity test: the system that damps against it. -->
   <test_depend>gz_hydrodynamics</test_depend>
+  <!-- The still water level of the ocean current recipe, in that test. -->
+  <test_depend>gz_ocean_current</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

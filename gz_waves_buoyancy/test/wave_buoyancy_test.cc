@@ -20,9 +20,12 @@
 #include <chrono>
 #include <cmath>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
+#include <gz/common/Console.hh>
 #include <gz/common/Filesystem.hh>
 #include <gz/math/Helpers.hh>
 #include <gz/sim/EntityComponentManager.hh>
@@ -31,7 +34,9 @@
 #include <gz/sim/components/Model.hh>
 #include <gz/sim/components/Name.hh>
 #include <gz/sim/components/World.hh>
+#include <spdlog/sinks/base_sink.h>
 
+#include "gz/sim/components/WaveCoupling.hh"
 #include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/waves/Eval.hh"
 
@@ -46,6 +51,38 @@ constexpr double kStep{0.002};
 /// \brief Where the box's centre rests on still water: half its 0.4 m
 /// height above a draft of 200 / 1025 m.
 const double kRest{0.2 - 200.0 / 1025.0};
+
+/// \brief What the server logs, kept for the tests to read: the errors and
+/// warnings of the system show nowhere else from outside.
+class Log : public spdlog::sinks::base_sink<std::mutex>
+{
+  /// \brief How many messages so far contain a text.
+  /// \param[in] _part The text to look for.
+  /// \return The count.
+  public: std::size_t Count(const std::string &_part)
+  {
+    const std::lock_guard<std::mutex> lock(this->mutex_);
+    std::size_t n{0};
+    for (const auto &line : this->lines)
+      n += line.find(_part) != std::string::npos;
+    return n;
+  }
+
+  // Documentation inherited
+  protected: void sink_it_(const spdlog::details::log_msg &_msg) override
+  {
+    this->lines.emplace_back(_msg.payload.data(), _msg.payload.size());
+  }
+
+  // Documentation inherited
+  protected: void flush_() override {}
+
+  /// \brief The messages.
+  private: std::vector<std::string> lines;
+};
+
+/// \brief The sink every test reads, added in main.
+std::shared_ptr<Log> gLog;
 
 /// \brief One model at one step.
 struct Sample
@@ -112,6 +149,8 @@ class WaveWorld
         [this](const UpdateInfo &_info, const EntityComponentManager &_ecm)
         {
           const Entity world = _ecm.EntityByComponents(components::World());
+          this->coupled = _ecm.EntityHasComponentType(world,
+              components::WaveCoupling::typeId);
           const auto *field = _ecm.Component<components::Wavefield>(world);
           const double t =
               std::chrono::duration<double>(_info.simTime).count();
@@ -172,6 +211,10 @@ class WaveWorld
 
   /// \brief Every step, by model.
   public: std::map<std::string, std::vector<Sample>> samples;
+
+  /// \brief Whether the world carried the wave coupling's tag at the last
+  /// step.
+  public: bool coupled{false};
 };
 
 /// \brief The heave of a floating box against the surface over it.
@@ -325,4 +368,125 @@ TEST(WaveBuoyancy, ABoxRidesTheFftSea)
   Heave(box, heave, eta);
   EXPECT_GT(Deviation(eta), 0.05);
   EXPECT_GT(Correlation(heave, eta), 0.8);
+}
+
+//////////////////////////////////////////////////
+/// Without a wave field the water is flat at <water_level>: in a world
+/// with no wave system, its still water 2 m up, the box rests at its draft
+/// under that level.
+TEST(WaveBuoyancy, WithoutWavesTheWaterIsFlatAtItsLevel)
+{
+  WaveWorld world("no_waves.sdf");
+  ASSERT_TRUE(world.Run(4.0));
+  const auto box = world.From("floater", 0.0);
+  ASSERT_FALSE(box.empty());
+  for (const auto &s : box)
+    ASSERT_NEAR(2.0 + kRest, s.pose.Pos().Z(), 0.01) << s.t;
+  EXPECT_NEAR(0.0, box.back().pose.Rot().Euler().Y(), 1e-3);
+}
+
+//////////////////////////////////////////////////
+/// A water density that is not positive and an air density below zero are
+/// each reported, and the defaults float the bodies: the box at the draft
+/// 1025 kg/m^3 gives it, the balloon held by air of 1 kg/m^3.
+TEST(WaveBuoyancy, ReportsDensitiesItCannotUse)
+{
+  const std::string water = "<water_density> must be positive, using 1025";
+  const std::string air = "<air_density> cannot be negative, using 1";
+  const std::size_t waterBefore = gLog->Count(water);
+  const std::size_t airBefore = gLog->Count(air);
+  WaveWorld world("bad_densities.sdf");
+  EXPECT_EQ(waterBefore + 1, gLog->Count(water));
+  EXPECT_EQ(airBefore + 1, gLog->Count(air));
+
+  ASSERT_TRUE(world.Run(4.0));
+  const auto box = world.From("floater", 0.0);
+  ASSERT_FALSE(box.empty());
+  EXPECT_NEAR(kRest, box.back().pose.Pos().Z(), 0.01);
+  const auto balloon = world.From("balloon", 0.0);
+  ASSERT_FALSE(balloon.empty());
+  EXPECT_NEAR(5.0, balloon.back().pose.Pos().Z(), 0.01);
+}
+
+//////////////////////////////////////////////////
+/// A marked mesh does not float, and the system warns of it once: it falls
+/// as a body with no mark does, while the marked box beside it floats.
+TEST(WaveBuoyancy, AMarkedMeshFallsWithOneWarning)
+{
+  const std::string warning = "marks a mesh";
+  const std::size_t before = gLog->Count(warning);
+  WaveWorld world("marked_mesh.sdf");
+  ASSERT_TRUE(world.Run(1.0));
+  EXPECT_EQ(before + 1, gLog->Count(warning));
+
+  const auto mesh = world.From("mesh", 0.0);
+  const auto unmarked = world.From("unmarked", 0.0);
+  const auto box = world.From("floater", 0.0);
+  ASSERT_FALSE(mesh.empty());
+  ASSERT_FALSE(unmarked.empty());
+  ASSERT_FALSE(box.empty());
+  // Both started where a floating cube of their weight would rest; a second
+  // of free fall is 4.9 m.
+  EXPECT_NEAR(-0.3 - 0.5 * 9.8 * mesh.back().t * mesh.back().t,
+      mesh.back().pose.Pos().Z(), 0.05);
+  EXPECT_NEAR(unmarked.back().pose.Pos().Z(), mesh.back().pose.Pos().Z(),
+      1e-6);
+  EXPECT_NEAR(kRest, box.back().pose.Pos().Z(), 0.01);
+}
+
+//////////////////////////////////////////////////
+/// While the world is paused the system pushes nothing: the pushes of the
+/// paused steps do not pile up to kick the box when the world runs again.
+TEST(WaveBuoyancy, PushesNothingWhilePaused)
+{
+  WaveWorld world("flat.sdf");
+  ASSERT_TRUE(world.Run(0.5));
+  // A paused run does not count steps: one paused step at a time.
+  for (int step = 0; step < 200; ++step)
+    ASSERT_TRUE(world.fixture.Server()->RunOnce(true));
+  world.samples.clear();
+  ASSERT_TRUE(world.Run(1.0));
+  const auto box = world.From("floater", 0.0);
+  ASSERT_FALSE(box.empty());
+  for (const auto &s : box)
+    ASSERT_NEAR(kRest, s.pose.Pos().Z(), 0.01) << s.t;
+}
+
+//////////////////////////////////////////////////
+/// After a reset the world is as it started: the system finds its marked
+/// bodies again and floats them as before, where without it they would fall
+/// 78 m in these 4 s, and the world still carries the tag that tells
+/// gz_hydrodynamics the water moves with the waves.
+TEST(WaveBuoyancy, FloatsAndStaysTaggedAfterAReset)
+{
+  WaveWorld world("flat.sdf");
+  ASSERT_TRUE(world.Run(2.0));
+  EXPECT_TRUE(world.coupled);
+  ASSERT_FALSE(world.From("floater", 1.9).empty());
+
+  world.fixture.Server()->ResetAll();
+  world.samples.clear();
+  world.coupled = false;
+  ASSERT_TRUE(world.Run(4.0));
+  EXPECT_TRUE(world.coupled);
+  const auto box = world.From("floater", 0.0);
+  ASSERT_FALSE(box.empty());
+  // The time started again: 4 s, not 6 s.
+  EXPECT_NEAR(4.0, box.back().t, 0.01);
+  for (const auto &s : box)
+    ASSERT_NEAR(kRest, s.pose.Pos().Z(), 0.01) << s.t;
+  const auto balloon = world.From("balloon", 0.0);
+  ASSERT_FALSE(balloon.empty());
+  EXPECT_NEAR(5.0, balloon.back().pose.Pos().Z(), 0.01);
+}
+
+//////////////////////////////////////////////////
+/// The server's warnings and errors are kept for the tests to read.
+int main(int _argc, char **_argv)
+{
+  ::testing::InitGoogleTest(&_argc, _argv);
+  common::Console::SetVerbosity(2);
+  gLog = std::make_shared<Log>();
+  common::Console::Root().RawLogger().sinks().push_back(gLog);
+  return RUN_ALL_TESTS();
 }
