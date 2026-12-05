@@ -1,0 +1,227 @@
+<?xml version="1.0"?>
+<!--
+  Seawater (1025 kg/m^3) below z = 0 and air (1 kg/m^3) above it
+  (<graded_buoyancy>), and one model per collision shape the buoyancy
+  system can cut at the surface, each a single link with its origin on the
+  surface unless its name says otherwise, 5 m apart. The boxes at the end
+  are posed: one on its side, one a hair off level, one heeled 0.2 rad. The
+  mesh is a shape the system cannot cut. Nothing damps this world, so the
+  tests read the forces of the first step, before anything has moved.
+-->
+<sdf version="1.9">
+  <world name="buoyancy_graded_shapes">
+    <gravity>0 0 -9.8</gravity>
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-maritime-buoyancy-system"
+            name="gz::sim::maritime::Buoyancy">
+      <graded_buoyancy>
+        <default_density>1025</default_density>
+        <density_change>
+          <above_depth>0</above_depth>
+          <density>1</density>
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+    <model name="box">
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>500</mass>
+          <inertia>
+            <ixx>83.3333</ixx><iyy>83.3333</iyy><izz>83.3333</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1 2 0.5</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="sphere">
+      <pose>5 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>250</mass>
+          <inertia>
+            <ixx>41.6667</ixx><iyy>41.6667</iyy><izz>41.6667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><sphere><radius>0.5</radius></sphere></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="sphere_riding_high">
+      <pose>10 0 0.25 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>40</mass>
+          <inertia>
+            <ixx>6.66667</ixx><iyy>6.66667</iyy><izz>6.66667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><sphere><radius>0.5</radius></sphere></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="cylinder">
+      <pose>15 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>800</mass>
+          <inertia>
+            <ixx>133.333</ixx><iyy>133.333</iyy><izz>133.333</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>0.5</radius><length>2</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="cylinder_riding_high">
+      <pose>20 0 0.5 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>400</mass>
+          <inertia>
+            <ixx>66.6667</ixx><iyy>66.6667</iyy><izz>66.6667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cylinder>
+              <radius>0.5</radius><length>2</length>
+            </cylinder>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="capsule">
+      <pose>25 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>150</mass>
+          <inertia>
+            <ixx>25</ixx><iyy>25</iyy><izz>25</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <capsule>
+              <radius>0.25</radius><length>1</length>
+            </capsule>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="ellipsoid">
+      <pose>30 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>250</mass>
+          <inertia>
+            <ixx>41.6667</ixx><iyy>41.6667</iyy><izz>41.6667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><ellipsoid><radii>0.5 1 0.25</radii></ellipsoid></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="cone">
+      <pose>35 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>350</mass>
+          <inertia>
+            <ixx>58.3333</ixx><iyy>58.3333</iyy><izz>58.3333</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <cone>
+              <radius>0.5</radius><length>1.5</length>
+            </cone>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="box_on_its_side">
+      <pose>40 0 0 0 1.5707963267948966 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1000</mass>
+          <inertia>
+            <ixx>166.667</ixx><iyy>166.667</iyy><izz>166.667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1 1 2</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="box_nearly_level">
+      <pose>45 0 0 1e-10 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>2000</mass>
+          <inertia>
+            <ixx>333.333</ixx><iyy>333.333</iyy><izz>333.333</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>2 2 1</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="box_heeled">
+      <pose>50 0 0 0.2 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>2000</mass>
+          <inertia>
+            <ixx>333.333</ixx><iyy>333.333</iyy><izz>333.333</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>2 2 1</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="mesh">
+      <pose>55 0 0 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>500</mass>
+          <inertia>
+            <ixx>83.3333</ixx><iyy>83.3333</iyy><izz>83.3333</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><mesh><uri>meshes/unit_cube.obj</uri></mesh></geometry>
+        </collision>
+      </link>
+    </model>
+  </world>
+</sdf>

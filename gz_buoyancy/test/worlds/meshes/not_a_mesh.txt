@@ -1,0 +1,2 @@
+This is not a mesh. The buoyancy tests use it as a collision mesh in a
+format no loader reads.
