@@ -93,6 +93,15 @@ and nothing else. To see it against a newer upstream:
    depends on the wave core alone. This one stays here: it reads this
    repository's waves.
 
+8. **A field the table lacks.** A `<lookup_current_*>` that names a field
+   the table does not have is warned about when the table is found and has
+   no lookup session. Upstream then steps that missing session at every
+   step, an empty `std::optional` read and a field added to the world's
+   table by `operator[]`: with a table that varies in time and another
+   field that is found, the server crashes at the first step. A field
+   without a session is now skipped: no current along that axis. Meant for
+   upstream.
+
 This package is a fork until upstream has a current component its
 Hydrodynamics reads, and deltas 4 to 6. Retire it when a Gazebo release that
 ROS ships carries them all, and switch the vehicles back to

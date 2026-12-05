@@ -228,6 +228,11 @@ class gz::sim::maritime::HydrodynamicsPrivateData
     {
       if (!this->axisComponents[i].empty())
       {
+        // A field the table lacks, or one whose time ran out, has no
+        // session to step.
+        if (!this->session[i].has_value())
+          continue;
+
         if (!this->gridField->staticTime)
         {
           this->session[i] =
