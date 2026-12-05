@@ -1,0 +1,10 @@
+.git
+build/
+install/
+log/
+docs/
+*.md
+.github/workflows/
+# The image job's cache steps write these into the checkout.
+scratch/
+ccache/

@@ -112,6 +112,23 @@ Render-path changes cannot be verified without a GPU — they need a real
 part is covered by a test: `gz_waves_rendering`'s `drawn_surface_test` compares
 the surface a depth camera sees with the wave field (it has to render too).
 
+### The CI image
+
+CI builds the workspace in an image, `.github/ci/Dockerfile`, and tests in
+it. To reproduce a CI failure, build the image and test inside it:
+
+```bash
+docker buildx bake -f .github/ci/docker-bake.hcl ci --load
+docker run --rm ghcr.io/honurobotics/gz-maritime-ci:local bash -c \
+  'source install/setup.bash && colcon test --merge-install --packages-select <pkg> && colcon test-result --verbose'
+```
+
+CI's own images are public: `ghcr.io/honurobotics/gz-maritime-ci:lyrical`, or
+`:sha-<commit>` for one run (a pull request's run builds GitHub's merge
+commit, not the head). A manual run of the CI workflow with `cold` set reads
+no cache, to time a cold build. The Dockerfile pins the base image by digest
+and Ehukai by commit; bump them there.
+
 ## Code style (Gazebo house style)
 
 Match the surrounding code. For C++:
