@@ -78,11 +78,13 @@ if(BUILD_TESTING)
   endif()
 
   # The system on waves.
-  ament_add_gtest(wave_buoyancy_test test/wave_buoyancy_test.cc TIMEOUT 300)
+  ament_add_gtest(wave_buoyancy_test test/wave_buoyancy_test.cc TIMEOUT 300
+    SKIP_LINKING_MAIN_LIBRARIES)
   if(TARGET wave_buoyancy_test)
     target_compile_definitions(wave_buoyancy_test PRIVATE
       "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
-    target_link_libraries(wave_buoyancy_test gz_waves::gz_waves gz-sim::core)
+    target_link_libraries(wave_buoyancy_test
+      gz_waves::gz_waves gz-sim::core gz-common::gz-common)
     # The plugin library is loaded by name from the build tree so the test
     # runs before install; the wave engine comes from the install.
     set_tests_properties(wave_buoyancy_test PROPERTIES
@@ -93,17 +95,20 @@ if(BUILD_TESTING)
   # world whose physics follows the waves (this system tags it), and not in
   # one whose waves are drawn only. It runs gz_hydrodynamics, so the test
   # lives here and that package depends on the wave core alone. The engine,
-  # the flat buoyancy and the hydrodynamics are found where their packages
+  # the flat buoyancy, the hydrodynamics and the ocean current, whose recipe
+  # gives the level of the still water, are found where their packages
   # install them (the lib folder beside each package's share folder), so the
   # path does not depend on the shell that ran CMake.
   find_package(gz_waves_provider_gerstner REQUIRED)
   find_package(gz_buoyancy REQUIRED)
   find_package(gz_hydrodynamics REQUIRED)
+  find_package(gz_ocean_current REQUIRED)
   string(JOIN ":" _waves_plugin_path
     "${CMAKE_CURRENT_BINARY_DIR}"
     "${gz_waves_provider_gerstner_DIR}/../../../lib"
     "${gz_buoyancy_DIR}/../../../lib"
-    "${gz_hydrodynamics_DIR}/../../../lib")
+    "${gz_hydrodynamics_DIR}/../../../lib"
+    "${gz_ocean_current_DIR}/../../../lib")
   ament_add_gtest(hydrodynamics_waves_test test/hydrodynamics_waves_test.cc
     TIMEOUT 300)
   if(TARGET hydrodynamics_waves_test)

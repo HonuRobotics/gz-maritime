@@ -108,7 +108,8 @@ colcon test --packages-select gz_waves_buoyancy
 - `displacement_test`: the volume and centre under, and over, flat, raised,
   lowered and sloping water for every shape that floats, the air's centre of
   a cone, and the fitted plane on still water, on a slope at any heading and
-  on a ripple as long as the hull.
+  on a ripple as long as the hull, under a shape standing on end and under a
+  plate of no thickness; a mesh displaces nothing.
 - `wave_buoyancy_test`:
   - on still water: a box rests level at the flat buoyancy's draft; a box
     heavy forward trims by the angle its metacentric height gives; a box
@@ -120,11 +121,18 @@ colcon test --packages-select gz_waves_buoyancy
     over 0.9, about as far) and pitches with its slope, by the gain the
     hydrostatic model predicts; a neutral sphere 3 m down stays put (the
     limit above);
-  - on the FFT engine's slight sea, the box follows the drawn surface.
+  - on the FFT engine's slight sea, the box follows the drawn surface;
+  - without a wave system, the box rests at its draft under `<water_level>`;
+  - densities it cannot use are reported and the defaults float the box; a
+    marked mesh falls, with one warning;
+  - nothing is pushed while the world is paused; after a reset the box
+    floats as before and the world keeps its tag.
 - `hydrodynamics_waves_test`: two neutral spheres damped by
   `gz_hydrodynamics` under the same wave. The one 0.6 m down swings 0.37 m,
-  the one 5 m down 0.12 m, as e^(-k d) predicts. With the waves only drawn,
-  neither moves.
+  the one 5 m down 0.12 m, as e^(-k d) predicts. With the still water of
+  the ocean current recipe 4.4 m down and both spheres as much lower, the
+  same swings: the depth is counted from that level. With the waves only
+  drawn, neither moves.
 
 ## Not yet
 
