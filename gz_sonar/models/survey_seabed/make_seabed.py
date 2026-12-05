@@ -16,7 +16,7 @@
 """
 Write the survey world's seabed as meshes/seabed.glb.
 
-    make_seabed.py [height x y ...]
+    make_seabed.py [x y ...]
 
 A gently undulating seabed about 8 m down, 120 m by 80 m at a 1 m grid.
 The file is glTF-native, +Y up and +Z forward, so the model's visual turns

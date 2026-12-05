@@ -100,6 +100,13 @@ if(BUILD_TESTING)
     TIMEOUT 180)
   target_link_libraries(sonar_bridge_test
     ${PROJECT_NAME} gz-transport::core)
+
+  # The example consumer, run as installed on what the installed bridge
+  # publishes, fed over gz-transport as above: a ROS domain of its own, and
+  # the test sets its own gz partition.
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_ros_isolated_pytest_test(test_read_sonar test/test_read_sonar.py
+    TIMEOUT 180)
 endif()
 
 ament_package()
