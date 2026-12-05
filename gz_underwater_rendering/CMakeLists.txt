@@ -272,6 +272,47 @@ if(BUILD_TESTING)
       ENVIRONMENT
       "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_UNDERWATER_HLMS_DIR=${CMAKE_CURRENT_BINARY_DIR}/no_such_pieces;GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
   endif()
+  # No bridge on the library path, as when only GZ_SIM_SYSTEM_PLUGIN_PATH
+  # is set: the fallback test's checks again, in a process of its own. The
+  # path is the environment's without the directories that hold a bridge.
+  set(_no_bridge_library_path)
+  string(REPLACE ":" ";" _library_dirs "$ENV{LD_LIBRARY_PATH}")
+  foreach(_dir IN LISTS _library_dirs)
+    if(NOT EXISTS "${_dir}/libunderwater-ogre2-bridge.so")
+      list(APPEND _no_bridge_library_path "${_dir}")
+    endif()
+  endforeach()
+  string(REPLACE ";" ":" _no_bridge_library_path "${_no_bridge_library_path}")
+  ament_add_gtest(underwater_rendering_no_bridge_test
+    test/underwater_rendering_fallback_test.cc TIMEOUT 300)
+  if(TARGET underwater_rendering_no_bridge_test)
+    target_compile_definitions(underwater_rendering_no_bridge_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_link_libraries(underwater_rendering_no_bridge_test
+      gz-sim::core
+      gz-transport::core
+      gz-msgs::core)
+    set_tests_properties(underwater_rendering_no_bridge_test PROPERTIES
+      ENVIRONMENT
+      "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};LD_LIBRARY_PATH=${_no_bridge_library_path};GZ_UNDERWATER_HLMS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/share/hlms/Underwater;GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
+  endif()
+
+  # A world without water optics of its own: the plugin asks the world's
+  # state service, which the test answers, and draws the water it brings.
+  # A process of its own, with a server configuration that leaves the scene
+  # broadcaster out, so nothing else answers.
+  ament_add_gtest(underwater_rendering_state_test
+    test/underwater_rendering_state_test.cc TIMEOUT 300)
+  if(TARGET underwater_rendering_state_test)
+    target_link_libraries(underwater_rendering_state_test
+      gz-sim::core
+      gz-transport::core
+      gz-msgs::core)
+    set_tests_properties(underwater_rendering_state_test PROPERTIES
+      ENVIRONMENT
+      "GZ_SIM_SERVER_CONFIG_PATH=${CMAKE_CURRENT_SOURCE_DIR}/test/no_scene_broadcaster.config;GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_UNDERWATER_HLMS_DIR=${CMAKE_CURRENT_SOURCE_DIR}/share/hlms/Underwater;GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
+  endif()
+
   # Turned off and on while running, and its model removed. A process of
   # its own, so nothing is installed before.
   ament_add_gtest(underwater_rendering_runtime_test

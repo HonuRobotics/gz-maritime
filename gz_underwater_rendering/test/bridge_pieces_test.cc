@@ -156,6 +156,64 @@ TEST(Pieces, OursMustDefineEveryHook)
 }
 
 //////////////////////////////////////////////////
+// The archive the chained copies are kept in is what Ogre reads them
+// through: it holds its files and nothing else, finds them by pattern,
+// case and all, with their sizes, has no folders, and opens a copy of the
+// text, or nothing for a name it does not hold.
+TEST(Pieces, AMemoryArchiveIsItsFiles)
+{
+  MemoryArchive archive("copies");
+  archive.files["Water_piece_ps.any"] = "@piece( custom_a )\n@end\n";
+  archive.files["Water_piece_vs.glsl"] = "void main() {}";
+  Ogre::Archive &ogres = archive;
+  ogres.load();
+
+  EXPECT_TRUE(ogres.isCaseSensitive());
+  EXPECT_TRUE(ogres.exists("Water_piece_ps.any"));
+  EXPECT_FALSE(ogres.exists("water_piece_ps.any"));
+  EXPECT_EQ(0, ogres.getModifiedTime("Water_piece_ps.any"));
+
+  EXPECT_EQ(2u, ogres.list(true, false)->size());
+  EXPECT_TRUE(ogres.list(true, true)->empty()) << "it has no folders";
+  const Ogre::StringVectorPtr found = ogres.find("*.any", true, false);
+  ASSERT_EQ(1u, found->size());
+  EXPECT_EQ("Water_piece_ps.any", found->front());
+  EXPECT_TRUE(ogres.find("*.ANY", true, false)->empty());
+
+  const Ogre::FileInfoListPtr infos = ogres.listFileInfo(true, false);
+  ASSERT_EQ(2u, infos->size());
+  for (const Ogre::FileInfo &info : *infos)
+  {
+    EXPECT_EQ(&archive, info.archive);
+    EXPECT_EQ(info.filename, info.basename);
+    EXPECT_EQ(archive.files[info.filename].size(), info.uncompressedSize);
+    EXPECT_EQ(info.uncompressedSize, info.compressedSize);
+  }
+  EXPECT_EQ(1u, ogres.findFileInfo("*_vs.glsl", true, false)->size());
+  EXPECT_TRUE(ogres.listFileInfo(true, true)->empty())
+      << "it has no folders";
+
+  EXPECT_EQ("void main() {}",
+      ogres.open("Water_piece_vs.glsl")->getAsString());
+  EXPECT_FALSE(ogres.open("Other_piece_vs.glsl"));
+  ogres.unload();
+  EXPECT_EQ(2u, archive.files.size()) << "unloading dropped the files";
+}
+
+//////////////////////////////////////////////////
+// gz-rendering's own pieces in a library are known by their folder,
+// Hlms/Gz/Pbs, at the end of an archive's name.
+TEST(Pieces, GzRenderingsPiecesAreKnownByTheirFolder)
+{
+  MemoryArchive ogres("/usr/share/OGRE/Hlms/Pbs/Any");
+  MemoryArchive gz("/usr/share/gz/rendering/ogre2/media/Hlms/Gz/Pbs");
+  MemoryArchive inside("/usr/share/gz/media/Hlms/Gz/Pbs/Extra");
+  EXPECT_TRUE(HasGzPbs({&ogres, &gz}));
+  EXPECT_FALSE(HasGzPbs({&ogres, &inside}));
+  EXPECT_FALSE(HasGzPbs({}));
+}
+
+//////////////////////////////////////////////////
 // The pieces shipped with the package define every hook the bridge uses.
 TEST(Pieces, ShippedPiecesDefineEveryHook)
 {
