@@ -115,9 +115,11 @@ def main():
         out['p_tt'] = np.array([pad(p[3]) for p in pings])
         out['p_flag'] = np.array([pad([float(f) for f in p[4]]) for p in pings])
     np.savez(args.out, **out)
+    # What was saved: the callbacks have gone on adding since.
     print(f'{args.out}: {len(out["pose"])} poses, '
-          + ', '.join(f'{len(lines[t])} lines on {t}' for t in args.sidescan)
-          + f', {len(pings)} pings of soundings', flush=True)
+          + ', '.join(f'{len(out[f"s{k}_t"])} lines on {t}'
+                      for k, t in enumerate(args.sidescan))
+          + f', {len(out["p_t"])} pings of soundings', flush=True)
     # Skip interpreter teardown with a live transport node.
     os._exit(0)
 
