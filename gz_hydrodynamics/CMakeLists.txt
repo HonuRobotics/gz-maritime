@@ -105,6 +105,10 @@ if(BUILD_TESTING)
   # The centre of pressure: a change of reference point for the whole model.
   gz_hydrodynamics_gtest(hydrodynamics_center_of_pressure_test)
 
+  # What the plugin makes of its configuration, in worlds the test writes:
+  # what it reports, what it listens to and what a table gives it.
+  gz_hydrodynamics_gtest(hydrodynamics_configuration_test)
+
   # The waves' water velocity is tested from gz_waves_buoyancy
   # (hydrodynamics_waves_test), whose system tags the world; this package
   # depends on the wave core alone.
