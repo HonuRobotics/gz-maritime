@@ -27,6 +27,8 @@ if(BUILD_TESTING)
   # NOCAPTURE so the launch output printed at teardown reaches the test logs.
   ament_add_pytest_test(test_multi_vehicle_demo test/test_multi_vehicle_demo.py
     TIMEOUT 420 NOCAPTURE)
+  ament_add_pytest_test(test_robotx_2026_launch test/test_robotx_2026_launch.py
+    TIMEOUT 420 NOCAPTURE)
 endif()
 
 ament_package()
