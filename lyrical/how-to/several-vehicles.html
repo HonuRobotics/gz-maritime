@@ -549,7 +549,7 @@ publisher:</p>
 /x500/robot_description
 </pre></div>
 </div>
-<p>The boat has <code class="docutils literal notranslate"><span class="pre">/blueboat/motor_port/cmd</span></code>, <code class="docutils literal notranslate"><span class="pre">/blueboat/motor_stbd/cmd</span></code>,
+<p>The boat has <code class="docutils literal notranslate"><span class="pre">/blueboat/prop_port/cmd</span></code>, <code class="docutils literal notranslate"><span class="pre">/blueboat/prop_stbd/cmd</span></code>,
 <code class="docutils literal notranslate"><span class="pre">/blueboat/ping/range</span></code> and its joint states; the ROV its six
 <code class="docutils literal notranslate"><span class="pre">/bluerov2/thruster_N/cmd</span></code> and its camera. Sensor topics are bridged
 lazily, so a sensor shows up in the list once something subscribes to it.
@@ -579,10 +579,10 @@ ros2<span class="w"> </span>run<span class="w"> </span>rqt_image_view<span class
 <span id="4-command-an-actuator"></span><h2>4. Command an actuator<a class="headerlink" href="#command-an-actuator" title="Link to this heading"></a></h2>
 <p>The boat’s propellers take a fraction of full thrust in [-1, 1] on their
 command topics. Half ahead on both, one terminal each:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">5</span><span class="w"> </span>/blueboat/motor_port/cmd<span class="w"> </span>std_msgs/msg/Float64<span class="w"> </span><span class="s2">"{data: 0.5}"</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">5</span><span class="w"> </span>/blueboat/prop_port/cmd<span class="w"> </span>std_msgs/msg/Float64<span class="w"> </span><span class="s2">"{data: 0.5}"</span>
 </pre></div>
 </div>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">5</span><span class="w"> </span>/blueboat/motor_stbd/cmd<span class="w"> </span>std_msgs/msg/Float64<span class="w"> </span><span class="s2">"{data: 0.5}"</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-r<span class="w"> </span><span class="m">5</span><span class="w"> </span>/blueboat/prop_stbd/cmd<span class="w"> </span>std_msgs/msg/Float64<span class="w"> </span><span class="s2">"{data: 0.5}"</span>
 </pre></div>
 </div>
 <p>The boat moves off along the shore; the ROV and the X500 stay where they
