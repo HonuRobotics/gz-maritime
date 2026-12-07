@@ -81,7 +81,7 @@ ros2 topic list | grep '^/x500/'
 /x500/robot_description
 ```
 
-The boat has `/blueboat/motor_port/cmd`, `/blueboat/motor_stbd/cmd`,
+The boat has `/blueboat/prop_port/cmd`, `/blueboat/prop_stbd/cmd`,
 `/blueboat/ping/range` and its joint states; the ROV its six
 `/bluerov2/thruster_N/cmd` and its camera. Sensor topics are bridged
 lazily, so a sensor shows up in the list once something subscribes to it.
@@ -117,11 +117,11 @@ The boat's propellers take a fraction of full thrust in [-1, 1] on their
 command topics. Half ahead on both, one terminal each:
 
 ```bash
-ros2 topic pub -r 5 /blueboat/motor_port/cmd std_msgs/msg/Float64 "{data: 0.5}"
+ros2 topic pub -r 5 /blueboat/prop_port/cmd std_msgs/msg/Float64 "{data: 0.5}"
 ```
 
 ```bash
-ros2 topic pub -r 5 /blueboat/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.5}"
+ros2 topic pub -r 5 /blueboat/prop_stbd/cmd std_msgs/msg/Float64 "{data: 0.5}"
 ```
 
 The boat moves off along the shore; the ROV and the X500 stay where they
