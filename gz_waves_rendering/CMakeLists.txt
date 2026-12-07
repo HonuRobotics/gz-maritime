@@ -177,25 +177,21 @@ if(BUILD_TESTING)
 
   # The visual without a usable Ogre bridge: it reports and the world keeps
   # running. The bridge is looked for once in a process, so each fault is a
-  # process of its own, from the same source. The first has no bridge on its
-  # library path, as when only GZ_SIM_SYSTEM_PLUGIN_PATH is set: the path is
-  # the environment's without the directories that hold one. The second
-  # finds a library of the bridge's name without its functions first.
-  set(_no_bridge_library_path)
-  string(REPLACE ":" ";" _library_dirs "$ENV{LD_LIBRARY_PATH}")
-  foreach(_dir IN LISTS _library_dirs)
-    if(NOT EXISTS "${_dir}/libwaves-ogre2-bridge.so")
-      list(APPEND _no_bridge_library_path "${_dir}")
-    endif()
-  endforeach()
-  string(REPLACE ";" ":" _no_bridge_library_path "${_no_bridge_library_path}")
+  # process of its own, from the same source. The first cannot load the
+  # bridge: an empty file of its name comes first on the library path, and
+  # dlopen stops there. Leaving the bridge off LD_LIBRARY_PATH is not enough,
+  # since dlopen also looks in the plugin's RUNPATH, which holds the current
+  # directory in the build tree and install/lib in a merged install. The
+  # second finds a library of the bridge's name without its functions first.
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no_bridge/libwaves-ogre2-bridge.so "")
   add_library(wrong-waves-ogre2-bridge SHARED test/WrongBridge.cc)
   set_target_properties(wrong-waves-ogre2-bridge PROPERTIES
     OUTPUT_NAME waves-ogre2-bridge
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/wrong_bridge)
   set(_bridge_fault_no_bridge "failed to dlopen libwaves-ogre2-bridge.so")
   set(_bridge_fault_wrong_bridge "bridge is missing one or more C-ABI symbols")
-  set(_library_path_no_bridge "${_no_bridge_library_path}")
+  set(_library_path_no_bridge
+    "${CMAKE_CURRENT_BINARY_DIR}/no_bridge:$ENV{LD_LIBRARY_PATH}")
   set(_library_path_wrong_bridge
     "${CMAKE_CURRENT_BINARY_DIR}/wrong_bridge:${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}")
   foreach(_fault no_bridge wrong_bridge)
