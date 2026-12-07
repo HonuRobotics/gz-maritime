@@ -26,6 +26,8 @@
   <test_depend>ament_lint_common</test_depend>
   <!-- The GPU image is checked against the reference camera's model. -->
   <test_depend>gz_underwater_camera</test_depend>
+  <!-- The FFT sea of wave_depth_rates_fft.sdf. -->
+  <test_depend>gz_waves_provider_fft</test_depend>
   <test_depend>gz_waves_rendering</test_depend>
 
   <export>

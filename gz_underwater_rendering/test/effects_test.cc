@@ -531,6 +531,50 @@ TEST(LightShafts, NoneWithoutDirectSunlight)
 }
 
 //////////////////////////////////////////////////
+// The sun of the shafts is the first directional light that is on. With a
+// moon before the sun, off and below the horizon, the shafts are the sun's:
+// there as in light_shafts.sdf, where the moon's would be none. With the
+// sun itself off no directional light is on, and there are none.
+TEST(LightShafts, TheSunIsTheFirstDirectionalLightThatIsOn)
+{
+  const std::size_t kFrames = 20;
+  // The contrast ahead with the shafts and, turned off while it runs,
+  // without them.
+  const auto contrasts = [&](const std::string &_file,
+      const std::string &_world) -> std::optional<std::pair<double, double>>
+  {
+    const std::string topic = "/" + _world + "/ahead";
+    Capture c(_file, {topic});
+    // Let the wave height estimate settle.
+    c.Next(topic, 20);
+    const auto with = c.Next(topic, kFrames);
+    if (!c.Rendered())
+      return std::nullopt;
+    EXPECT_TRUE(c.SetNumber(_world, "light_shafts", 0.0));
+    c.Next(topic, 5);
+    const auto without = c.Next(topic, kFrames);
+    c.server.reset();
+    EXPECT_EQ(with.size(), kFrames);
+    EXPECT_EQ(without.size(), kFrames);
+    return std::make_pair(Contrast(with), Contrast(without));
+  };
+
+  const auto moon = contrasts("light_shafts_moon.sdf", "uwshaftsmoon");
+  if (!moon)
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  const auto off = contrasts("light_shafts_sun_off.sdf", "uwshaftsoff");
+  ASSERT_TRUE(off);
+  std::cout << "contrast ahead, a moon that is off before the sun: "
+            << moon->first << " (" << moon->second << " without shafts); "
+            << "the sun off: " << off->first << " (" << off->second
+            << " without)\n";
+  EXPECT_GT(moon->first, 0.03) << "no shafts: the moon was taken for the sun";
+  EXPECT_GT(moon->first, 4.0 * moon->second);
+  EXPECT_LT(off->first, 0.02) << "shafts with the sun off";
+  EXPECT_NEAR(off->first, off->second, 0.005) << "shafts with the sun off";
+}
+
+//////////////////////////////////////////////////
 // The water's surface is drawn above the seabed and the sun casts shadows:
 // the seabed is as bright as without the surface, which lets the sunlight
 // through.
@@ -753,11 +797,13 @@ TEST(Lamps, OneThatGivesNoLightIsLeftOut)
 
 //////////////////////////////////////////////////
 // <quality>: low and high are close to medium, the default, each with its
-// marine snow; a value it does not know is medium, the same image.
+// marine snow; a value it does not know is medium, the same image, and so
+// is medium when it is named.
 TEST(Quality, LowAndHighCloseToMediumUnknownIsMedium)
 {
   const std::vector<std::string> worlds{"snow.sdf", "snow_low.sdf",
-                                        "snow_high.sdf", "snow_ultra.sdf"};
+                                        "snow_high.sdf", "snow_ultra.sdf",
+                                        "snow_medium.sdf"};
   std::vector<double> mean(worlds.size(), 0.0);
   std::vector<std::size_t> bright(worlds.size(), 0);
   std::vector<std::string> pixels(worlds.size());
@@ -792,6 +838,7 @@ TEST(Quality, LowAndHighCloseToMediumUnknownIsMedium)
     EXPECT_GT(bright[k], 5u) << "no marine snow: " << worlds[k];
   }
   EXPECT_EQ(pixels[3], pixels[0]) << "an unknown quality is not medium";
+  EXPECT_EQ(pixels[4], pixels[0]) << "medium, named, is not the default";
 }
 
 //////////////////////////////////////////////////

@@ -42,7 +42,9 @@ TEST(UnderwaterRenderingFallback, ReferenceCameraDrawsTheWater)
 
   ASSERT_FALSE(off.underWater.empty());
   ASSERT_FALSE(failed.underWater.empty());
-  EXPECT_EQ(failed.underImage, off.underImage) << "the renderer drew water";
+  // Compared as booleans: gtest would print both whole images on a failure.
+  EXPECT_TRUE(failed.underImage == off.underImage)
+      << "the renderer drew water";
 
   // The reference camera's water, as without the GPU path; it processes a
   // frame with the pose of the latest step, so to a step or so.
@@ -65,6 +67,6 @@ TEST(UnderwaterRenderingFallback, ReferenceCameraDrawsTheWater)
   EXPECT_LE(mean, 1.0);
   EXPECT_LE(diffs[diffs.size() * 99 / 100], 3);
   // And it is the water, not the image passed through
-  EXPECT_NE(failed.underWater, failed.underImage)
+  EXPECT_TRUE(failed.underWater != failed.underImage)
       << "the reference camera did not draw the water";
 }

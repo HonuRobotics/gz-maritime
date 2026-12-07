@@ -321,13 +321,17 @@ none of it from below, out to the horizon.
 the fast one's of the same instant, under Gerstner waves and on an FFT sea;
 `<quality>` low and
 high close to medium, an unknown
-value the medium image; a lidar's scan, a thermal image and a bounding box
+value the medium image, and medium when named the same image too; light
+shafts from the sun with a moon before it that is off, and none with the
+sun itself off; a lidar's scan, a thermal image and a bounding box
 camera's boxes the same with the GPU path and without (the backdrop is
 hidden from those cameras). `lamp_edges_test` also: four lamps at
 `<quality>low`, which lights two in the shader, each plate lit. The
 rendered tests skip without a GPU, step the world themselves and take a
 transport partition with their process id. `bridge_pieces_test` also: the
-caustics' phase wrapped without a jump, to a million seconds.
+caustics' phase wrapped without a jump, to a million seconds; the archive
+that keeps the chained copies, as Ogre reads it; and gz-rendering's own
+pieces known by their folder.
 
 `orthographic_test`, rendered, the bridge driven through its C interface
 without Gazebo: a perspective camera sees a box through the water as the
@@ -350,10 +354,17 @@ camera's: mean difference 0.01 of an 8-bit step, 99th percentile 1 (the
 criterion is 1 and 3). Depth images byte for byte the same; a camera above
 the water byte for byte the same; segmentation labels byte for byte the
 same; the reference camera passing its image through.
-`underwater_rendering_fallback_test` and `underwater_rendering_version_test`,
-each in a process of its own: with the pieces missing, or a bridge of
-another version found first, nothing is installed and the reference camera
+`underwater_rendering_fallback_test`, `underwater_rendering_version_test`
+and `underwater_rendering_no_bridge_test`,
+each in a process of its own: with the pieces missing, a bridge of
+another version found first, or a bridge that cannot be loaded, nothing is
+installed and the reference camera
 draws the water, as without the GPU path.
+`underwater_rendering_state_test`, in a process of its own without a scene
+broadcaster, as a GUI: a world with no water optics of its own, and the
+test answering the world's state service. The water of the state is drawn,
+the same image as in a world that has it; while the service fails nothing
+is drawn and it is asked again, a second apart, until the state comes.
 `underwater_rendering_runtime_test`, in a process of its own: `<enabled>`
 false from the start; turned off on its topic, then on again; its model
 removed; the next world after that removal, installed again in its own
