@@ -155,18 +155,16 @@ void OceanCurrentPanel::Update(const UpdateInfo &_info,
       d.current = current;
       emit this->CurrentChanged();
     }
-    const auto state = d.control.Track(current->generation);
-    if (state != d.state)
-    {
-      d.state = state;
-      emit this->StatusChanged();
-    }
     d.sampler.Sync(source);
     d.control.StepSteering(d.current->speed, d.current->direction,
                         d.current->generation);
-    if (d.control.IsSteering() != d.steering ||
+    // Tracked after the steering's step: its last one is a change like
+    // Apply's, and the status line says so in the update that sends it.
+    const auto state = d.control.Track(current->generation);
+    if (state != d.state || d.control.IsSteering() != d.steering ||
         d.control.Yielded() != d.yielded)
     {
+      d.state = state;
       d.steering = d.control.IsSteering();
       d.yielded = d.control.Yielded();
       emit this->StatusChanged();

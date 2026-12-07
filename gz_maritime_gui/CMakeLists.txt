@@ -156,6 +156,23 @@ if(BUILD_TESTING)
       ENVIRONMENT "GZ_PARTITION=gz_maritime_gui_markers_camera_test")
   endif()
 
+  # The panels themselves, without QML: each test builds the panels it
+  # links and calls what the GUI and their QML call, behind a gz-gui
+  # application on Qt's offscreen platform and in a transport partition of
+  # its own, both set by the test (test/panel_test.hh).
+  set(field_panels_test_panels WindPanel OceanCurrentPanel)
+  set(scenario_panel_test_panels ScenarioPanel WindPanel OceanCurrentPanel)
+  set(acoustics_panel_test_panels AcousticsPanel)
+  foreach(test field_panels_test scenario_panel_test acoustics_panel_test)
+    ament_add_gtest(${test} test/${test}.cc SKIP_LINKING_MAIN_LIBRARIES
+      TIMEOUT 120)
+    if(TARGET ${test})
+      target_include_directories(${test} PRIVATE src)
+      target_link_libraries(${test} ${${test}_panels} ${PROJECT_NAME}_core
+        gz-sim::gui gz-gui::gz-gui gz-transport::core tinyxml2::tinyxml2)
+    endif()
+  endforeach()
+
   # Stands for MarkerManager in the offscreen GUI test, and prints what it
   # is sent.
   add_executable(marker_recorder test/marker_recorder.cc)
