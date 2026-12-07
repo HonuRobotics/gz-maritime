@@ -272,17 +272,16 @@ if(BUILD_TESTING)
       ENVIRONMENT
       "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_UNDERWATER_HLMS_DIR=${CMAKE_CURRENT_BINARY_DIR}/no_such_pieces;GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
   endif()
-  # No bridge on the library path, as when only GZ_SIM_SYSTEM_PLUGIN_PATH
-  # is set: the fallback test's checks again, in a process of its own. The
-  # path is the environment's without the directories that hold a bridge.
-  set(_no_bridge_library_path)
-  string(REPLACE ":" ";" _library_dirs "$ENV{LD_LIBRARY_PATH}")
-  foreach(_dir IN LISTS _library_dirs)
-    if(NOT EXISTS "${_dir}/libunderwater-ogre2-bridge.so")
-      list(APPEND _no_bridge_library_path "${_dir}")
-    endif()
-  endforeach()
-  string(REPLACE ";" ":" _no_bridge_library_path "${_no_bridge_library_path}")
+  # A bridge that cannot be loaded: the fallback test's checks again, in a
+  # process of its own. An empty file of the bridge's name comes first on
+  # the library path, and dlopen stops there. Leaving the bridge off
+  # LD_LIBRARY_PATH is not enough, since dlopen also looks in the plugin's
+  # RUNPATH, which holds the current directory in the build tree and
+  # install/lib in a merged install.
+  file(WRITE
+    ${CMAKE_CURRENT_BINARY_DIR}/no_bridge/libunderwater-ogre2-bridge.so "")
+  set(_no_bridge_library_path
+    "${CMAKE_CURRENT_BINARY_DIR}/no_bridge:$ENV{LD_LIBRARY_PATH}")
   ament_add_gtest(underwater_rendering_no_bridge_test
     test/underwater_rendering_fallback_test.cc TIMEOUT 300)
   if(TARGET underwater_rendering_no_bridge_test)

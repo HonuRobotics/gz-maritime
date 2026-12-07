@@ -357,7 +357,7 @@ same; the reference camera passing its image through.
 `underwater_rendering_fallback_test`, `underwater_rendering_version_test`
 and `underwater_rendering_no_bridge_test`,
 each in a process of its own: with the pieces missing, a bridge of
-another version found first, or no bridge on the library path, nothing is
+another version found first, or a bridge that cannot be loaded, nothing is
 installed and the reference camera
 draws the water, as without the GPU path.
 `underwater_rendering_state_test`, in a process of its own without a scene
