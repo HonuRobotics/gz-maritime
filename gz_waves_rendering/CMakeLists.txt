@@ -115,6 +115,11 @@ install(
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
+
+  # The mesh of the water_surface model against its generator.
+  ament_add_pytest_test(test_generate_water_mesh
+    test/test_generate_water_mesh.py TIMEOUT 120)
 
   # The drawn surface against the wave field, through a depth camera; it is
   # skipped when the camera gives no image. The visual plugin, its bridge
@@ -136,6 +141,75 @@ if(BUILD_TESTING)
     set_tests_properties(drawn_surface_test PROPERTIES
       ENVIRONMENT "${_drawn_surface_env}")
   endif()
+
+  # What the visual's SDF parameters change in the drawn sea, what it does
+  # when the waves change while it runs, and what it reports when it cannot
+  # draw. Runs as the test above does, and is skipped as it is.
+  ament_add_gtest(water_visual_test test/water_visual_test.cc TIMEOUT 300
+    SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET water_visual_test)
+    target_compile_definitions(water_visual_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_include_directories(water_visual_test PRIVATE
+      ${gz_waves_INCLUDE_DIRS})
+    target_link_libraries(water_visual_test
+      gz_waves::gz_waves gz-sim::core gz-common::gz-common)
+    set_tests_properties(water_visual_test PROPERTIES
+      ENVIRONMENT "${_drawn_surface_env}")
+  endif()
+
+  # The height texture and the Ogre bridge behind it, driven without Gazebo:
+  # what they take and what they refuse. The texture's source is compiled
+  # in; the bridge is loaded from this tree, as the plugin loads it. Skipped
+  # when the render engine does not start.
+  ament_add_gtest(heightmap_texture_test
+    test/heightmap_texture_test.cc src/systems/HeightMapTexture.cc
+    TIMEOUT 300 SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET heightmap_texture_test)
+    target_compile_definitions(heightmap_texture_test PRIVATE
+      "WATER_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/share/models/water_surface/shaders\"")
+    target_link_libraries(heightmap_texture_test
+      gz-sim::core gz-rendering::gz-rendering gz-common::gz-common
+      ${CMAKE_DL_LIBS})
+    set_tests_properties(heightmap_texture_test PROPERTIES
+      ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}")
+  endif()
+
+  # The visual without a usable Ogre bridge: it reports and the world keeps
+  # running. The bridge is looked for once in a process, so each fault is a
+  # process of its own, from the same source. The first cannot load the
+  # bridge: an empty file of its name comes first on the library path, and
+  # dlopen stops there. Leaving the bridge off LD_LIBRARY_PATH is not enough,
+  # since dlopen also looks in the plugin's RUNPATH, which holds the current
+  # directory in the build tree and install/lib in a merged install. The
+  # second finds a library of the bridge's name without its functions first.
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no_bridge/libwaves-ogre2-bridge.so "")
+  add_library(wrong-waves-ogre2-bridge SHARED test/WrongBridge.cc)
+  set_target_properties(wrong-waves-ogre2-bridge PROPERTIES
+    OUTPUT_NAME waves-ogre2-bridge
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/wrong_bridge)
+  set(_bridge_fault_no_bridge "failed to dlopen libwaves-ogre2-bridge.so")
+  set(_bridge_fault_wrong_bridge "bridge is missing one or more C-ABI symbols")
+  set(_library_path_no_bridge
+    "${CMAKE_CURRENT_BINARY_DIR}/no_bridge:$ENV{LD_LIBRARY_PATH}")
+  set(_library_path_wrong_bridge
+    "${CMAKE_CURRENT_BINARY_DIR}/wrong_bridge:${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}")
+  foreach(_fault no_bridge wrong_bridge)
+    set(_test water_visual_${_fault}_test)
+    ament_add_gtest(${_test} test/water_visual_bridge_fault_test.cc
+      TIMEOUT 300 SKIP_LINKING_MAIN_LIBRARIES)
+    if(TARGET ${_test})
+      add_dependencies(${_test} wrong-waves-ogre2-bridge)
+      target_compile_definitions(${_test} PRIVATE
+        "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\""
+        "BRIDGE_FAULT=\"${_bridge_fault_${_fault}}\"")
+      target_include_directories(${_test} PRIVATE ${gz_waves_INCLUDE_DIRS})
+      target_link_libraries(${_test}
+        gz_waves::gz_waves gz-sim::core gz-common::gz-common)
+      set_tests_properties(${_test} PROPERTIES ENVIRONMENT
+        "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};LD_LIBRARY_PATH=${_library_path_${_fault}};GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
+    endif()
+  endforeach()
 endif()
 
 # GZ_SIM_RESOURCE_PATH (water_surface model) + GZ_SIM_SYSTEM_PLUGIN_PATH hooks.
