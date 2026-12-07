@@ -1,0 +1,189 @@
+<?xml version="1.0"?>
+<!-- A survey at a reduced size, for the tests of the examples: a small boat
+     with two propellers, a sidescan to each side, a profiler looking down
+     and an imaging sonar looking ahead, on 4 m of water over a flat seabed.
+     A box under the second survey line stands in for the wreck, and a
+     block to the south is a target for the sidescan. -->
+<!-- The boat takes survey_lawnmower.py's commands on /boat/prop_port/cmd
+     and /boat/prop_stbd/cmd as thrust in newtons, and its damping stands in
+     for a hull: 0.3 on both propellers gives about 1.5 m/s. The world has
+     no gravity, so the boat needs no buoyancy and stays on the surface.
+     The sonars sit where the BlueBoat carries its own, so the mapping
+     examples' default mounts apply. -->
+<sdf version="1.12" xmlns:gz="http://gazebosim.org/schema">
+  <world name="survey">
+    <gravity>0 0 0</gravity>
+    <physics name="4ms" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-maritime-sonar-system" name="gz::sim::maritime::Sonar">
+      <seed>7</seed>
+      <temperature>29</temperature>
+      <salinity>30</salinity>
+      <sound_speed>1500</sound_speed>
+      <seabed>
+        <model>seabed</model>
+        <lambert>-27</lambert>
+      </seabed>
+    </plugin>
+    <light type="directional" name="sun">
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="seabed">
+      <static>true</static>
+      <pose>0 0 -4 0 0 0</pose>
+      <link name="link">
+        <visual name="floor">
+          <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <!-- The wreck: 2 x 1 x 1 m, under the survey line y = 3. -->
+    <model name="wreck">
+      <static>true</static>
+      <pose>0 3 -3.5 0 0 0</pose>
+      <link name="link">
+        <visual name="body" gz:acoustic_lambert="-15">
+          <geometry><box><size>2 1 1</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <!-- The sidescan's target: 1 m cube, 7 m south of the line y = 0. -->
+    <model name="block">
+      <static>true</static>
+      <pose>0 -7 -3.5 0 0 0</pose>
+      <link name="link">
+        <visual name="body" gz:acoustic_lambert="-15">
+          <geometry><box><size>1 1 1</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="boat">
+      <pose>-6 0 0 0 0 0</pose>
+      <link name="base_link">
+        <inertial>
+          <mass>0.5</mass>
+          <inertia>
+            <ixx>0.05</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.05</iyy><iyz>0</iyz><izz>0.05</izz>
+          </inertia>
+        </inertial>
+        <visual name="hull">
+          <pose>0 0 0.1 0 0 0</pose>
+          <geometry><box><size>1 0.6 0.1</size></box></geometry>
+        </visual>
+        <sensor name="sidescan_port" type="custom" gz:type="sidescan_sonar">
+          <pose>0.2 0 -0.08 0 0.349 1.5708</pose>
+          <update_rate>10</update_rate>
+          <topic>boat/sidescan/port/image</topic>
+          <gz:sonar>
+            <range_max>15</range_max>
+            <samples>300</samples>
+          </gz:sonar>
+        </sensor>
+        <sensor name="sidescan_stbd" type="custom" gz:type="sidescan_sonar">
+          <pose>0.2 0 -0.08 0 0.349 -1.5708</pose>
+          <update_rate>10</update_rate>
+          <topic>boat/sidescan/stbd/image</topic>
+          <gz:sonar>
+            <range_max>15</range_max>
+            <samples>300</samples>
+          </gz:sonar>
+        </sensor>
+        <sensor name="profiler" type="custom" gz:type="profiling_sonar">
+          <pose>0.35 0 -0.08 0 1.5708 0</pose>
+          <update_rate>10</update_rate>
+          <topic>boat/profiler/detections</topic>
+          <gz:sonar>
+            <range><min>1</min><max>10</max></range>
+          </gz:sonar>
+        </sensor>
+        <sensor name="sonar_forward" type="custom" gz:type="imaging_sonar">
+          <pose>0.4 0 -0.08 0 0.2618 0</pose>
+          <update_rate>10</update_rate>
+          <topic>boat/sonar_forward/image</topic>
+          <gz:sonar>
+            <range><min>0.2</min><max>15</max></range>
+            <samples>256</samples>
+            <labels>true</labels>
+          </gz:sonar>
+        </sensor>
+      </link>
+      <link name="prop_port">
+        <pose>-0.4 0.3 0 0 0 0</pose>
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>0.0001</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.0001</iyy><iyz>0</iyz><izz>0.0001</izz>
+          </inertia>
+        </inertial>
+      </link>
+      <link name="prop_stbd">
+        <pose>-0.4 -0.3 0 0 0 0</pose>
+        <inertial>
+          <mass>0.01</mass>
+          <inertia>
+            <ixx>0.0001</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.0001</iyy><iyz>0</iyz><izz>0.0001</izz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="prop_port_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>prop_port</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+        </axis>
+      </joint>
+      <joint name="prop_stbd_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>prop_stbd</child>
+        <axis>
+          <xyz>1 0 0</xyz>
+          <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+        </axis>
+      </joint>
+      <plugin filename="gz-sim-thruster-system" name="gz::sim::systems::Thruster">
+        <namespace>boat</namespace>
+        <topic>prop_port/cmd</topic>
+        <joint_name>prop_port_joint</joint_name>
+        <thrust_coefficient>0.004</thrust_coefficient>
+        <fluid_density>1000</fluid_density>
+        <propeller_diameter>0.2</propeller_diameter>
+        <velocity_control>true</velocity_control>
+      </plugin>
+      <plugin filename="gz-sim-thruster-system" name="gz::sim::systems::Thruster">
+        <namespace>boat</namespace>
+        <topic>prop_stbd/cmd</topic>
+        <joint_name>prop_stbd_joint</joint_name>
+        <thrust_coefficient>0.004</thrust_coefficient>
+        <fluid_density>1000</fluid_density>
+        <propeller_diameter>0.2</propeller_diameter>
+        <velocity_control>true</velocity_control>
+      </plugin>
+      <plugin filename="gz-sim-hydrodynamics-system"
+              name="gz::sim::systems::Hydrodynamics">
+        <link_name>base_link</link_name>
+        <xU>-0.4</xU>
+        <yV>-8</yV>
+        <zW>-8</zW>
+        <kP>-1</kP>
+        <mQ>-1</mQ>
+        <nR>-0.3</nR>
+      </plugin>
+    </model>
+  </world>
+</sdf>

@@ -164,6 +164,10 @@ def main():
                 print(f'{stem}_labels.png')
         elif kind == 'sidescan':
             draw_sidescan(stem)
+        else:
+            # One line of a sidescan, as capture_sonar.py saves it, is not
+            # a picture.
+            continue
         print(f'{stem}.png')
     csv = out / 'gz_sonar_profiling.csv'
     if csv.exists():

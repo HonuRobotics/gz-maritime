@@ -193,6 +193,26 @@ if(BUILD_TESTING)
       ENVIRONMENT_MODIFICATION
         "GZ_SIM_SYSTEM_PLUGIN_PATH=path_list_prepend:${CMAKE_CURRENT_BINARY_DIR};LD_LIBRARY_PATH=path_list_prepend:${CMAKE_CURRENT_BINARY_DIR}")
   endif()
+
+  # The examples, run as installed. Rendering a ping without Gazebo, and
+  # drawing it.
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_render_ping test/test_render_ping.py
+    TIMEOUT 120)
+  # The mapping examples on surveys written by the test.
+  ament_add_pytest_test(test_survey_maps test/test_survey_maps.py
+    TIMEOUT 180)
+  # The seabed of the survey world against its generator.
+  ament_add_pytest_test(test_make_seabed test/test_make_seabed.py
+    TIMEOUT 120)
+  # The examples that need a sonar in a running Gazebo: a headless server
+  # on test/worlds/survey_boat.sdf, each test with a gz-transport partition
+  # of its own. They need a GPU or llvmpipe. NOCAPTURE so the server's
+  # output printed at teardown reaches the test logs.
+  ament_add_pytest_test(test_capture_sonar test/test_capture_sonar.py
+    TIMEOUT 300 NOCAPTURE)
+  ament_add_pytest_test(test_survey test/test_survey.py
+    TIMEOUT 300 NOCAPTURE)
 endif()
 
 # GZ_SIM_SYSTEM_PLUGIN_PATH for the system, PYTHONPATH for the messages.

@@ -28,10 +28,13 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <gz/math/Pose3.hh>
@@ -77,6 +80,20 @@ void WriteNpy(const std::string &_path, const std::vector<T> &_data,
   f << header;
   f.write(reinterpret_cast<const char *>(_data.data()),
     static_cast<std::streamsize>(_data.size() * sizeof(T)));
+}
+
+//////////////////////////////////////////////////
+/// \brief Create the output directory if it is missing.
+/// \param[in] _out The directory.
+/// \return True when the directory exists afterward.
+bool MakeDirectory(const std::string &_out)
+{
+  std::error_code error;
+  std::filesystem::create_directories(_out, error);
+  if (std::filesystem::is_directory(_out, error))
+    return true;
+  std::cerr << "cannot create the directory [" << _out << "]\n";
+  return false;
 }
 
 //////////////////////////////////////////////////
@@ -167,18 +184,33 @@ int Imaging(const std::string &_scene, const std::string &_out,
     const auto eq = o.find('=');
     const std::string key = o.substr(0, eq);
     const std::string value = eq == std::string::npos ? "" : o.substr(eq + 1);
-    if (key == "sidelobe")
-      c.sidelobeLevelDb = std::stod(value);
-    else if (key == "dynamic_range")
-      c.dynamicRangeDb = std::stod(value);
-    else if (key == "name")
-      suffix = "_" + value;
-    else
+    try
     {
-      std::cerr << "unknown setting [" << o << "]\n";
+      if (key == "sidelobe")
+        c.sidelobeLevelDb = std::stod(value);
+      else if (key == "dynamic_range")
+        c.dynamicRangeDb = std::stod(value);
+      else if (key == "name")
+        suffix = "_" + value;
+      else
+      {
+        std::cerr << "unknown setting [" << o << "]\n";
+        return 1;
+      }
+    }
+    catch (const std::exception &)
+    {
+      std::cerr << "not a number in [" << o << "]\n";
       return 1;
     }
   }
+  if (_scene != "A" && _scene != "B" && _scene != "C")
+  {
+    std::cerr << "unknown scene [" << _scene << "]\n";
+    return 1;
+  }
+  if (!MakeDirectory(_out))
+    return 1;
   Pose3d pose;
   const auto scene = Scene(_scene, pose);
   sonar::Engine engine(c, HarborWater());
@@ -204,6 +236,8 @@ int Imaging(const std::string &_scene, const std::string &_out,
 //////////////////////////////////////////////////
 int Sidescan(const std::string &_out)
 {
+  if (!MakeDirectory(_out))
+    return 1;
   sonar::SonarConfig c = sonar::OmniscanSidescan();
   c.rangeMax = 20.0;
   c.samples = 400;
@@ -250,6 +284,8 @@ int Sidescan(const std::string &_out)
 //////////////////////////////////////////////////
 int Profiling(const std::string &_out)
 {
+  if (!MakeDirectory(_out))
+    return 1;
   sonar::SonarConfig c = sonar::SurveyorProfiling();
   c.rangeMax = 30.0;
   const auto scene = PassScene();
