@@ -32,7 +32,7 @@ import subprocess
 import tempfile
 import uuid
 
-from conftest import launch_sim, poll_until
+from conftest import launch_sim, poll_until, stop_ros_daemon
 import pytest
 from test_multi_vehicle_demo import gz, MISSING, model_pose, nodes, ros, stop, wait_sim_seconds
 from test_robotx_2026 import EXPECTED, launch_file
@@ -57,6 +57,8 @@ def sim(request):
                GZ_PARTITION=f'test_{uuid.uuid4().hex[:8]}',
                ROS_DOMAIN_ID=str(int(uuid.uuid4().hex[:2], 16) % 100 + 1),
                ROS_HOME=tempfile.mkdtemp(prefix='kai_robotx_2026_'))
+    # Added before the launch so it runs after the launch is down.
+    request.addfinalizer(lambda: stop_ros_daemon(env))
     launch_sim(request, 'robotx 2026 launch',
                ['ros2', 'launch', 'kai_bringup', 'robotx_2026.launch.py',
                 f'course:={COURSE}', 'gazebo_gui:=false'],

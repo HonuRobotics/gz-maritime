@@ -37,7 +37,8 @@ import uuid
 
 from ament_index_python.packages import (get_package_share_directory,
                                          PackageNotFoundError)
-from conftest import launch_sim, make_cli, poll_until, stop_process_group
+from conftest import (launch_sim, make_cli, poll_until, stop_process_group,
+                      stop_ros_daemon)
 import pytest
 
 VEHICLE_PACKAGES = ('blueboat_gazebo', 'bluerov2_gazebo', 'x500_gazebo')
@@ -120,6 +121,8 @@ def sim(request):
                GZ_PARTITION=f'test_{uuid.uuid4().hex[:8]}',
                ROS_DOMAIN_ID=str(int(uuid.uuid4().hex[:2], 16) % 100 + 1),
                ROS_HOME=tempfile.mkdtemp(prefix='kai_multi_vehicle_'))
+    # Added before the launch so it runs after the launch is down.
+    request.addfinalizer(lambda: stop_ros_daemon(env))
     launch_sim(request, 'demo launch',
                ['ros2', 'launch', 'kai_bringup', 'multi_vehicle_demo.launch.py',
                 'world:=open_water.sdf', 'gazebo_gui:=false'],

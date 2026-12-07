@@ -41,7 +41,8 @@ import statistics
 import tempfile
 import uuid
 
-from conftest import launch_sim, make_cli, poll_until, stop_process_group
+from conftest import (launch_sim, make_cli, poll_until, stop_process_group,
+                      stop_ros_daemon)
 import pytest
 
 WORLD_NAME = 'default'
@@ -196,6 +197,8 @@ def demo(request):
                GZ_PARTITION=f'test_{uuid.uuid4().hex[:8]}',
                ROS_DOMAIN_ID=str(int(uuid.uuid4().hex[:2], 16) % 100 + 1),
                ROS_HOME=home)
+    # Added before the launch so it runs after the launch is down.
+    request.addfinalizer(lambda: stop_ros_daemon(env))
     launch_sim(request, 'acoustic demo',
                ['ros2', 'launch', 'kai_custom_vehicle', 'acoustic_demo.launch.xml',
                 'gazebo_gui:=false', *scene['args']],
