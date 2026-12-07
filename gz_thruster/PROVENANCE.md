@@ -12,3 +12,10 @@ our delta and nothing else. To see it against a newer upstream:
 Keep the delta small and additive. It is intended to go upstream, and the
 file has been nearly static across releases — one line changed between
 10.4.0 and 10.5.0.
+
+Deltas:
+
+1. `<i_gain>` and `<d_gain>` were read only when the element was absent
+   (`if (!_sdf->HasElement("i_gain"))`), so a value given in SDF was
+   ignored. The two conditions lost their `!`. gz-sim `main` has the same
+   fix.

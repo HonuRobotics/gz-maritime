@@ -81,6 +81,26 @@ if(BUILD_TESTING)
     gz-common::gz-common
     gz-transport::gz-transport
     gz-msgs::gz-msgs)
+
+  # The plugin in a running world: the test drives a headless server over a
+  # world it writes itself, and reads the wrench, the joint command and the
+  # topics of the thruster. It has a main of its own, for a transport
+  # partition per process and a sink on the server's log.
+  ament_add_gtest(thruster_test test/thruster_test.cc
+    SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET thruster_test)
+    target_link_libraries(thruster_test
+      gz-sim::core
+      gz-math::gz-math
+      gz-common::gz-common
+      gz-transport::gz-transport
+      gz-msgs::gz-msgs)
+    # The server loads the plugin by filename off GZ_SIM_SYSTEM_PLUGIN_PATH,
+    # which the install hook only sets for a sourced workspace. Point it at
+    # the build tree so the test runs before install.
+    set_tests_properties(thruster_test PROPERTIES
+      ENVIRONMENT "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
 endif()
 
 # GZ_SIM_SYSTEM_PLUGIN_PATH hook so gz-sim finds this package's system plugin
