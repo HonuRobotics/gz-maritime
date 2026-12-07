@@ -126,7 +126,9 @@ colcon test --packages-select gz_waves_buoyancy
   - densities it cannot use are reported and the defaults float the box; a
     marked mesh falls, with one warning;
   - nothing is pushed while the world is paused; after a reset the box
-    floats as before and the world keeps its tag.
+    floats as before and the world keeps its tag;
+  - a reset floats again a box that had been removed, and puts the tag back
+    on a world the system was added to after it started.
 - `hydrodynamics_waves_test`: two neutral spheres damped by
   `gz_hydrodynamics` under the same wave. The one 0.6 m down swings 0.37 m,
   the one 5 m down 0.12 m, as e^(-k d) predicts. With the still water of

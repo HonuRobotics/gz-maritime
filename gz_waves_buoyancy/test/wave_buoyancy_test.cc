@@ -28,12 +28,16 @@
 #include <gz/common/Console.hh>
 #include <gz/common/Filesystem.hh>
 #include <gz/math/Helpers.hh>
+#include <gz/msgs/boolean.pb.h>
+#include <gz/msgs/entity.pb.h>
+#include <gz/msgs/entity_plugin_v.pb.h>
 #include <gz/sim/EntityComponentManager.hh>
 #include <gz/sim/TestFixture.hh>
 #include <gz/sim/Util.hh>
 #include <gz/sim/components/Model.hh>
 #include <gz/sim/components/Name.hh>
 #include <gz/sim/components/World.hh>
+#include <gz/transport/Node.hh>
 #include <spdlog/sinks/base_sink.h>
 
 #include "gz/sim/components/WaveCoupling.hh"
@@ -478,6 +482,81 @@ TEST(WaveBuoyancy, FloatsAndStaysTaggedAfterAReset)
   const auto balloon = world.From("balloon", 0.0);
   ASSERT_FALSE(balloon.empty());
   EXPECT_NEAR(5.0, balloon.back().pose.Pos().Z(), 0.01);
+}
+
+//////////////////////////////////////////////////
+/// A reset brings back a body that was taken out of the world, and nothing
+/// reports it as a new one: it floats again only because Reset has the
+/// system look every link over. Without that it would fall 78 m in these
+/// 4 s.
+TEST(WaveBuoyancy, FloatsABodyAResetBringsBack)
+{
+  WaveWorld world("flat.sdf");
+  ASSERT_TRUE(world.Run(1.0));
+  ASSERT_FALSE(world.From("floater", 0.9).empty());
+
+  transport::Node node;
+  msgs::Entity floater;
+  floater.set_name("floater");
+  floater.set_type(msgs::Entity::MODEL);
+  msgs::Boolean reply;
+  bool result{false};
+  ASSERT_TRUE(node.Request("/world/flat/remove", floater, 5000, reply,
+      result));
+  ASSERT_TRUE(result && reply.data());
+  ASSERT_TRUE(world.Run(0.5));
+  world.samples.clear();
+  ASSERT_TRUE(world.Run(0.1));
+  ASSERT_TRUE(world.From("floater", 0.0).empty());
+  // The others float on without it.
+  ASSERT_FALSE(world.From("trimmed", 0.0).empty());
+
+  world.fixture.Server()->ResetAll();
+  world.samples.clear();
+  ASSERT_TRUE(world.Run(4.0));
+  const auto box = world.From("floater", 0.0);
+  ASSERT_FALSE(box.empty());
+  EXPECT_NEAR(4.0, box.back().t, 0.01);
+  for (const auto &s : box)
+    ASSERT_NEAR(kRest, s.pose.Pos().Z(), 0.01) << s.t;
+}
+
+//////////////////////////////////////////////////
+/// A system added to a world that was already up is not part of what a
+/// reset restores: the reset takes the tag off the world, and Reset puts it
+/// back, so gz_hydrodynamics goes on damping against the waves.
+TEST(WaveBuoyancy, AResetKeepsTheTagOfASystemAddedLater)
+{
+  WaveWorld world("added_later.sdf");
+  transport::Node node;
+  msgs::EntityPlugin_V add;
+  auto *plugin = add.add_plugins();
+  plugin->set_filename("gz-maritime-wave-buoyancy-system");
+  plugin->set_name("gz::sim::maritime::WaveBuoyancy");
+  msgs::Boolean reply;
+  bool result{false};
+  ASSERT_TRUE(node.Request("/world/added_later/entity/system/add", add, 5000,
+      reply, result));
+  ASSERT_TRUE(result && reply.data());
+
+  ASSERT_TRUE(world.Run(2.0));
+  EXPECT_TRUE(world.coupled);
+  // The first step ran before the system was there: the box settles from
+  // the little it fell.
+  auto box = world.From("floater", 1.9);
+  ASSERT_FALSE(box.empty());
+  EXPECT_NEAR(kRest, box.back().pose.Pos().Z(), 0.01);
+
+  world.fixture.Server()->ResetAll();
+  world.samples.clear();
+  world.coupled = false;
+  ASSERT_TRUE(world.Run(4.0));
+  EXPECT_TRUE(world.coupled);
+  box = world.From("floater", 0.0);
+  ASSERT_FALSE(box.empty());
+  EXPECT_NEAR(4.0, box.back().t, 0.01);
+  for (const auto &s : box)
+    ASSERT_NEAR(kRest, s.pose.Pos().Z(), 0.01) << s.t;
 }
 
 //////////////////////////////////////////////////

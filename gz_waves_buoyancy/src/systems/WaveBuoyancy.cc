@@ -187,7 +187,9 @@ void WaveBuoyancy::PostUpdate(const UpdateInfo &,
 void WaveBuoyancy::Reset(const UpdateInfo &, EntityComponentManager &_ecm)
 {
   this->dataPtr->marked.Reset();
-  // A reset restores the world as it started; the tag stays either way.
+  // A reset restores the world as it started, which is without the tag
+  // when this system was added to a world already up; the tag stays
+  // either way.
   const Entity world = this->dataPtr->world;
   if (world != kNullEntity &&
       !_ecm.EntityHasComponentType(world, components::WaveCoupling::typeId))

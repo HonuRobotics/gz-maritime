@@ -86,9 +86,12 @@ if(BUILD_TESTING)
     target_link_libraries(wave_buoyancy_test
       gz_waves::gz_waves gz-sim::core gz-common::gz-common)
     # The plugin library is loaded by name from the build tree so the test
-    # runs before install; the wave engine comes from the install.
+    # runs before install; the wave engine comes from the install. Two cases
+    # call services of their world, so the test keeps to a partition of its
+    # own.
     set_tests_properties(wave_buoyancy_test PROPERTIES
-      ENVIRONMENT "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH}")
+      ENVIRONMENT
+      "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};GZ_PARTITION=gz_wave_buoyancy_test")
   endif()
 
   # The water moves with the waves: a damped body is carried by them in a
