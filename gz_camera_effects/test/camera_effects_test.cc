@@ -29,6 +29,7 @@
 
 #include <gz/msgs/boolean.pb.h>
 #include <gz/msgs/entity_factory.pb.h>
+#include <gz/msgs/entity_plugin_v.pb.h>
 #include <gz/msgs/image.pb.h>
 #include <gz/msgs/param.pb.h>
 
@@ -687,6 +688,53 @@ TEST(CameraGlare, ABrokenShaderLeavesTheImage)
   EXPECT_GE(images.Count(), before + 5);
   EXPECT_LT(Changed(*plain, *glared), 10)
       << "a pass with a broken shader changed the image";
+}
+
+//////////////////////////////////////////////////
+// Rendered: gz-sim's lens flare on a camera keeps working when a pass of
+// ours goes in front of it. The flare is the camera's own pass, on from
+// the first frames; a glare added while the world runs goes before it, so
+// the bridge takes the flare out and puts it back. Taken out, the flare
+// is destroyed, and it would use its missing ray query the next time the
+// sun is in view. The glare is added disabled, so the image is the
+// flare's alone before and after.
+TEST(CameraGlare, TheCamerasOwnLensFlareKeepsWorking)
+{
+  Images flared("/flare/flared");
+  Images reference("/flare/reference");
+  State state(Topic("flare", "flared", "state"));
+  auto server = Start("flare.sdf");
+  const auto before = Frame(*server, flared, 5);
+  REQUIRE_RENDERING(before);
+  const auto plain = Frame(*server, reference, 2);
+  ASSERT_TRUE(plain);
+  ASSERT_GT(Changed(*before, *plain), 100) << "no lens flare to begin with";
+
+  const auto sensor = server->EntityByName("camera");
+  ASSERT_TRUE(sensor);
+  msgs::EntityPlugin_V req;
+  req.mutable_entity()->set_id(*sensor);
+  auto *plugin = req.add_plugins();
+  plugin->set_name("gz::sim::maritime::CameraGlare");
+  plugin->set_filename("gz-maritime-camera-effects-system");
+  plugin->set_innerxml("<enabled>false</enabled>");
+  transport::Node node;
+  msgs::Boolean rep;
+  bool result{false};
+  ASSERT_TRUE(node.Request("/world/flare/entity/system/add", req, 5000, rep,
+                           result));
+  ASSERT_TRUE(result && rep.data());
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 30))
+      << "the glare never went on the camera";
+
+  // Frames with the sun in view, after the flare was taken out and put back
+  const std::uint64_t seen = flared.Count();
+  const auto after = Frame(*server, flared, 5);
+  ASSERT_TRUE(after) << "the camera stopped";
+  EXPECT_GE(flared.Count(), seen + 5);
+  EXPECT_EQ(state.Value("drawing"), 0.0);
+  EXPECT_LT(Changed(*before, *after), 10) << "the flare is not as it was";
 }
 
 //////////////////////////////////////////////////

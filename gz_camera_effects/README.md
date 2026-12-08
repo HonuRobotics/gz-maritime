@@ -99,6 +99,11 @@ plugin's data, so it is destroyed first: its destructor waits for a
 callback in progress, and none comes after. `CameraGlare.cc` is the
 smallest example; `gz_lens_drops` uses a map.
 
+The camera's own passes stay as they were when a pass of ours goes in
+front of them. The camera only adds a pass at the end, so the bridge takes
+them out and puts them back in order; gz-rendering's lens flare forgets
+its scene when taken out, and the bridge gives it back.
+
 ## Cost
 
 On an NVIDIA RTX 3080, a 1920x1080 camera at 30 Hz over FFT waves,
@@ -137,6 +142,8 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   disabled or with nothing to draw; a sun behind the camera not showing;
   the bloom next to a bright panel, with the panel's own level kept; a
   shader that does not compile leaves the image as it is.
+- **The camera's own passes**: gz-sim's lens flare on a camera keeps
+  working when a glare added at run time goes in front of it.
 
 The pass's map, and the order of two passes on one camera, are tested in
 `gz_lens_drops`, which uses both.

@@ -38,6 +38,7 @@
 #include <gz/common/Console.hh>
 #include <gz/math/Angle.hh>
 #include <gz/rendering/Camera.hh>
+#include <gz/rendering/LensFlarePass.hh>
 #include <gz/rendering/Scene.hh>
 #include <gz/rendering/ogre2/Ogre2RenderEngine.hh>
 #include <gz/rendering/ogre2/Ogre2RenderPass.hh>
@@ -554,11 +555,21 @@ int camera_pass_ogre2_attach(camera_pass_t _pass, void *_camera, int _order)
     }
     else
     {
-      // The camera only adds at the end: all out, and back in order
+      // The camera only adds at the end: all out, and back in order.
+      // Taking a pass out destroys it, and gz-rendering's lens flare
+      // drops its scene's ray query there: only gz-sim's LensFlare gives
+      // it one, once, and the flare would use the missing one the next
+      // time the sun is in view. It is given its scene again.
       for (const auto &pass : before)
         camera->RemoveRenderPass(pass);
       for (const auto &pass : sorted)
+      {
         camera->AddRenderPass(pass);
+        const auto flare =
+            std::dynamic_pointer_cast<gz::rendering::LensFlarePass>(pass);
+        if (flare)
+          flare->Init(camera->Scene());
+      }
     }
     // The camera owns it now; the handle keeps only the link
     handle->pass.reset();
