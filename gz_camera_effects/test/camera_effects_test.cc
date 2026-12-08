@@ -36,6 +36,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -735,6 +736,588 @@ TEST(CameraGlare, TheCamerasOwnLensFlareKeepsWorking)
   EXPECT_GE(flared.Count(), seen + 5);
   EXPECT_EQ(state.Value("drawing"), 0.0);
   EXPECT_LT(Changed(*before, *after), 10) << "the flare is not as it was";
+}
+
+namespace
+{
+/// \brief A topic of a camera's pipeline.
+/// \param[in] _world The world.
+/// \param[in] _model The camera's model.
+/// \param[in] _leaf `set` or `state`.
+/// \return The topic.
+std::string PipelineTopic(const std::string &_world,
+                          const std::string &_model, const std::string &_leaf)
+{
+  return "/world/" + _world + "/model/" + _model +
+      "/link/link/sensor/camera/pipeline/" + _leaf;
+}
+
+/// \brief A byte of an sRGB image as linear light.
+double Linear(char _byte)
+{
+  const double c = static_cast<unsigned char>(_byte) / 255.0;
+  return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+
+/// \brief A pixel's linear red, green and blue, of an image 160 wide.
+std::array<double, 3> Pixel(const std::string &_image, int _u, int _v)
+{
+  const std::size_t k = (static_cast<std::size_t>(_v) * 160u + _u) * 3u;
+  return {Linear(_image[k]), Linear(_image[k + 1]), Linear(_image[k + 2])};
+}
+
+/// \brief Where the dark pole is in a row: the mean column of the pixels
+/// under a third of the wall's brightness.
+double PoleAt(const std::string &_image, int _v)
+{
+  const double wall = Pixel(_image, 20, _v)[1];
+  double sum = 0.0;
+  int n = 0;
+  for (int u = 0; u < 160; ++u)
+  {
+    if (Pixel(_image, u, _v)[1] < wall / 3.0)
+    {
+      sum += u;
+      ++n;
+    }
+  }
+  return n > 0 ? sum / n : -1.0;
+}
+
+/// \brief Where the dark bar is in a column: the mean row of the pixels
+/// in the image's top half under a third of the wall's brightness.
+double BarAt(const std::string &_image, int _u)
+{
+  const double wall = Pixel(_image, _u, 50)[1];
+  double sum = 0.0;
+  int n = 0;
+  for (int v = 2; v < 55; ++v)
+  {
+    if (Pixel(_image, _u, v)[1] < wall / 3.0)
+    {
+      sum += v;
+      ++n;
+    }
+  }
+  return n > 0 ? sum / n : -1.0;
+}
+
+/// \brief The root mean square of what changed between two frames, in
+/// linear light, in one channel, over a rectangle of pixels.
+double Grain(const std::string &_a, const std::string &_b, int _channel,
+             int _u0, int _u1, int _v0, int _v1)
+{
+  double sum = 0.0;
+  int n = 0;
+  for (int v = _v0; v < _v1; ++v)
+  {
+    for (int u = _u0; u < _u1; ++u)
+    {
+      const double d = Pixel(_a, u, v)[_channel] - Pixel(_b, u, v)[_channel];
+      sum += d * d;
+      ++n;
+    }
+  }
+  return std::sqrt(sum / n);
+}
+}  // namespace
+
+//////////////////////////////////////////////////
+// Without rendering: the parameters on the set topic, held to their
+// ranges; a camera on a link turning at 1 rad/s about the world's z yaws
+// at 1 rad/s, a still one at 0, and one with no rolling shutter does not
+// ask; rates on the topic are added to the link's.
+TEST(CameraPipeline, TheSetTopicAndTheCamerasTurning)
+{
+  State still(PipelineTopic("pipeline_headless", "still", "state"));
+  State spinner(PipelineTopic("pipeline_headless", "spinner", "state"));
+  State global(PipelineTopic("pipeline_headless", "global", "state"));
+  ServerConfig config;
+  config.SetSdfFile(
+      common::joinPaths(TEST_WORLD_DIR, "pipeline_headless.sdf"));
+  Server server(config);
+  // A second in: the joint is up to speed
+  ASSERT_TRUE(StepUntil(server, [&]() { return still.Seen() > 5 &&
+      spinner.Seen() > 5 && global.Seen() > 5; }, 40));
+  EXPECT_DOUBLE_EQ(still.Value("yaw_rate"), 0.0);
+  EXPECT_NEAR(spinner.Value("yaw_rate"), 1.0, 0.02);
+  EXPECT_NEAR(spinner.Value("pitch_rate"), 0.0, 1e-6);
+  EXPECT_DOUBLE_EQ(global.Value("yaw_rate"), 0.0)
+      << "the turning is read with no rolling shutter to skew";
+  // The defaults
+  EXPECT_DOUBLE_EQ(global.Value("white_balance_g"), 1.0);
+  EXPECT_DOUBLE_EQ(global.Value("exposure"), 0.0);
+  EXPECT_DOUBLE_EQ(global.Value("noise"), 0.0);
+  EXPECT_DOUBLE_EQ(global.Value("compression"), 0.0);
+  EXPECT_DOUBLE_EQ(still.Value("readout_time"), 0.02);
+
+  ASSERT_TRUE(Set(PipelineTopic("pipeline_headless", "still", "set"),
+      {{"noise", 3.0}, {"exposure", -1.5}, {"white_balance_b", 0.5},
+       {"yaw_rate", 2.0}, {"zoom", 4.0}}));
+  ASSERT_TRUE(StepUntil(server,
+      [&]() { return still.Value("exposure") == -1.5; }, 30));
+  EXPECT_DOUBLE_EQ(still.Value("noise"), 1.0);
+  EXPECT_DOUBLE_EQ(still.Value("white_balance_b"), 0.5);
+  EXPECT_DOUBLE_EQ(still.Value("white_balance_r"), 1.0);
+  EXPECT_DOUBLE_EQ(still.Value("yaw_rate"), 2.0);
+
+  // No camera turns faster than 50 rad/s, whatever it is told
+  ASSERT_TRUE(Set(PipelineTopic("pipeline_headless", "still", "set"),
+      {{"yaw_rate", -80.0}, {"pitch_rate", 80.0}, {"roll_rate", 80.0}}));
+  ASSERT_TRUE(StepUntil(server,
+      [&]() { return still.Value("yaw_rate") < 0.0; }, 30));
+  EXPECT_DOUBLE_EQ(still.Value("yaw_rate"), -50.0);
+  EXPECT_DOUBLE_EQ(still.Value("pitch_rate"), 50.0);
+  EXPECT_DOUBLE_EQ(still.Value("roll_rate"), 50.0);
+
+  ASSERT_TRUE(Set(PipelineTopic("pipeline_headless", "spinner", "set"),
+      {{"yaw_rate", 2.0}}));
+  ASSERT_TRUE(StepUntil(server,
+      [&]() { return spinner.Value("yaw_rate") > 2.5; }, 30));
+  EXPECT_NEAR(spinner.Value("yaw_rate"), 3.0, 0.02);
+}
+
+//////////////////////////////////////////////////
+// Rendered: at its defaults the pipeline leaves the image as it is, and
+// the pass is off. Then one at a time: a white balance and an exposure
+// scale the light as they say; vignetting darkens a corner by the fourth
+// power's share and leaves the middle.
+TEST(CameraPipeline, GainsAndVignette)
+{
+  Images images("/pipeline/full");
+  Images plainImages("/pipeline/plain");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  const auto plain = Frame(*server, plainImages, 2);
+  const auto same = Frame(*server, images, 2);
+  ASSERT_TRUE(plain);
+  ASSERT_TRUE(same);
+  EXPECT_EQ(state.Value("drawing"), 0.0) << "the pass on at its defaults";
+  EXPECT_LT(Changed(*plain, *same), 10);
+  const auto wall = Pixel(*plain, 30, 60);
+  ASSERT_GT(wall[1], 0.1) << "the wall does not glow";
+  const std::string set = PipelineTopic("pipeline", "full", "set");
+
+  ASSERT_TRUE(Set(set, {{"white_balance_g", 0.5}, {"white_balance_b", 0.25}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("white_balance_b") == 0.25; }, 30));
+  auto frame = Frame(*server, images, 3);
+  ASSERT_TRUE(frame);
+  EXPECT_EQ(state.Value("drawing"), 1.0);
+  auto p = Pixel(*frame, 30, 60);
+  EXPECT_NEAR(p[0], wall[0], 0.02);
+  EXPECT_NEAR(p[1], 0.5 * wall[1], 0.02);
+  EXPECT_NEAR(p[2], 0.25 * wall[2], 0.02);
+
+  ASSERT_TRUE(Set(set, {{"white_balance_g", 1.0}, {"white_balance_b", 1.0},
+                        {"exposure", -1.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("exposure") == -1.0; }, 30));
+  frame = Frame(*server, images, 3);
+  ASSERT_TRUE(frame);
+  p = Pixel(*frame, 30, 60);
+  for (int c = 0; c < 3; ++c)
+    EXPECT_NEAR(p[c], 0.5 * wall[c], 0.02) << "a stop down, channel " << c;
+
+  ASSERT_TRUE(Set(set, {{"exposure", 0.0}, {"vignette", 0.6}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("vignette") == 0.6; }, 30));
+  frame = Frame(*server, images, 3);
+  ASSERT_TRUE(frame);
+  // A corner pixel: its distance from the middle over the corner's own,
+  // squared, r2, loses 0.6 r2 (2 - r2)
+  const double aspect = 160.0 / 120.0;
+  const double cx = ((3 + 0.5) / 160.0 - 0.5) * aspect;
+  const double cy = (3 + 0.5) / 120.0 - 0.5;
+  const double r2 = (cx * cx + cy * cy) / (0.25 * (aspect * aspect + 1.0));
+  const double left = 1.0 - 0.6 * r2 * (2.0 - r2);
+  const auto corner = Pixel(*frame, 3, 3);
+  const auto cornerPlain = Pixel(*plain, 3, 3);
+  std::cout << "vignette: a corner keeps " << corner[1] / cornerPlain[1]
+            << " (expected " << left << ")\n";
+  EXPECT_NEAR(corner[1], left * cornerPlain[1], 0.02);
+  // Near the middle, beside the pole, next to nothing is lost
+  EXPECT_NEAR(Pixel(*frame, 70, 60)[1], Pixel(*plain, 70, 60)[1], 0.01);
+}
+
+//////////////////////////////////////////////////
+// Rendered: a camera yawing at 2 rad/s with a rolling shutter of 30 ms
+// shows the pole leaning, its foot to the right of its head by the skew;
+// yawing the other way, to the left; with a global shutter it stands up.
+TEST(CameraPipeline, ARollingShutterLeansAPole)
+{
+  Images images("/pipeline/full");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  const std::string set = PipelineTopic("pipeline", "full", "set");
+  ASSERT_NEAR(PoleAt(*first, 10), PoleAt(*first, 110), 0.5)
+      << "the pole does not stand up to begin with";
+
+  // The skew from the first row to the last, in pixels, and between rows
+  // 10 and 110 of 120
+  const double skew = 2.0 * 0.03 / (2.0 * std::tan(0.6)) * 160.0;
+  const double expected = skew * 100.0 / 120.0;
+  ASSERT_TRUE(Set(set, {{"readout_time", 0.03}, {"yaw_rate", 2.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("yaw_rate") == 2.0; }, 30));
+  auto frame = Frame(*server, images, 3);
+  ASSERT_TRUE(frame);
+  double lean = PoleAt(*frame, 110) - PoleAt(*frame, 10);
+  std::cout << "rolling shutter: the pole's foot is " << lean
+            << " pixels to the right of its head (expected " << expected
+            << ")\n";
+  EXPECT_NEAR(lean, expected, 1.5);
+  // The middle row is where it was: the frame is the middle row's
+  EXPECT_NEAR(PoleAt(*frame, 60), PoleAt(*first, 60), 0.75);
+
+  ASSERT_TRUE(Set(set, {{"yaw_rate", -2.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("yaw_rate") == -2.0; }, 30));
+  frame = Frame(*server, images, 3);
+  ASSERT_TRUE(frame);
+  EXPECT_NEAR(PoleAt(*frame, 110) - PoleAt(*frame, 10), -expected, 1.5);
+
+  ASSERT_TRUE(Set(set, {{"readout_time", 0.0}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("readout_time") == 0.0; }, 30));
+  frame = Frame(*server, images, 3);
+  ASSERT_TRUE(frame);
+  EXPECT_NEAR(PoleAt(*frame, 110), PoleAt(*frame, 10), 0.5);
+  EXPECT_EQ(state.Value("drawing"), 0.0);
+}
+
+//////////////////////////////////////////////////
+// Rendered: noise makes two frames of a still scene differ, and leaves
+// the wall as bright on the whole; compression leaves far fewer colours
+// in a smooth image, in blocks of 8 pixels with steps between them.
+TEST(CameraPipeline, NoiseAndCompression)
+{
+  Images images("/pipeline/full");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto still = Frame(*server, images, 3);
+  REQUIRE_RENDERING(still);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  const std::string set = PipelineTopic("pipeline", "full", "set");
+  const auto again = Frame(*server, images, 2);
+  ASSERT_TRUE(again);
+  ASSERT_LT(Changed(*still, *again), 10) << "the scene is not still";
+
+  ASSERT_TRUE(Set(set, {{"noise", 0.5}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("noise") == 0.5; }, 30));
+  const auto a = Frame(*server, images, 2);
+  const auto b = Frame(*server, images, 2);
+  ASSERT_TRUE(a);
+  ASSERT_TRUE(b);
+  // Grain is a few levels of a byte: count the bytes that moved by more
+  // than 2 between two frames of a still scene
+  int moved = 0;
+  ASSERT_EQ(a->size(), b->size());
+  for (std::size_t k = 0; k < a->size(); ++k)
+  {
+    if (std::abs(static_cast<unsigned char>((*a)[k]) -
+                 static_cast<unsigned char>((*b)[k])) > 2)
+    {
+      ++moved;
+    }
+  }
+  std::cout << "noise: " << moved << " of " << a->size()
+            << " bytes moved between two frames\n";
+  EXPECT_GT(moved, static_cast<int>(a->size() / 4))
+      << "the same noise in two frames";
+  EXPECT_LT(Changed(*a, *b), 100) << "noise of more than 24 levels";
+  double mean = 0.0;
+  double quiet = 0.0;
+  int n = 0;
+  for (int v = 5; v < 115; v += 3)
+    for (int u = 5; u < 60; u += 3)
+    {
+      mean += Pixel(*a, u, v)[1];
+      quiet += Pixel(*still, u, v)[1];
+      ++n;
+    }
+  std::cout << "noise: the wall's mean " << mean / n << " (" << quiet / n
+            << " without)\n";
+  EXPECT_NEAR(mean / n, quiet / n, 0.01 * quiet / n) << "noise has a bias";
+
+  // A smooth image to compress: the wall under strong vignetting
+  ASSERT_TRUE(Set(set, {{"noise", 0.0}, {"vignette", 0.9}}));
+  ASSERT_TRUE(StepUntil(*server, [&]() { return
+      state.Value("vignette") == 0.9 && state.Value("noise") == 0.0; }, 30));
+  const auto smooth = Frame(*server, images, 3);
+  ASSERT_TRUE(smooth);
+  ASSERT_TRUE(Set(set, {{"compression", 0.8}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("compression") == 0.8; }, 30));
+  const auto squeezed = Frame(*server, images, 3);
+  ASSERT_TRUE(squeezed);
+  const auto colours = [](const std::string &_image)
+  {
+    std::set<std::uint32_t> seen;
+    for (std::size_t k = 0; k + 2 < _image.size(); k += 3)
+    {
+      seen.insert((static_cast<unsigned char>(_image[k]) << 16) |
+                  (static_cast<unsigned char>(_image[k + 1]) << 8) |
+                  static_cast<unsigned char>(_image[k + 2]));
+    }
+    return seen.size();
+  };
+  // Steps between neighbours across a block's edge, and inside a block,
+  // in the left of the image, away from the pole
+  double across = 0.0;
+  double inside = 0.0;
+  int acrossN = 0;
+  int insideN = 0;
+  for (int v = 4; v < 116; ++v)
+    for (int u = 0; u < 55; ++u)
+    {
+      const double step =
+          std::abs(Pixel(*squeezed, u + 1, v)[1] - Pixel(*squeezed, u, v)[1]);
+      if (u % 8 == 7)
+      {
+        across += step;
+        ++acrossN;
+      }
+      else
+      {
+        inside += step;
+        ++insideN;
+      }
+    }
+  across /= acrossN;
+  inside /= insideN;
+  std::cout << "compression: " << colours(*squeezed) << " colours ("
+            << colours(*smooth) << " before); steps of " << across
+            << " across blocks, " << inside << " inside\n";
+  EXPECT_LT(colours(*squeezed), colours(*smooth) / 2);
+  EXPECT_GT(across, 2.0 * inside) << "no blocks";
+}
+
+//////////////////////////////////////////////////
+// Rendered: under a rolling shutter of 50 ms, a camera pitching nose up at
+// 3 rad/s stretches the image up and down from its middle, so the bar a
+// fifth of the way down rises by what the skew says; pitching down, it
+// sinks. Rolling right side down at 4 rad/s, the pole bends: both its ends
+// move right, by what the skew's turn says; rolling the other way, left.
+TEST(CameraPipeline, APitchStretchesAndARollBends)
+{
+  Images images("/pipeline/full");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  const std::string set = PipelineTopic("pipeline", "full", "set");
+  const double bar = BarAt(*first, 40);
+  ASSERT_GT(bar, 15.0) << "the bar is not where the world puts it";
+  ASSERT_LT(bar, 35.0) << "the bar is not where the world puts it";
+
+  const double readout = 0.05;
+  const double aspect = 160.0 / 120.0;
+  const double tanV = std::tan(0.6) / aspect;
+  for (const double pitch : {3.0, -3.0})
+  {
+    ASSERT_TRUE(Set(set, {{"readout_time", readout}, {"pitch_rate", pitch}}));
+    ASSERT_TRUE(StepUntil(*server,
+        [&]() { return state.Value("pitch_rate") == pitch; }, 30));
+    const auto frame = Frame(*server, images, 3);
+    ASSERT_TRUE(frame);
+    // A row at v is shown from v - down (v - 0.5): the bar, at v0 in a
+    // still frame, is shown where that is v0
+    const double down = pitch * readout / (2.0 * tanV);
+    const double v0 = (bar + 0.5) / 120.0;
+    const double expected = (v0 - 0.5 * down) / (1.0 - down) * 120.0 - 0.5;
+    std::cout << "rolling shutter, pitching at " << pitch << " rad/s: the "
+              << "bar at row " << BarAt(*frame, 40) << " (" << bar
+              << " still, " << expected << " expected)\n";
+    EXPECT_NEAR(BarAt(*frame, 40), expected, 0.75) << "pitching at " << pitch;
+    EXPECT_NEAR(PoleAt(*frame, 110), PoleAt(*frame, 10), 0.75)
+        << "a pitch leaned the pole";
+  }
+
+  for (const double roll : {4.0, -4.0})
+  {
+    ASSERT_TRUE(Set(set, {{"pitch_rate", 0.0}, {"roll_rate", roll}}));
+    ASSERT_TRUE(StepUntil(*server,
+        [&]() { return state.Value("roll_rate") == roll; }, 30));
+    const auto frame = Frame(*server, images, 3);
+    ASSERT_TRUE(frame);
+    for (const int row : {10, 110})
+    {
+      // A row read (v - 0.5) readouts from the middle is turned by that
+      // much of the turn about the image's middle; the pole, at P across
+      // (in image heights from the middle), is shown at c.x with
+      // c.x cos t - c.y sin t = P
+      const double cy = (row + 0.5) / 120.0 - 0.5;
+      const double turn = roll * readout * cy;
+      const double still = PoleAt(*first, row);
+      const double p = ((still + 0.5) / 160.0 - 0.5) * aspect;
+      const double cx = (p + cy * std::sin(turn)) / std::cos(turn);
+      const double expected = (cx / aspect + 0.5) * 160.0 - 0.5;
+      std::cout << "rolling shutter, rolling at " << roll << " rad/s: the "
+                << "pole at row " << row << " is at " << PoleAt(*frame, row)
+                << " (" << still << " still, " << expected
+                << " expected)\n";
+      EXPECT_NEAR(PoleAt(*frame, row), expected, 0.75)
+          << "rolling at " << roll << ", row " << row;
+    }
+  }
+}
+
+//////////////////////////////////////////////////
+// Rendered: the grain is photon noise on a floor of read noise, so it is
+// several times stronger on the grey wall than on the black pole; and each
+// channel has its own, so it is colour, not grey.
+TEST(CameraPipeline, GrainGrowsWithTheLightInEachChannel)
+{
+  Images images("/pipeline/full");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  ASSERT_TRUE(Set(PipelineTopic("pipeline", "full", "set"), {{"noise", 0.5}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("noise") == 0.5; }, 30));
+  const auto a = Frame(*server, images, 2);
+  const auto b = Frame(*server, images, 2);
+  ASSERT_TRUE(a);
+  ASSERT_TRUE(b);
+
+  // The wall, under the bar and left of the pole; the pole's middle
+  const double wall = Grain(*a, *b, 1, 5, 60, 40, 115);
+  const double pole = Grain(*a, *b, 1, 77, 83, 5, 115);
+  std::cout << "noise: " << wall << " on the wall, " << pole
+            << " on the pole, between two frames in linear light\n";
+  EXPECT_GT(wall, 4.0 * pole) << "the grain does not grow with the light";
+  EXPECT_GT(pole, 0.0) << "no read noise in the dark";
+
+  // Each channel its own: what red did between the frames says nothing of
+  // what green did
+  double rg = 0.0;
+  double rr = 0.0;
+  double gg = 0.0;
+  for (int v = 40; v < 115; ++v)
+  {
+    for (int u = 5; u < 60; ++u)
+    {
+      const double dr = Pixel(*a, u, v)[0] - Pixel(*b, u, v)[0];
+      const double dg = Pixel(*a, u, v)[1] - Pixel(*b, u, v)[1];
+      rg += dr * dg;
+      rr += dr * dr;
+      gg += dg * dg;
+    }
+  }
+  const double correlation = rg / std::sqrt(rr * gg);
+  std::cout << "noise: red and green correlate by " << correlation << "\n";
+  EXPECT_LT(std::abs(correlation), 0.3) << "grey grain";
+}
+
+//////////////////////////////////////////////////
+// Rendered: compression keeps a block's colour, not each pixel's. With a
+// white balance that makes the grey wall orange, the black pole stays
+// black until it is compressed; then its pixels take the colour of the
+// blocks they share with the wall: red over blue.
+TEST(CameraPipeline, CompressionKeepsABlocksColour)
+{
+  Images images("/pipeline/full");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  const std::string set = PipelineTopic("pipeline", "full", "set");
+  const auto reddish = [](const std::string &_image)
+  {
+    int n = 0;
+    for (int v = 40; v < 115; ++v)
+    {
+      for (int u = 76; u < 84; ++u)
+      {
+        const std::size_t k = (static_cast<std::size_t>(v) * 160u + u) * 3u;
+        if (static_cast<unsigned char>(_image[k]) >
+            static_cast<unsigned char>(_image[k + 2]) + 20)
+        {
+          ++n;
+        }
+      }
+    }
+    return n;
+  };
+  ASSERT_TRUE(Set(set, {{"white_balance_g", 0.5}, {"white_balance_b", 0.25}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("white_balance_b") == 0.25; }, 30));
+  const auto orange = Frame(*server, images, 3);
+  ASSERT_TRUE(orange);
+  ASSERT_GT(Pixel(*orange, 30, 60)[0], 2.0 * Pixel(*orange, 30, 60)[2])
+      << "the wall is not orange";
+  EXPECT_EQ(reddish(*orange), 0) << "the pole is not black";
+
+  ASSERT_TRUE(Set(set, {{"compression", 0.8}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("compression") == 0.8; }, 30));
+  const auto squeezed = Frame(*server, images, 3);
+  ASSERT_TRUE(squeezed);
+  std::cout << "compression: " << reddish(*squeezed) << " of " << 75 * 8
+            << " of the pole's pixels take the wall's colour\n";
+  EXPECT_GT(reddish(*squeezed), 75 * 8 / 2);
+}
+
+//////////////////////////////////////////////////
+// Rendered: the electronics come after the lens, whatever the order of
+// the plugins. A camera with the pipeline two stops down, listed before
+// its glare, sees the glare two stops down too: a quarter of the light of
+// the same view with the glare alone, wherever that is neither black nor
+// white.
+TEST(CameraPipeline, TheElectronicsComeAfterTheGlare)
+{
+  Images glared("/glare/into");
+  Images dimmed("/glare/dimmed");
+  State glare(Topic("glare", "into", "state"));
+  State dimmedGlare(Topic("glare", "dimmed", "state"));
+  State dimmedPipeline(PipelineTopic("glare", "dimmed", "state"));
+  auto server = Start("glare.sdf");
+  const auto first = Frame(*server, dimmed, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server, [&]() {
+      return glare.Value("attached") == 1.0 &&
+          dimmedGlare.Value("attached") == 1.0 &&
+          dimmedPipeline.Value("attached") == 1.0 &&
+          dimmedPipeline.Value("drawing") == 1.0; }, 30));
+  const auto a = Frame(*server, glared, 3);
+  const auto b = Frame(*server, dimmed, 3);
+  ASSERT_TRUE(a);
+  ASSERT_TRUE(b);
+  std::vector<double> ratios;
+  for (int v = 0; v < 120; v += 2)
+  {
+    for (int u = 0; u < 160; u += 2)
+    {
+      const double lit = Pixel(*a, u, v)[1];
+      if (lit > 0.05 && lit < 0.7)
+        ratios.push_back(Pixel(*b, u, v)[1] / lit);
+    }
+  }
+  ASSERT_GT(ratios.size(), 200u) << "too little of the glare to compare";
+  std::nth_element(ratios.begin(), ratios.begin() + ratios.size() / 2,
+                   ratios.end());
+  const double median = ratios[ratios.size() / 2];
+  std::cout << "order: the dimmed camera has " << median << " of the "
+            << "light, over " << ratios.size() << " pixels\n";
+  EXPECT_NEAR(median, 0.25, 0.04);
 }
 
 //////////////////////////////////////////////////

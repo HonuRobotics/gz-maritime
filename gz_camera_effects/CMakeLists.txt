@@ -74,6 +74,7 @@ message(STATUS "Ogre Next headers: ${OGRE_NEXT_INCLUDE_DIR}")
 # The effects' own maths: no Gazebo systems, no renderer.
 add_library(${PROJECT_NAME}_core STATIC
   src/Glare.cc
+  src/Pipeline.cc
 )
 set_target_properties(${PROJECT_NAME}_core PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
@@ -131,6 +132,7 @@ install(
 # The systems, one library: each effect a plugin of its own in it.
 add_library(gz-maritime-camera-effects-system SHARED
   src/systems/CameraGlare.cc
+  src/systems/CameraPipeline.cc
 )
 target_link_libraries(gz-maritime-camera-effects-system PRIVATE
   ${PROJECT_NAME}
@@ -159,6 +161,10 @@ if(BUILD_TESTING)
   ament_add_gtest(glare_test test/glare_test.cc)
   if(TARGET glare_test)
     target_link_libraries(glare_test ${PROJECT_NAME}_core)
+  endif()
+  ament_add_gtest(pipeline_test test/pipeline_test.cc)
+  if(TARGET pipeline_test)
+    target_link_libraries(pipeline_test ${PROJECT_NAME}_core)
   endif()
 
   # The systems in worlds that do not render, and in ones that do (those
