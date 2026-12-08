@@ -25,6 +25,7 @@
        and the thruster system with the normalized command. -->
   <exec_depend>gz_buoyancy</exec_depend>
   <exec_depend>gz_hydrodynamics</exec_depend>
+  <exec_depend>gz_wake</exec_depend>
   <exec_depend>gz_wind</exec_depend>
   <exec_depend>gz_thruster</exec_depend>
   <!-- The acoustic receiver and the acoustic demo's pinger homing. -->
