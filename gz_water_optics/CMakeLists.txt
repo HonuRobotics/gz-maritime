@@ -39,6 +39,7 @@ find_package(gz_waves REQUIRED)
 add_library(${PROJECT_NAME} SHARED
   src/components.cc
   src/Jerlov.cc
+  src/Silt.cc
   src/Sunlight.cc
   src/WaterOptics.cc
   src/WaterOpticsSampler.cc
@@ -78,7 +79,21 @@ install(
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
-install(TARGETS gz-maritime-water-optics-system
+# The silt in the water: the world's clouds, and a vehicle's thrusters
+# stirring them up. Two plugins in one library.
+add_library(gz-maritime-silt-system SHARED
+  src/systems/Silt.cc
+)
+
+target_link_libraries(gz-maritime-silt-system
+  PRIVATE
+    ${PROJECT_NAME}
+    gz-plugin::register
+    gz-common::gz-common
+    gz-transport::core
+    gz-msgs::core)
+
+install(TARGETS gz-maritime-water-optics-system gz-maritime-silt-system
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
 
@@ -123,6 +138,25 @@ if(BUILD_TESTING)
 
   # The plan's figures, regenerated from the Jerlov table, are the committed
   # ones (skipped with another matplotlib than the one they were drawn with).
+  # The silt: its clouds without a world, and the two systems in one
+  ament_add_gtest(silt_core_test test/silt_core_test.cc)
+  if(TARGET silt_core_test)
+    target_link_libraries(silt_core_test ${PROJECT_NAME})
+  endif()
+
+  ament_add_gtest(silt_test test/silt_test.cc TIMEOUT 300)
+  if(TARGET silt_test)
+    target_compile_definitions(silt_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_link_libraries(silt_test
+      ${PROJECT_NAME}
+      gz-transport::core
+      gz-msgs::core)
+    set_tests_properties(silt_test PROPERTIES
+      ENVIRONMENT
+      "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH}")
+  endif()
+
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_figures test/test_figures.py TIMEOUT 120)
 endif()
