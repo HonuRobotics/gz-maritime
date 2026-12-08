@@ -20,6 +20,8 @@
        factories at runtime, so no build dependency on any wave engine. -->
   <depend>gz_waves</depend>
   <depend>gz_water_optics</depend>
+  <!-- The wakes boats leave, drawn on the surface. -->
+  <depend>gz_wake</depend>
   <depend>gz_sim_vendor</depend>
   <depend>gz_math_vendor</depend>
   <depend>gz_common_vendor</depend>

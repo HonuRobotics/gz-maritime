@@ -30,6 +30,10 @@ namespace
   using ReadyFn  = int (*)(waves_heightmap_t);
   using SetTexFilteringFn = int (*)(waves_heightmap_t, const char *);
   using DestroyFn = void (*)(waves_heightmap_t);
+  using CreateNamedFn = waves_heightmap_t (*)(void *, void *, std::size_t,
+                                               const char *, const char *,
+                                               int);
+  using UploadRgbaFn = int (*)(waves_heightmap_t, const float *, int);
 
   /// \brief The dlopen'd waves-ogre2-bridge C-ABI: the library handle plus the
   /// resolved function pointers used to drive the heightmap texture.
@@ -47,6 +51,11 @@ namespace
     SetTexFilteringFn setTexFiltering{nullptr};
     /// \brief Destroys the Ogre2 heightmap.
     DestroyFn  destroy{nullptr};
+    /// \brief Creates a texture bound to a named unit; null with an older
+    /// bridge, which then draws no wakes.
+    CreateNamedFn createNamed{nullptr};
+    /// \brief Uploads packed RGBA floats; null with an older bridge.
+    UploadRgbaFn uploadRgba{nullptr};
     /// \brief True once the library and all required symbols resolved.
     bool       loaded{false};
   };
@@ -81,6 +90,10 @@ namespace
           dlsym(api.handle, "waves_ogre2_heightmap_set_tex_filtering"));
       api.destroy = reinterpret_cast<DestroyFn>(
           dlsym(api.handle, "waves_ogre2_heightmap_destroy"));
+      api.createNamed = reinterpret_cast<CreateNamedFn>(
+          dlsym(api.handle, "waves_ogre2_texture_create"));
+      api.uploadRgba = reinterpret_cast<UploadRgbaFn>(
+          dlsym(api.handle, "waves_ogre2_texture_upload_rgba"));
       api.loaded = api.create && api.upload && api.ready && api.destroy;
       if (!api.loaded)
       {
@@ -116,6 +129,36 @@ HeightMapTexture::HeightMapTexture(const gz::rendering::ScenePtr &_scene,
       _scene.get(), _material.get(), _gridSize, _textureName.c_str());
   this->ready = (this->impl->handle != nullptr) &&
                  (api.ready(this->impl->handle) != 0);
+}
+
+//////////////////////////////////////////////////
+HeightMapTexture::HeightMapTexture(const gz::rendering::ScenePtr &_scene,
+                                   const gz::rendering::MaterialPtr &_material,
+                                   std::size_t _size,
+                                   const std::string &_textureName,
+                                   const std::string &_unit, bool _fragment)
+  : impl(std::make_unique<Impl>())
+  , gridSize(_size)
+{
+  const auto &api = LoadBridge();
+  if (!api.loaded || !api.createNamed || !api.uploadRgba)
+    return;
+  this->impl->handle = api.createNamed(
+      _scene.get(), _material.get(), _size, _textureName.c_str(),
+      _unit.c_str(), _fragment ? 1 : 0);
+  this->ready = (this->impl->handle != nullptr) &&
+                 (api.ready(this->impl->handle) != 0);
+}
+
+//////////////////////////////////////////////////
+bool HeightMapTexture::UploadRgba(const float *_rgba, std::size_t _n)
+{
+  if (!this->ready || !this->impl->handle || !_rgba || _n != this->gridSize)
+    return false;
+  const auto &api = LoadBridge();
+  if (!api.loaded || !api.uploadRgba)
+    return false;
+  return api.uploadRgba(this->impl->handle, _rgba, static_cast<int>(_n)) != 0;
 }
 
 //////////////////////////////////////////////////

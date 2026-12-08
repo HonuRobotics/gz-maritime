@@ -15,6 +15,8 @@
 #include <chrono>
 #include <cstdint>
 #include <list>
+#include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -27,6 +29,7 @@
 #include <gz/math/Vector2.hh>
 #include <gz/plugin/Register.hh>
 
+#include <gz/rendering/Camera.hh>
 #include <gz/rendering/Material.hh>
 #include <gz/rendering/Mesh.hh>
 #include <gz/rendering/MeshDescriptor.hh>
@@ -49,6 +52,7 @@
 #include <sdf/Mesh.hh>
 
 #include "gz/sim/components/UnderwaterRendering.hh"
+#include "gz/sim/components/WakeSource.hh"
 #include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/water_optics/Sunlight.hh"
 #include "gz/sim/water_optics/WaterOpticsSampler.hh"
@@ -56,6 +60,7 @@
 #include "gz/sim/waves/Wavefield.hh"
 
 #include "HeightMapTexture.hh"
+#include "WakeWorker.hh"
 
 namespace gz::sim::systems
 {
@@ -94,6 +99,16 @@ class WaterVisual::Implementation
   /// the Wavefield recipe so PreUpdate can seed a GUI that joined at any time.
   public: void OnStateResponse(
       const gz::msgs::SerializedStepMap &_reply, bool _result);
+
+  /// \brief Hand the worker where the vehicles that leave a wake are.
+  /// ECM thread.
+  public: void FeedWakes(const UpdateInfo &_info,
+                         const EntityComponentManager &_ecm);
+
+  /// \brief The wakes' textures, bound to the material, and their
+  /// uniforms. Render thread.
+  public: void CreateWakeMaps();
+  public: void DrawWakes();
 
   // Fields are ordered by descending alignment (8-byte handles/strings,
   // then 4-byte scalars, then 1-byte flags) to minimise struct padding
@@ -172,6 +187,22 @@ class WaterVisual::Implementation
   /// \brief Transport node for the one-time on-demand `state` pull-on-ready.
   public: gz::transport::Node node;
 
+  // The wakes boats leave (gz_wake): stepped by a worker of their own, drawn
+  // from up to kMaxWakes textures, one a vehicle near the camera.
+  public: static constexpr int kMaxWakes = 4;
+  public: wake::WakeSettings wakeSettings;
+  /// \brief Made when the first vehicle that leaves a wake shows up.
+  public: std::unique_ptr<wake::WakeWorker> wakes;
+  /// \brief The hulls the `state` pull found, by vehicle: a GUI gets the
+  /// first state before this library has registered the component, as it
+  /// does the wave recipe, and would never know the vehicles there from the
+  /// start. Guarded by mutex_.
+  public: std::map<Entity, wake::WakeSourceData> pulledWakes;
+  /// \brief Render thread: the textures, the frame last drawn.
+  public: std::array<std::unique_ptr<HeightMapTexture>, kMaxWakes> wakeMaps;
+  public: wake::WakeWorker::Frame wakeFrame;
+  public: int wakeMapCells{0};
+
   /// \brief Recipe lifted from a `state` snapshot, used to seed a GUI that
   /// joined after the server's startup re-broadcast window. Guarded by mutex_.
   public: std::optional<gz::sim::waves::WavefieldData> pulled;
@@ -190,6 +221,8 @@ class WaterVisual::Implementation
   public: float cachedTau{2.0f};          ///< guarded by mutex_
   public: float cachedTileSize{200.0f};   ///< grid cache, guarded by mutex_
   public: int tilesRadius{2};             ///< (2·r+1)² tiles; 0 disables
+  public: float wakeFoam{0.5f};           ///< Wake foam blend toward white
+  public: int wakeFields{kMaxWakes};      ///< Vehicles whose wakes are drawn
   public: int cachedGridSize{128};        ///< grid cache, guarded by mutex_
   // asv_wave_sim's exact default colours.
   public: gz::math::Color shallowColor{0.0f, 0.1f, 0.3f, 1.0f};
@@ -209,6 +242,13 @@ class WaterVisual::Implementation
 
   /// \brief Whether the one-time `state` pull has been kicked off (GUI thread).
   public: bool triedPull{false};
+
+  /// \brief Whether wakes are drawn.
+  public: bool wakesEnabled{true};
+  /// \brief Whether each step waits for the wakes to be stepped to it.
+  public: bool wakeSynchronous{false};
+  /// \brief Whether the wakes could not be drawn, said once. Render thread.
+  public: bool wakeWarned{false};
 
   /// \brief Whether the one-shot "first Field upload" message was logged.
   /// Guarded by mutex_ (only touched in OnSceneUpdate).
@@ -330,6 +370,9 @@ bool WaterVisual::Implementation::ResolveVisual()
     // The material needs a dynamic heightmap texture bound to it.
     this->CreateHeightMapTexture(
         static_cast<std::size_t>(this->cachedGridSize));
+    // And the wakes' textures, bound from the start
+    if (this->wakesEnabled)
+      this->CreateWakeMaps();
 
     // Spawn tile copies. Each one shares the central material (so the
     // dynamic heightmap binding applies to all of them) and the same
@@ -480,6 +523,16 @@ void WaterVisual::Implementation::UploadUniforms()
   (*fsParams)["foamStrength"]  = gerstner ? 0.0f : this->foamStrength;
   (*fsParams)["foamThreshold"] = this->foamThreshold;
   (*fsParams)["useFoamMap"]    = 1;
+  // The wakes: none until a frame of them is drawn
+  (*fsParams)["wakeCount"] = 0;
+  (*fsParams)["wakeFoam"] = this->wakeFoam;
+  for (int k = 0; k < kMaxWakes; ++k)
+  {
+    const std::string name = "wakeWindow" + std::to_string(k);
+    float zero[4] = {0.0f, 0.0f, 1.0f, 0.0f};
+    (*fsParams)[name].InitializeBuffer(4);
+    (*fsParams)[name].UpdateBuffer(zero);
+  }
   {
     float v[4] = {this->shallowColor.R(), this->shallowColor.G(),
                   this->shallowColor.B(), this->shallowColor.A()};
@@ -542,6 +595,79 @@ bool WaterVisual::Implementation::CreateHeightMapTexture(std::size_t _gridSize)
     return false;
   }
   return true;
+}
+
+//////////////////////////////////////////////////
+void WaterVisual::Implementation::CreateWakeMaps()
+{
+  const int n = this->wakeSettings.cells;
+  static std::atomic<std::uint64_t> wakeMapCounter{0};
+  for (int k = 0; k < kMaxWakes; ++k)
+  {
+    this->wakeMaps[k].reset();
+    const auto seq = wakeMapCounter.fetch_add(1);
+    this->wakeMaps[k] = std::make_unique<HeightMapTexture>(
+        this->scene, this->material, static_cast<std::size_t>(n),
+        "wake_map_" + std::to_string(this->visualEntity) + "_" +
+            std::to_string(seq),
+        "wakeMap" + std::to_string(k), true);
+    if (!this->wakeMaps[k]->Ready())
+    {
+      if (!this->wakeWarned)
+      {
+        gzerr << "[WaterVisual] the Ogre bridge cannot make the wakes' "
+              << "textures; no wakes are drawn\n";
+        this->wakeWarned = true;
+      }
+      for (auto &map : this->wakeMaps)
+        map.reset();
+      return;
+    }
+  }
+  this->wakeMapCells = n;
+  this->wakeFrame = wake::WakeWorker::Frame();
+}
+
+//////////////////////////////////////////////////
+void WaterVisual::Implementation::DrawWakes()
+{
+  if (!this->wakes || !this->material || this->wakeMapCells == 0)
+    return;
+  // Fields go to the vehicles nearest the camera
+  if (this->scene)
+  {
+    for (unsigned int i = 0; i < this->scene->SensorCount(); ++i)
+    {
+      auto camera = std::dynamic_pointer_cast<gz::rendering::Camera>(
+          this->scene->SensorByIndex(i));
+      if (camera)
+      {
+        this->wakes->Focus(camera->WorldPosition());
+        break;
+      }
+    }
+  }
+  if (!this->wakes->Latest(this->wakeFrame.generation, this->wakeFrame))
+    return;
+  auto fsParams = this->material->FragmentShaderParams();
+  int count = 0;
+  for (const auto &field : this->wakeFrame.fields)
+  {
+    if (count >= std::min(this->wakeFields, kMaxWakes))
+      break;
+    if (field.cells != this->wakeMapCells ||
+        !this->wakeMaps[count]->UploadRgba(field.rgba.data(),
+                                           static_cast<std::size_t>(field.cells)))
+    {
+      continue;
+    }
+    float window[4] = {static_cast<float>(field.origin.X()),
+                       static_cast<float>(field.origin.Y()),
+                       static_cast<float>(field.side), 0.0f};
+    (*fsParams)["wakeWindow" + std::to_string(count)].UpdateBuffer(window);
+    ++count;
+  }
+  (*fsParams)["wakeCount"] = count;
 }
 
 //////////////////////////////////////////////////
@@ -667,6 +793,7 @@ void WaterVisual::Implementation::OnSceneUpdate()
       // frame, and only the renderer asks.
       ok = this->heightMap->Upload(f->dz, f->dx, f->dy, this->sim->Foam(),
                                    f->n);
+      this->DrawWakes();
       if (ok && !this->firstUploadLogged)
       {
         this->firstUploadLogged = true;
@@ -684,6 +811,10 @@ void WaterVisual::Implementation::OnRenderTeardown()
   // go away, so the bridge can still walk Ogre's TextureGpuManager to
   // release it. After teardown the next ResolveVisual will rebuild it.
   this->heightMap.reset();
+  for (auto &map : this->wakeMaps)
+    map.reset();
+  this->wakeMapCells = 0;
+  this->wakeFrame = wake::WakeWorker::Frame();
   // Drop our tile-instance handles. The scene owns the actual
   // Visuals; resetting our shared pointers here lets it clean up.
   if (this->scene)
@@ -820,6 +951,40 @@ void WaterVisual::Configure(
     }
   }
 
+  // The wakes boats leave: drawn unless told not to
+  if (sdf->HasElement("wake"))
+  {
+    auto w = sdf->GetElement("wake");
+    if (w->HasElement("enabled"))
+      this->dataPtr->wakesEnabled = w->Get<bool>("enabled");
+    if (w->HasElement("foam"))
+    {
+      const float foam = w->Get<float>("foam");
+      if (foam >= 0.0f && foam <= 1.0f)
+        this->dataPtr->wakeFoam = foam;
+      else
+        gzerr << "[WaterVisual] <wake><foam> is from 0 to 1, not " << foam
+              << "; using " << this->dataPtr->wakeFoam << "\n";
+    }
+    if (w->HasElement("vehicles"))
+    {
+      const int v = w->Get<int>("vehicles");
+      if (v >= 1 && v <= Implementation::kMaxWakes)
+        this->dataPtr->wakeFields = v;
+      else
+        gzerr << "[WaterVisual] <wake><vehicles> is from 1 to "
+              << Implementation::kMaxWakes << ", not " << v << "; using "
+              << this->dataPtr->wakeFields << "\n";
+    }
+    if (w->HasElement("synchronous"))
+      this->dataPtr->wakeSynchronous = w->Get<bool>("synchronous");
+    if (w->HasElement("foam_time"))
+      this->dataPtr->wakeSettings.foamTime = w->Get<double>("foam_time");
+    std::string why;
+    if (!this->dataPtr->wakeSettings.Validate(&why))
+      gzerr << "[WaterVisual] <wake>: " << why;
+  }
+
   // Tile instancing radius: render the water mesh at
   // (2·radius+1)² offsets around the central visual. 0 disables.
   if (sdf->HasElement("tiles_radius"))
@@ -838,7 +1003,7 @@ void WaterVisual::Configure(
 
 //////////////////////////////////////////////////
 void WaterVisual::PreUpdate(
-  const UpdateInfo &/*_info*/,
+  const UpdateInfo &_info,
   EntityComponentManager &_ecm)
 {
   GZ_PROFILE("WaterVisual::PreUpdate");
@@ -847,6 +1012,8 @@ void WaterVisual::PreUpdate(
     return;
 
   const Entity worldEnt = worldEntity(_ecm);
+  if (this->dataPtr->wakesEnabled)
+    this->dataPtr->FeedWakes(_info, _ecm);
   const auto *wfComp =
     (worldEnt != kNullEntity)
       ? _ecm.Component<components::Wavefield>(worldEnt)
@@ -952,6 +1119,40 @@ void WaterVisual::PreUpdate(
 }
 
 //////////////////////////////////////////////////
+void WaterVisual::Implementation::FeedWakes(
+    const UpdateInfo &_info, const EntityComponentManager &_ecm)
+{
+  std::map<std::uint64_t, wake::Wakes::Source> sources;
+  _ecm.Each<components::WakeSource>(
+      [&](const Entity &_e, const components::WakeSource *_w) -> bool
+      {
+        sources[_e] = {worldPose(_e, _ecm), _w->Data()};
+        return true;
+      });
+  {
+    const std::lock_guard<std::mutex> lock(this->mutex_);
+    for (const auto &[entity, data] : this->pulledWakes)
+    {
+      if (sources.count(entity) == 0u && _ecm.HasEntity(entity))
+        sources[entity] = {worldPose(entity, _ecm), data};
+    }
+  }
+  if (sources.empty() && !this->wakes)
+    return;
+  if (!this->wakes)
+  {
+    this->wakes = std::make_unique<wake::WakeWorker>(
+        this->wakeSettings, static_cast<std::size_t>(this->wakeFields));
+  }
+  this->wakes->Feed(std::chrono::duration<double>(_info.simTime).count(),
+                    std::move(sources));
+  // A simulation far faster than real time would leave the worker behind,
+  // seeing the vehicles jump a second or more at a time: wait for it
+  if (this->wakeSynchronous && !this->wakes->Drain(5.0))
+    gzerr << "[WaterVisual] the wakes took more than 5 s to step\n";
+}
+
+//////////////////////////////////////////////////
 void WaterVisual::Implementation::OnStateResponse(
     const gz::msgs::SerializedStepMap &_reply, bool _result)
 {
@@ -969,6 +1170,17 @@ void WaterVisual::Implementation::OnStateResponse(
         this->pulled = _wf->Data();
         return false;   // the recipe lives on the single world entity
       });
+  // And the hulls of the vehicles that leave a wake, which came in the same
+  // first state
+  std::map<Entity, wake::WakeSourceData> hulls;
+  ecm.Each<components::WakeSource>(
+      [&hulls](const Entity &_e, const components::WakeSource *_w)
+      {
+        hulls[_e] = _w->Data();
+        return true;
+      });
+  const std::lock_guard<std::mutex> lock(this->mutex_);
+  this->pulledWakes = std::move(hulls);
 }
 
 }  // namespace gz::sim::systems

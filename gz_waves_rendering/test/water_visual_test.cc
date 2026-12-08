@@ -51,6 +51,10 @@
 #include <gz/transport/Node.hh>
 #include <sdf/Element.hh>
 
+#include <gz/sim/components/Model.hh>
+#include <gz/sim/components/Name.hh>
+#include <gz/sim/components/Pose.hh>
+
 #include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/waves/Eval.hh"
 #include "gz/sim/waves/WaveSimulation.hh"
@@ -254,9 +258,11 @@ class Sea
               gz::sim::components::Wavefield(*_recipe));
         }
       }).OnPreUpdate(
-      [this](const gz::sim::UpdateInfo &,
+      [this](const gz::sim::UpdateInfo &_info,
           gz::sim::EntityComponentManager &_ecm)
       {
+        if (this->each)
+          this->each(_info, _ecm);
         if (!this->next)
           return;
         _ecm.SetComponentData<gz::sim::components::Wavefield>(
@@ -280,6 +286,10 @@ class Sea
   /// \brief The world's server.
   /// \return The server.
   public: gz::sim::Server &Server() { return *this->fixture->Server(); }
+
+  /// \brief Called before every step, to move things.
+  public: std::function<void(const gz::sim::UpdateInfo &,
+                             gz::sim::EntityComponentManager &)> each;
 
   /// \brief The world, with the callbacks above.
   private: std::unique_ptr<gz::sim::TestFixture> fixture;
@@ -1053,3 +1063,124 @@ int main(int _argc, char **_argv)
       [] { return std::make_shared<GerstnerKindField>(); });
   return RUN_ALL_TESTS();
 }
+
+//////////////////////////////////////////////////
+/// \brief A BlueBoat as the wakes see it, two hulls of 1.2 m by 0.18 m,
+/// 8 cm deep, with no visual to hide its wake, starting at x = -12 m.
+const char kWakeBoat[] = R"(
+    <model name="boat">
+      <static>true</static>
+      <pose>-12 0 0.1 0 0 0</pose>
+      <link name="link"/>
+      <plugin filename="gz-maritime-wake-system"
+              name="gz::sim::maritime::Wake">
+        <hull><pose>0.027 0.361 0 0 0 0</pose><length>1.2</length>
+          <beam>0.18</beam><draft>0.08</draft></hull>
+        <hull><pose>0.027 -0.361 0 0 0 0</pose><length>1.2</length>
+          <beam>0.18</beam><draft>0.08</draft></hull>
+      </plugin>
+    </model>
+    <model name="colour_camera">
+      <static>true</static>
+      <pose>0 0 30 0 1.5707963267948966 0</pose>
+      <link name="link">
+        <sensor name="camera" type="camera">
+          <camera>
+            <horizontal_fov>0.8</horizontal_fov>
+            <image><width>128</width><height>128</height></image>
+            <clip><near>1</near><far>200</far></clip>
+          </camera>
+          <always_on>true</always_on>
+          <update_rate>2</update_rate>
+          <topic>water_visual/image</topic>
+        </sensor>
+      </link>
+    </model>)";
+
+/// \brief Grey of a pixel of a colour frame, from 0 to 1.
+double Grey(const gz::msgs::Image &_msg, int _row, int _col)
+{
+  const auto *px = reinterpret_cast<const unsigned char *>(
+      _msg.data().data()) + _row * _msg.step() + 3 * _col;
+  return (px[0] + px[1] + px[2]) / (3.0 * 255.0);
+}
+
+/// \brief How much brighter than the frame's median the band through its
+/// middle along the boat's track is: a row or a column of five pixels,
+/// whichever is brighter, the camera's orientation aside.
+double TrackBrightness(const gz::msgs::Image &_msg)
+{
+  const int w = static_cast<int>(_msg.width());
+  const int h = static_cast<int>(_msg.height());
+  std::vector<double> all;
+  double row = 0.0, col = 0.0;
+  int nr = 0, nc = 0;
+  for (int r = 0; r < h; ++r)
+  {
+    for (int c = 0; c < w; ++c)
+    {
+      const double g = Grey(_msg, r, c);
+      all.push_back(g);
+      if (std::abs(r - h / 2) <= 2)
+      {
+        row += g;
+        ++nr;
+      }
+      if (std::abs(c - w / 2) <= 2)
+      {
+        col += g;
+        ++nc;
+      }
+    }
+  }
+  std::nth_element(all.begin(), all.begin() + all.size() / 2, all.end());
+  return std::max(row / nr, col / nc) - all[all.size() / 2];
+}
+
+//////////////////////////////////////////////////
+/// A boat on its way along x at 2 m/s leaves a wake the water draws: its
+/// white water along the track, under a camera that looks straight down;
+/// with <wake><enabled>false</enabled></wake> the track is the sea.
+TEST(WaterVisual, AMovingBoatsWakeIsDrawn)
+{
+  std::vector<double> track;
+  for (const bool enabled : {true, false})
+  {
+    // Synchronous: the world runs far faster than real time. The tests'
+    // wave field gives no folding metric, which the shader reads as foam
+    // over half the sea: none of it, so the wake's own shows
+    Sea sea(World(kMeshGeometry + Plugin("<foamStrength>0</foamStrength>",
+        "", std::string("<wake>") +
+        (enabled ? "" : "<enabled>false</enabled>") +
+        "<synchronous>true</synchronous></wake>"), kWakeBoat));
+    ASSERT_TRUE(sea.Loaded());
+    gz::sim::Entity boat = gz::sim::kNullEntity;
+    sea.each = [&boat](const gz::sim::UpdateInfo &_info,
+                       gz::sim::EntityComponentManager &_ecm)
+    {
+      if (boat == gz::sim::kNullEntity)
+      {
+        boat = _ecm.EntityByComponents(gz::sim::components::Name("boat"),
+                                       gz::sim::components::Model());
+      }
+      const double t = std::chrono::duration<double>(_info.simTime).count();
+      _ecm.SetComponentData<gz::sim::components::Pose>(
+          boat, gz::math::Pose3d(-12.0 + 2.0 * t, 0, 0.1, 0, 0, 0));
+      _ecm.SetChanged(boat, gz::sim::components::Pose::typeId,
+                      gz::sim::ComponentState::PeriodicChange);
+    };
+    Images images(kColourTopic, 9.5, 1);
+    const std::vector<gz::msgs::Image> frames = images.Wait(sea.Server());
+    if (frames.empty())
+      GTEST_SKIP() << kNoImage;
+    track.push_back(TrackBrightness(frames[0]));
+    std::cout << "wakes " << (enabled ? "on" : "off")
+              << ": the track is " << track.back()
+              << " brighter than the median\n";
+  }
+  // Two hulls of 0.18 m: two narrow lines of white water, widening behind
+  // (0.10 brighter here)
+  EXPECT_GT(track[0], 0.05) << "no white water along the track";
+  EXPECT_LT(track[1], 0.01) << "the track shows with the wakes off";
+}
+
