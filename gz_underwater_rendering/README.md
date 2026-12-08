@@ -69,7 +69,11 @@ the lamps on and the denser it is); on an NVIDIA RTX 4090 Laptop, about
 low quality the snow costs the Intel 1 to 4 ms. Light shafts: on an
 NVIDIA RTX 3080, a 1920x1080 camera at 30 Hz 4 m deep under FFT waves runs
 at the same real time factor with them as without (2.02 and 2.03,
-unthrottled, 4 ms steps, the same session, toggled twice).
+unthrottled, 4 ms steps, the same session, toggled twice). Silt: in such a
+scene, alternating four times in one session, the factor is 3.31 with no
+cloud and 3.31 with eight in view (3.29 to 3.33 and 3.30 to 3.32). At
+Sand Island with two 1920x1080 cameras (30 and 20 Hz), 1.22 with the silt
+system and three bubble streams, 1.18 without.
 
 With it, a reference underwater camera (`gz_underwater_camera`) in the same
 world applies only its own response: the renderer has already drawn the
@@ -141,7 +145,7 @@ brightest diffuse channel under 0.01) is left out, and with every lamp out
 the lamp code is not compiled into the shaders at all. So to switch a lamp
 off, set its intensity to 0: it then costs nothing.
 
-## Caustics, marine snow and the surface from below
+## Caustics, light shafts, silt, marine snow and the surface from below
 
 - **Caustics**: on what faces up under waves, a moving pattern of light
   focused by the surface, its contrast fading with depth as `exp(−K_d z)`.
@@ -171,6 +175,17 @@ off, set its intensity to 0: it then costs nothing.
   the plugin tells it the sun, the strength and the steps of each frame
   (`SetDrawnShafts`, `gz_water_optics`), so the two agree whatever the
   cameras' rate.
+- **Silt**: the clouds the world's silt system keeps (`gz_water_optics`,
+  the `Silt` component: at most 8 Gaussian balls of murk). Along a view
+  ray a cloud's murk is a Gaussian in the distance, so the murk between
+  the camera and a fragment has a closed form, two error functions a
+  cloud, with no march: a cloud behind a thing does not hide it. The murk
+  hides what is behind it and shows the sediment's colour, lit by the
+  daylight at the camera's depth. Not lit by the lamps, and not drawn on
+  particles or on the surface seen from below.
+- **Bubbles**: the `bubble_stream` model, a particle emitter with a
+  bubble's texture rising from a point; particles are drawn through the
+  water by the unlit pieces. Nothing new in the shaders.
 - **Marine snow**: the water's `<marine_snow>` is the fraction of 25 cm
   cells near the camera holding a speck. Specks are fixed in the world
   (hashed per cell, found by walking the cells each view ray crosses, up to
@@ -293,7 +308,7 @@ named `torch`, not a lamp: Ogre lights the plate exactly as the lamp does
 water optics to publish each new water, not a fixed time, and skips
 without a GPU.
 
-`effects_test`, rendered: caustics' contrast at 8 m against 3 m deep is
+`effects_test`, rendered: light shafts in open water, ahead and looking up, moving, off at 0 and on flat water, the view between 0.9 and 1.3 times as bright as without; a silt cloud in front of a white plate hiding it and showing the sediment's colour to 0.05, a cloud behind the plate changing nothing, the plate back once the silt has settled; through a cloud that stays as it is put, each channel what its integral says to 0.015 (murk 1 through its middle, 1/2 from inside it, none two radii to the side); caustics' contrast at 8 m against 3 m deep is
 `exp(−K_d · 5)` within 10 % (time-averaged), the pattern a second later
 another pattern, none on flat water, none without `<caustics>`; the
 surface drawn above the seabed not darkening it (caustics off, to the

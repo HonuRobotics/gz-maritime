@@ -352,6 +352,40 @@ is an error that names it, and its default stays. Keep the density and the
 surface in step with the world's buoyancy; nothing ties them. The sensor's
 own markup is in `gz_water_pressure`'s README.
 
+## Silt parameters
+
+Clouds of sediment in the water, stirred up from the seabed: what a world
+says to the silt system (`gz-maritime-silt-system`, plugin
+`gz::sim::maritime::Silt`), all optional. The underwater rendering draws
+the clouds; without it they are in the world but not seen.
+
+| Markup | Meaning |
+|---|---|
+| `<settle_time>` | Seconds for the sediment in the water to fall to 1/e, default 30. |
+| `<spread>` | How fast a cloud spreads, m²/s, default 0.02: its radius squared grows by four times this a second. |
+| `<rise>` | How fast a fresh cloud rises, m/s, default 0.05; the rise dies away in a few seconds. |
+| `<start_radius>` | Radius of a fresh puff, m, default 0.25. |
+| `<colour>` | The sediment's colour, `r g b`, 0 to 1, default `0.55 0.48 0.36` (sand). |
+
+A value that is not a positive number keeps its default. The world keeps
+at most 8 clouds: sediment stirred up inside a young cloud joins it, and
+with 8 it takes the place of the thinnest cloud or joins the nearest.
+
+What a vehicle says, for its thrusters to stir the seabed up: the same
+library as a model plugin, `gz::sim::maritime::SiltWash`.
+
+| Markup | Meaning |
+|---|---|
+| `<seabed_z>` | World z of the seabed, m: a flat plane. Required. |
+| `<reach>` | How far a wash still moves sediment, m, default 1.5. |
+| `<rate>` | Sediment a second at full speed with the nozzle on the seabed, m²/s, default 2. |
+| `<nozzle>` | One per thruster: `<link>` the wash leaves from and `<joint>` whose speed says how hard and which way (both required), `<axis>` the direction the water is thrown for a positive joint speed, in the link's frame (default `0 0 -1`), `<full_speed>` the joint speed of full thrust, rad/s (default 100). |
+
+A wash stirs the seabed where it meets it, by the speed squared and less
+the farther the nozzle is, nothing past the reach or when it does not
+point down. A nozzle whose link or joint the model does not have is
+reported once, and stirs nothing.
+
 ## Underwater camera parameters
 
 What the underwater camera plugin, `gz-maritime-underwater-camera-system`,
@@ -556,6 +590,24 @@ message is applied whole or not at all. The resolved optics are published on
 gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
   -p 'params {key: "jerlov" value {type: STRING string_value: "7C"}}'
 gz topic -e -t /world/default/water_optics_info -n 1
+```
+
+## Silt
+
+`/world/<world>/silt/emit` (`gz.msgs.Param`) stirs sediment up at a point:
+`x`, `y`, `z` (world, m) and `amount` (m²; 1 hides what is behind it for a
+few seconds), numbers or strings holding one. `clear`, with any value,
+takes every cloud away. A message that is not all of a place and a positive
+amount is ignored. `/world/<world>/silt/state` (`gz.msgs.Param`) has
+`count`, the clouds, and `amount`, the sediment in the water, twice a
+simulated second while they change.
+
+```bash
+gz topic -t /world/default/silt/emit -m gz.msgs.Param -p '
+  params {key: "x" value {type: DOUBLE double_value: 2}}
+  params {key: "y" value {type: DOUBLE double_value: 0}}
+  params {key: "z" value {type: DOUBLE double_value: -6}}
+  params {key: "amount" value {type: DOUBLE double_value: 1}}'
 ```
 
 ## Topics
