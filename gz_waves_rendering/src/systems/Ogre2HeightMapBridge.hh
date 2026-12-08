@@ -72,6 +72,26 @@ extern "C"
       waves_heightmap_t _handle,
       const char *_tex_unit_name);
 
+  /// \brief Create an RGBA32F texture, _size x _size, and bind it to the
+  /// material as a texture unit of a name, the sampler uniform of that name
+  /// in the vertex (_fragment 0) or the fragment program; wrapping, bilinear,
+  /// one mip. The other functions take its handle as a heightmap's, and
+  /// waves_ogre2_texture_upload_rgba fills it. Returns NULL on failure.
+  waves_heightmap_t waves_ogre2_texture_create(
+      void *_scene,
+      void *_material,
+      std::size_t _size,
+      const char *_name,
+      const char *_unit,
+      int _fragment);
+
+  /// \brief Upload four floats a texel, texel (u, v) at 4 (u + v _size).
+  /// Returns 1 on success, 0 on failure (the texture keeps what it had).
+  int waves_ogre2_texture_upload_rgba(
+      waves_heightmap_t _handle,
+      const float *_rgba,
+      int _size);
+
   /// \brief Release the heightmap. Safe on NULL.
   void waves_ogre2_heightmap_destroy(waves_heightmap_t _handle);
 }
