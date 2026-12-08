@@ -74,6 +74,7 @@ message(STATUS "Ogre Next headers: ${OGRE_NEXT_INCLUDE_DIR}")
 # The effects' own maths: no Gazebo systems, no renderer.
 add_library(${PROJECT_NAME}_core STATIC
   src/Glare.cc
+  src/Pipeline.cc
 )
 set_target_properties(${PROJECT_NAME}_core PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
@@ -131,6 +132,7 @@ install(
 # The systems, one library: each effect a plugin of its own in it.
 add_library(gz-maritime-camera-effects-system SHARED
   src/systems/CameraGlare.cc
+  src/systems/CameraPipeline.cc
 )
 target_link_libraries(gz-maritime-camera-effects-system PRIVATE
   ${PROJECT_NAME}
@@ -160,6 +162,10 @@ if(BUILD_TESTING)
   if(TARGET glare_test)
     target_link_libraries(glare_test ${PROJECT_NAME}_core)
   endif()
+  ament_add_gtest(pipeline_test test/pipeline_test.cc)
+  if(TARGET pipeline_test)
+    target_link_libraries(pipeline_test ${PROJECT_NAME}_core)
+  endif()
 
   # The systems in worlds that do not render, and in ones that do (those
   # need a GPU and skip without one)
@@ -180,6 +186,8 @@ endif()
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_include_directories(include)
-ament_export_dependencies(gz_sim_vendor)
+# The exported target links gz-sim::core, which gz_sim_vendor's own config
+# does not define: a package that finds only this one gets gz-sim as well.
+ament_export_dependencies(gz_sim_vendor gz-sim)
 
 ament_package()

@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<!--
+  The camera pipeline, rendered: a wall that glows evenly (grey, no light
+  on it) fills the view 5 m ahead, with a black pole 3 m ahead in the
+  middle of it and a black bar across its left half, a fifth of the way
+  down the image. Two cameras at the same place look at it: "full", with
+  the plugin at its defaults, and "plain", without it.
+-->
+<sdf version="1.9">
+  <world name="pipeline">
+    <physics name="p" type="ignored"><max_step_size>0.001</max_step_size><real_time_factor>0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <scene><ambient>0 0 0 1</ambient><background>0 0 0 1</background><grid>false</grid></scene>
+    <model name="wall"><static>true</static><link name="l">
+      <visual name="wall"><pose>5 0 1 0 0 0</pose><geometry><box><size>0.1 30 30</size></box></geometry>
+        <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular><emissive>0.5 0.5 0.5 1</emissive></material></visual>
+      <visual name="bar"><pose>4.9 1.8 2.51 0 0 0</pose><geometry><box><size>0.05 2.4 0.2</size></box></geometry>
+        <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular></material></visual>
+      <visual name="pole"><pose>3 0 1 0 0 0</pose><geometry><box><size>0.05 0.25 30</size></box></geometry>
+        <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular></material></visual>
+    </link></model>
+    <model name="full"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/pipeline/full</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraPipeline"/>
+      </sensor></link></model>
+    <model name="plain"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/pipeline/plain</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+      </sensor></link></model>
+  </world>
+</sdf>
