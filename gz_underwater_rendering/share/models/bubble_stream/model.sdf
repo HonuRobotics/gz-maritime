@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+  A stream of bubbles rising from the model's origin: a particle emitter
+  whose particles leave upwards at 0.25 to 0.4 m/s, grow a little and live
+  4 s, so the stream is a bit over a metre tall. Drawn through the world's
+  water by gz_underwater_rendering, like every particle. Static: include it
+  where a vent is, or copy the emitter onto a vehicle's link.
+
+  Turn it on and off while running, as any emitter:
+    gz topic -t /model/<name>/link/link/particle_emitter/bubbles/cmd \
+      -m gz.msgs.ParticleEmitter -p 'emitting: {data: false}'
+-->
+<sdf version="1.9">
+  <model name="bubble_stream">
+    <static>true</static>
+    <link name="link">
+      <!-- An emitter throws its particles along its own +x: turned to
+           point up -->
+      <particle_emitter name="bubbles" type="box">
+        <pose>0 0 0 0 -1.5707963 0</pose>
+        <emitting>true</emitting>
+        <size>0.04 0.04 0.04</size>
+        <particle_size>0.012 0.012 0.012</particle_size>
+        <lifetime>4</lifetime>
+        <rate>60</rate>
+        <min_velocity>0.25</min_velocity>
+        <max_velocity>0.4</max_velocity>
+        <scale_rate>0.006</scale_rate>
+        <material>
+          <diffuse>1 1 1 1</diffuse>
+          <pbr>
+            <metal>
+              <albedo_map>materials/textures/bubble.png</albedo_map>
+            </metal>
+          </pbr>
+        </material>
+      </particle_emitter>
+    </link>
+  </model>
+</sdf>

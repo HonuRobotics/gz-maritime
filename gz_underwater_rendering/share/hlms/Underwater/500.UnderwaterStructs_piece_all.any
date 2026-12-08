@@ -33,6 +33,12 @@
 		// xyz: where the sunlight comes from under the water, world frame,
 		// unit, z up; w: the steps of the light shafts' march.
 		float4 uwSun;
+		// xyz: the silt's colour as the daylight lights it; w: how many
+		// clouds.
+		float4 uwSiltInfo;
+		// Per silt cloud, 2 float4: its centre (world) and radius, m; the
+		// extinction at its centre, 1/m.
+		float4 uwSilt[16];
 		// Per lamp, 5 float4 (view space): position, type (1 spot, 0 point);
 		// direction, range; diffuse, linear attenuation; spot (1/(cos inner -
 		// cos outer), cos outer, falloff), quadratic attenuation; specular.

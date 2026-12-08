@@ -40,6 +40,14 @@
 		float b = sin( p.y * 1.1 + 1.5 * sin( p.x * 0.7 - ph.z ) - ph.w );
 		return pow( max( 0.0, 1.0 - 0.6 * abs( a + b ) ), 6.0 );
 	}
+	// The error function, to 0.0004 (Winitzki's approximation): the
+	// integral of a Gaussian, for the silt clouds.
+	float uwErf( float x )
+	{
+		float x2 = x * x;
+		return sign( x ) * sqrt( 1.0 - exp( -x2 * ( 1.2732395 + 0.147 * x2 ) /
+		                                    ( 1.0 + 0.147 * x2 ) ) );
+	}
 	// Whether a point at f from a spot lamp is inside its cone (its axis,
 	// the cosine of its half angle).
 	bool uwInCone( float3 f, float3 axis, float cosOuter )
@@ -342,6 +350,36 @@
 			                    ( float3( 1.0, 1.0, 1.0 ) - exp( -passBuf.uwBackscatter.xyz * uwW ) ) +
 			                    uwShafts, float3( 0.0, 0.0, 0.0 ) ) +
 			               uwBeams;
+			// Silt: clouds of stirred sediment, each a Gaussian ball of murk,
+			// extinction = density exp(-d^2 / r^2). Along the view ray that is
+			// a Gaussian in the distance, so the murk between the camera and
+			// the fragment has a closed form (two error functions), with no
+			// march. The murk hides what is behind it and shows the
+			// sediment's own colour, lit by the daylight at the camera's
+			// depth; the lamps do not light it.
+			if( passBuf.uwSiltInfo.w > 0.5 )
+			{
+				float3 uwDirC = ( uwWorld - uwCam ) / max( uwRange, 1e-6 );
+				int uwClouds = int( passBuf.uwSiltInfo.w + 0.5 );
+				float uwMurk = 0.0;
+				for( int i = 0; i < uwClouds; ++i )
+				{
+					float4 sc = passBuf.uwSilt[i * 2];
+					float3 toC = sc.xyz - uwCam;
+					float tc = dot( toC, uwDirC );
+					float off2 = max( dot( toC, toC ) - tc * tc, 0.0 );
+					float across = exp( -off2 / ( sc.w * sc.w ) );
+					if( across > 1e-4 )
+					{
+						uwMurk += passBuf.uwSilt[i * 2 + 1].x * across * sc.w * 0.8862269 *
+						          ( uwErf( ( uwW - tc ) / sc.w ) - uwErf( -tc / sc.w ) );
+					}
+				}
+				float uwClear = exp( -uwMurk );
+				uwOut = uwOut * uwClear +
+				        passBuf.uwSiltInfo.xyz * exp( -passBuf.uwDiffuse.xyz * uwCamDepth ) *
+				        ( 1.0 - uwClear );
+			}
 			// Marine snow: specks fixed in the world, one per cell where the
 			// cell's hash says so, found by walking the 25 cm cells the view
 			// ray crosses (3D DDA) up to the snow's range or the fragment. The

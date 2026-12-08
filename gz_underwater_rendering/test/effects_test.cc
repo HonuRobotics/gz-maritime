@@ -14,7 +14,7 @@
  * limitations under the License.
  *
  */
-// Caustics, light shafts and marine snow, in the GPU path.
+// Caustics, light shafts, silt and marine snow, in the GPU path.
 #include <gtest/gtest.h>
 
 #include <gz/msgs/annotated_axis_aligned_2d_box_v.pb.h>
@@ -25,6 +25,7 @@
 #include <gz/msgs/param.pb.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -194,6 +195,22 @@ class Capture
     return done;
   }
 
+  /// \brief Send a message to a system of the world, once it listens, and
+  /// step the world so it is taken.
+  /// \return Whether anyone listened, within 2 s.
+  public: bool Send(const std::string &_topic, const msgs::Param &_msg)
+  {
+    auto pub = this->node.Advertise<msgs::Param>(_topic);
+    for (int i = 0; i < 100 && !pub.HasConnections(); ++i)
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    if (!pub.HasConnections())
+      return false;
+    pub.Publish(_msg);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    this->Step();
+    return true;
+  }
+
   public: transport::Node node;
   public: std::unique_ptr<Server> server;
   private: std::mutex mutex;
@@ -206,6 +223,19 @@ double G(const msgs::Image &_m, std::uint32_t _u, std::uint32_t _v)
 {
   return uc::SrgbToLinear(static_cast<std::uint8_t>(
       _m.data()[_v * _m.step() + 3 * _u + 1]));
+}
+
+/// \brief Linear red, green and blue of a pixel.
+std::array<double, 3> Rgb(const msgs::Image &_m, std::uint32_t _u,
+                          std::uint32_t _v)
+{
+  std::array<double, 3> out{};
+  for (int c = 0; c < 3; ++c)
+  {
+    out[c] = uc::SrgbToLinear(static_cast<std::uint8_t>(
+        _m.data()[_v * _m.step() + 3 * _u + c]));
+  }
+  return out;
 }
 
 /// \brief Relative contrast, std / mean, of the green in the central half.
@@ -246,6 +276,20 @@ double Contrast(const std::vector<msgs::Image> &_frames)
   for (const auto &f : _frames)
     sum += Contrast(f);
   return _frames.empty() ? 0.0 : sum / _frames.size();
+}
+
+/// \brief Mean linear green of the middle tenth of the image, each way.
+double CentreGreen(const msgs::Image &_m)
+{
+  double sum = 0;
+  int n = 0;
+  for (std::uint32_t v = 9 * _m.height() / 20; v < 11 * _m.height() / 20; ++v)
+    for (std::uint32_t u = 9 * _m.width() / 20; u < 11 * _m.width() / 20; ++u)
+    {
+      sum += G(_m, u, v);
+      ++n;
+    }
+  return sum / n;
 }
 
 /// \brief How alike the pattern of two frames is, in the middle half of
@@ -572,6 +616,125 @@ TEST(LightShafts, TheSunIsTheFirstDirectionalLightThatIsOn)
   EXPECT_GT(moon->first, 4.0 * moon->second);
   EXPECT_LT(off->first, 0.02) << "shafts with the sun off";
   EXPECT_NEAR(off->first, off->second, 0.005) << "shafts with the sun off";
+}
+
+//////////////////////////////////////////////////
+// The murk of a cloud is its integral along the view ray, channel by
+// channel. A cloud of radius r and sediment A has, straight through its
+// middle, a murk of A / (pi r^2): with A = pi r^2 that is 1, so the plate
+// behind it keeps exp(-1) of its light and the rest is the sediment's
+// colour, lit by the daylight at the camera's depth. A ray that passes
+// two radii and more to the side is as clear as before. With the camera in
+// the middle of a cloud, only the half ahead of it counts: a murk of 1/2.
+TEST(Silt, TheMurkIsTheCloudsIntegral)
+{
+  Capture c("silt_frozen.sdf", {"/uwsiltfrozen/a"});
+  const auto before = c.Next("/uwsiltfrozen/a", 3);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  ASSERT_EQ(before.size(), 3u);
+  const auto plate = Rgb(before[2], 80, 60);
+  const auto side = Rgb(before[2], 10, 60);
+  ASSERT_GT(plate[1], 0.1) << "the plate is not lit";
+
+  const auto send = [&c](const std::vector<std::pair<std::string, double>> &_v)
+  {
+    msgs::Param msg;
+    for (const auto &[key, value] : _v)
+    {
+      auto &a = (*msg.mutable_params())[key];
+      a.set_type(msgs::Any::DOUBLE);
+      a.set_double_value(value);
+    }
+    return c.Send("/world/uwsiltfrozen/silt/emit", msg);
+  };
+  // The sediment as the camera sees it: its colour, the daylight at 5 m
+  const std::array<double, 3> sediment{
+    0.6 * std::exp(-0.5), 0.45 * std::exp(-0.5), 0.2 * std::exp(-0.5)};
+  const double amount = GZ_PI * 0.5 * 0.5;
+  const auto expect = [&](const std::array<double, 3> &_seen, double _murk,
+                          const std::string &_what)
+  {
+    const double clear = std::exp(-_murk);
+    for (int ch = 0; ch < 3; ++ch)
+    {
+      const double want = plate[ch] * clear + sediment[ch] * (1.0 - clear);
+      std::cout << _what << ", channel " << ch << ": " << _seen[ch]
+                << " (expected " << want << ", the plate alone "
+                << plate[ch] << ")\n";
+      EXPECT_NEAR(_seen[ch], want, 0.015) << _what << ", channel " << ch;
+    }
+  };
+
+  // 2 m ahead, between the camera and the plate
+  ASSERT_TRUE(send({{"x", 2.0}, {"y", 0.0}, {"z", -5.0}, {"amount", amount}}));
+  auto frames = c.Next("/uwsiltfrozen/a", 3);
+  ASSERT_EQ(frames.size(), 3u);
+  expect(Rgb(frames[2], 80, 60), 1.0, "through the middle of a cloud");
+  // 0.63 rad to the side, a ray 1.2 m from the cloud's middle
+  const auto aside = Rgb(frames[2], 10, 60);
+  for (int ch = 0; ch < 3; ++ch)
+    EXPECT_NEAR(aside[ch], side[ch], 0.01) << "beside the cloud, channel " << ch;
+
+  // The camera in the middle of a cloud
+  ASSERT_TRUE(send({{"clear", 1.0}}));
+  ASSERT_TRUE(send({{"x", 0.0}, {"y", 0.0}, {"z", -5.0}, {"amount", amount}}));
+  frames = c.Next("/uwsiltfrozen/a", 3);
+  ASSERT_EQ(frames.size(), 3u);
+  c.server.reset();
+  expect(Rgb(frames[2], 80, 60), 0.5, "from the middle of a cloud");
+}
+
+//////////////////////////////////////////////////
+// A silt cloud between the camera and a white plate hides the plate and
+// shows the sediment's colour, lit by the daylight at the camera's depth; a
+// cloud behind the plate changes nothing; and once the silt has settled
+// the plate is as it was.
+TEST(Silt, HidesWhatIsBehindItAndSettles)
+{
+  Capture c("silt_cloud.sdf", {"/uwsilt/a"});
+  const auto before = c.Next("/uwsilt/a", 3);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  ASSERT_EQ(before.size(), 3u);
+  const double plate = CentreGreen(before[2]);
+  ASSERT_GT(plate, 0.2) << "the plate is not lit";
+
+  const auto emit = [&c](double _x, double _amount)
+  {
+    msgs::Param msg;
+    for (const auto &[key, value] :
+         {std::make_pair("x", _x), std::make_pair("y", 0.0),
+          std::make_pair("z", -5.0), std::make_pair("amount", _amount)})
+    {
+      auto &v = (*msg.mutable_params())[key];
+      v.set_type(msgs::Any::DOUBLE);
+      v.set_double_value(value);
+    }
+    return c.Send("/world/uwsilt/silt/emit", msg);
+  };
+  // Behind the plate, 6 m away: the plate is 4 m away and hides it
+  ASSERT_TRUE(emit(6.0, 1.0));
+  const auto behind = c.Next("/uwsilt/a", 3);
+  EXPECT_NEAR(CentreGreen(behind[2]), plate, 0.01 * plate)
+      << "a cloud behind the plate shows through it";
+
+  // In front, 2 m away: through its middle the murk is about 5 mean free
+  // paths when fresh, so the plate is gone and the centre is the
+  // sediment's green (0.48) under the daylight at 5 m (K_d 0.01 /m)
+  ASSERT_TRUE(emit(2.0, 1.0));
+  const auto front = c.Next("/uwsilt/a", 2);
+  const double murk = CentreGreen(front[1]);
+  std::cout << "plate " << plate << ", through the cloud " << murk
+            << ", sediment " << 0.48 * std::exp(-0.05) << "\n";
+  EXPECT_NEAR(murk, 0.48 * std::exp(-0.05), 0.05) << "not the sediment";
+  EXPECT_GT(std::abs(murk - plate), 0.1) << "the cloud does not hide";
+
+  // Settled: 3 s to 1/e, so in 60 s the clouds are gone
+  const auto after = c.Next("/uwsilt/a", 600);
+  c.server.reset();
+  EXPECT_NEAR(CentreGreen(after.back()), plate, 0.01 * plate)
+      << "the silt never settled";
 }
 
 //////////////////////////////////////////////////
