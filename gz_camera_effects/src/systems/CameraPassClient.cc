@@ -138,6 +138,13 @@ std::string ShaderDir()
 //////////////////////////////////////////////////
 CameraPassClient::~CameraPassClient()
 {
+  // A scene update in progress, which may be attaching the pass, finishes
+  // first: gz-common's events do not wait for a callback when it is
+  // disconnected. One that comes after it does nothing.
+  {
+    const std::lock_guard<std::mutex> lock(this->updateMutex);
+    this->closing = true;
+  }
   // No more scene updates, then the pass lets go, waiting for a call in
   // progress: from here nothing on the render thread calls back. The pass
   // stays with its camera, which goes with the sensor.
@@ -250,7 +257,8 @@ bool CameraPassClient::Drawing() const
 //////////////////////////////////////////////////
 void CameraPassClient::OnSceneUpdate()
 {
-  if (!this->named || this->failed)
+  const std::lock_guard<std::mutex> update(this->updateMutex);
+  if (this->closing || !this->named || this->failed)
     return;
   {
     const std::lock_guard<std::mutex> lock(this->passMutex);

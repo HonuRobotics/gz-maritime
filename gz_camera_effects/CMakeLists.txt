@@ -180,6 +180,8 @@ endif()
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_include_directories(include)
-ament_export_dependencies(gz_sim_vendor)
+# The exported target links gz-sim::core, which gz_sim_vendor's own config
+# does not define: a package that finds only this one gets gz-sim as well.
+ament_export_dependencies(gz_sim_vendor gz-sim)
 
 ament_package()
