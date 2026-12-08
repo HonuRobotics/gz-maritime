@@ -17,11 +17,10 @@ them, for every camera and the GUI.
     <pose>0 0.25 0 0 0 0</pose>   <!-- the hull's centre at the waterline -->
     <length>1.2</length>          <!-- m -->
     <beam>0.15</beam>             <!-- m -->
-    <draft>0.08</draft>           <!-- m -->
   </hull>
   <hull>
     <pose>0 -0.25 0 0 0 0</pose>
-    <length>1.2</length><beam>0.15</beam><draft>0.08</draft>
+    <length>1.2</length><beam>0.15</beam>
   </hull>
 </plugin>
 ```
@@ -31,17 +30,37 @@ them, for every camera and the GUI.
 | `<hull>` | An ellipse at the waterline, up to four; a catamaran has two. |
 | `<hull>/<pose>` | Its centre at the waterline in the model's frame, its length along x. Only x, y, z and the yaw count. Default the model's origin. |
 | `<hull>/<length>`, `<beam>` | Its axes, m, required, positive. |
-| `<hull>/<draft>` | How deep it sits, m, required, positive. |
+| `<hull>/<draft>` | The depth of its hollow, m, positive. Leave it out on every hull: the hollows then hold the vehicle's weight (below). |
+| `<water_density>` | The water's, kg/m³, default 1025, for the weight. |
 
 A hull with a size that is missing or not positive is reported and left
-out, and so are hulls past the fourth; with no hull left the vehicle leaves
-no wake. The plugin puts a `WakeSource` component on the model, serialized,
-so a GUI gets it in the scene state.
+out, and so are hulls past the fourth, and the hulls without a draft when
+others have one; with no hull left, or no mass and no draft, the vehicle
+leaves no wake. The plugin puts a `WakeSource` component on the model,
+serialized, so a GUI gets it in the scene state.
 
-Each hull holds the water down by its draft at its centre, cos² across the
-ellipse: a volume of 0.23 × length × beam × draft. Use the hull's size at
-the waterline; a hull whose sides are not vertical is narrower lower down,
-which the draft at the centre already accounts for.
+## The height of the wakes
+
+A hull at rest holds the water down by its weight: the pressure under it,
+over its waterplane, adds up to the vehicle's weight. Moving, that pressure
+makes the wake (Havelock's model of a ship as a pressure on the water,
+1932). So each hull here holds the water down in a hollow, cos² across an
+ellipse of its length and beam (a volume of 0.23 × length × beam × depth),
+and without a `<draft>` the hollows are as deep as the vehicle's weight
+needs: the model's mass, all its links, shared by the hulls' areas, the
+same depth for each (`WakeSourceData::Carry`). The plugin says what it
+found: the custom USV's two hulls of 1 by 0.15 m hold its 12.1 kg in
+hollows 16.8 cm deep at the middle. That is deeper than the hull's 4 cm
+draft, which presses evenly over a box; the force is the same, and the
+waves longer than the hull, the most of a wake, depend on the force alone.
+A `<draft>` sets the depth instead.
+
+The waves the hollows make are the linear theory's: a hollow 1.2 by 0.6 m
+and 10 cm deep at 1.6 and 2 m/s (Froude numbers of 0.47 and 0.58) meets the
+wave resistance of Havelock's integral to 4 % and 2 %,
+`R / ρg = k₀³/2π ∫ |D̂(k₀ sec²θ, θ)|² sec⁵θ dθ`. At a Froude number of 0.35
+it comes out 23 % short: the waves of the hull's own size are too short for
+cells of 0.15 m. The wakes have not been compared with measured ones.
 
 ## How it is computed
 
@@ -91,6 +110,36 @@ three seconds of travel ahead of them; every vehicle keeps a trail, where it
 was every half second while faster than 0.5 m/s, the last 64 points.
 `Height(point, except)` is what one vehicle would feel of the others'.
 
+## Felt by other boats
+
+`gz::sim::maritime::WakeWaves`, a world plugin in the same library, steps
+the wakes on the server for the physics:
+
+```xml
+<plugin filename="gz-maritime-wake-system"
+        name="gz::sim::maritime::WakeWaves"/>
+```
+
+At every step of the wakes it takes the heights stepped to the step before
+and starts the next in a thread of its own: the physics feels wakes at most
+two steps (1/15 s) old, never waits for them at real time, and the same run
+feels the same wakes however fast it runs. Its windows are 256 cells of
+0.3 m by default (77 m), so a wake reaches boats a good way off; `<cells>`,
+`<cell>`, `<vehicles>` (4, the nearest the middle of the fleet) and
+`<water_level>` tune it. It publishes a copy of the heights,
+`gz::sim::wake::WakeHeights`, which the server's physics reads by the
+world's name (`LatestWakeHeights`): `gz_waves_buoyancy` floats each vehicle
+on the waves plus the others' wakes, never its own, whose making is in its
+drag. A world on the flat buoyancy feels no wake, as it feels no wave.
+
+A box of 2 by 1 m afloat 3 m off the track of a hull of 1.2 by 0.6 m
+passing at 2 m/s heaves 2.2 cm and rolls 0.16 rad (it has no damping); it
+lies still without the wake system, and floats as high with it as without
+until the wake reaches it.
+
+The heights are the core's: calibrated by the vehicles' weight, checked
+against Havelock's theory, not yet against measured wakes.
+
 ## Cost
 
 A 256×256 step takes about 1 ms on one core of an Intel Core i7-12700K
@@ -98,7 +147,13 @@ A 256×256 step takes about 1 ms on one core of an Intel Core i7-12700K
 each (radix 2, each butterfly run along a whole row, which GCC vectorizes
 with `-fvect-cost-model=dynamic`; Eigen's took 2 ms), the rest the hulls,
 the foam and the sponge. At 30 steps a second that is 3 % of a core per
-vehicle under way. A vehicle that has stopped is not stepped once its waves
+vehicle under way.
+
+Felt, with four boats under way at 2 m/s by one afloat: at real time, a real
+time factor of 1.000 with the wake system and without (20 s each, twice).
+Unthrottled, the wakes set the pace: 9 times real time with them, 175
+without, the four fields stepped one after the other, about 1 ms each, for
+every 1/30 s. A vehicle that has stopped is not stepped once its waves
 are under a tenth of a millimetre and its foam is gone, some 35 to 90 s
 later.
 
@@ -129,7 +184,19 @@ later.
     surface pressing, over a second; what one vehicle feels leaving its own
     out; the trail; a stopped vehicle's foam fading away before its field
     goes quiet; a still vehicle not stepped;
-  - the hulls' text form, and what a step costs.
+  - the hulls' text form, and what a step costs;
+  - hollows holding a vehicle's weight, on the water too, and the wave
+    resistance against Havelock's integral at Froude numbers of 0.47 and
+    0.58.
 - `wake_test`, in a running world: the plugin putting the hulls on the
-  model (heading only, bad hulls and those past the fourth left out), a
-  vehicle spawned later, and a reset.
+  model (heading only, bad hulls and those past the fourth left out, hulls
+  without a draft holding the vehicle's weight in its water, and a draft
+  for some hulls only leaving the others out), a vehicle spawned later, and
+  a reset; the wake system publishing heights at
+  every step of the wakes, two steps behind at most, a wake behind a moving
+  hull that the hull itself does not feel, still water after a reset, and
+  the same heights in two runs.
+- `wake_core_test` also checks the published heights against the wakes at
+  every point, each vehicle left out in turn, and the sharing by world.
+- In `gz_waves_buoyancy`, `wake_buoyancy_test`: the box above, rocked, and
+  not by its own wake.

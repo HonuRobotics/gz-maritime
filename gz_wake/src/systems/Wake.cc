@@ -22,6 +22,7 @@
 #include <gz/common/Console.hh>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/Model.hh>
+#include <gz/sim/components/Inertial.hh>
 #include <sdf/Element.hh>
 
 #include "gz/sim/components/WakeSource.hh"
@@ -89,7 +90,15 @@ void Wake::Configure(const Entity &_entity,
     return;
   }
   const std::string name = model.Name(_ecm);
+  double density = _sdf->Get<double>("water_density", 1025.0).first;
+  if (!(density > 0.0) || !std::isfinite(density))
+  {
+    gzerr << "[Wake] model [" << name << "]: <water_density> must be "
+          << "positive, not " << density << "; using 1025\n";
+    density = 1025.0;
+  }
   std::size_t index = 0;
+  std::size_t drafts = 0;
   for (auto e = _sdf->FindElement("hull"); e; e = e->GetNextElement("hull"))
   {
     if (d.data.hulls.size() == wake::WakeSourceData::kMaxHulls)
@@ -107,15 +116,51 @@ void Wake::Configure(const Entity &_entity,
     }
     h.length = Size(e, "length", index, name);
     h.beam = Size(e, "beam", index, name);
-    h.draft = Size(e, "draft", index, name);
+    // No draft: the weight decides it, below
+    const bool given = e->HasElement("draft");
+    h.draft = given ? Size(e, "draft", index, name) : 0.0;
     ++index;
-    if (h.length > 0.0 && h.beam > 0.0 && h.draft > 0.0)
+    if (h.length > 0.0 && h.beam > 0.0 && (h.draft > 0.0 || !given))
+    {
       d.data.hulls.push_back(h);
+      drafts += given;
+    }
   }
   if (d.data.hulls.empty())
   {
     gzerr << "[Wake] model [" << name << "] has no hull; it leaves no wake\n";
     return;
+  }
+  if (drafts != 0 && drafts != d.data.hulls.size())
+  {
+    gzerr << "[Wake] model [" << name << "]: give every hull a <draft> or "
+          << "none; the hulls without one leave no wake\n";
+    std::vector<wake::Hull> kept;
+    for (const auto &h : d.data.hulls)
+    {
+      if (h.draft > 0.0)
+        kept.push_back(h);
+    }
+    d.data.hulls = kept;
+  }
+  else if (drafts == 0)
+  {
+    // The hollows hold the vehicle's weight
+    double mass = 0.0;
+    for (const Entity link : _ecm.Descendants(_entity))
+    {
+      if (const auto *in = _ecm.Component<components::Inertial>(link))
+        mass += in->Data().MassMatrix().Mass();
+    }
+    if (!d.data.Carry(mass, density))
+    {
+      gzerr << "[Wake] model [" << name << "] has no mass to hold its "
+            << "hulls' hollows and no <draft>; it leaves no wake\n";
+      return;
+    }
+    gzmsg << "[Wake] model [" << name << "]: hollows "
+          << d.data.hulls[0].draft * 100.0 << " cm deep hold its " << mass
+          << " kg\n";
   }
   d.model = _entity;
   d.Write(_ecm);

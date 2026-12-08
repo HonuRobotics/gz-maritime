@@ -380,12 +380,34 @@ model, with its hulls at the waterline:
 | `<hull>` | An ellipse at the waterline, up to four; a catamaran has two. |
 | `<hull>/<pose>` | Its centre at the waterline in the model's frame, its length along x. Only x, y, z and the yaw count. Default the model's origin. |
 | `<hull>/<length>`, `<beam>` | Its axes, m, required, positive. |
-| `<hull>/<draft>` | How deep it sits, m, required, positive. |
+| `<hull>/<draft>` | The depth of its hollow, m, positive. Leave it out on every hull and the hollows hold the vehicle's weight, its model's mass. |
+| `<water_density>` | The water's, kg/m³, default 1025, for the weight. |
 
 A hull with a size that is missing or not positive is an error that names
-it, and it is left out; so are hulls past the fourth. With no hull left the
-vehicle leaves no wake. How the wakes are computed is in `gz_wake`'s
+it, and it is left out; so are hulls past the fourth, and the hulls without
+a draft when others have one. With no hull left, or no mass and no draft,
+the vehicle leaves no wake. How the wakes are computed is in `gz_wake`'s
 README.
+
+Other boats feel the wakes in a world that floats them on the waves
+(`gz-maritime-wave-buoyancy-system`) and runs the wake system's world
+plugin, `gz::sim::maritime::WakeWaves`, from the same library:
+
+```xml
+<plugin filename="gz-maritime-wake-system"
+        name="gz::sim::maritime::WakeWaves"/>
+```
+
+| Markup | Meaning |
+|---|---|
+| `<cells>`, `<cell>` | Each vehicle's window, cells per side (a power of two, default 256) and their side (m, default 0.3): 77 m, wider and coarser than the one drawn. Waves shorter than two cells, the wake of a boat slower than 1 m/s with the defaults, are not felt. |
+| `<vehicles>` | How many vehicles' wakes are stepped, 1 to 8, default 4: the nearest the middle of the fleet. |
+| `<water_level>` | m, default 0: a hull more than half a metre and its draft above or below it makes no wake. |
+
+Each vehicle floats on the waves and on the others' wakes, not on its own,
+whose making is in its drag already. A world on the flat buoyancy
+(`gz-maritime-buoyancy-system`, every world in `kai_gazebo`) feels no wake,
+as it feels no wave.
 
 ## Underwater camera parameters
 
