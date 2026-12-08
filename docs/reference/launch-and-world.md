@@ -158,6 +158,7 @@ rectangle, white where the open sea's full waves reach, black against a
 quay. Buoyancy does not depend on any of that.
 The site models are credited in `kai_gazebo/NOTICE`.
 
+
 ## The `open_water.sdf` world
 
 World name: `default`.
@@ -351,6 +352,24 @@ A value that is not a finite number, or a density that is not above zero,
 is an error that names it, and its default stays. Keep the density and the
 surface in step with the world's buoyancy; nothing ties them. The sensor's
 own markup is in `gz_water_pressure`'s README.
+
+## Wake markup
+
+A vehicle that leaves a wake on the water carries the wake system,
+`gz-maritime-wake-system` (plugin `gz::sim::maritime::Wake`), in its
+model, with its hulls at the waterline:
+
+| Markup | Meaning |
+|---|---|
+| `<hull>` | An ellipse at the waterline, up to four; a catamaran has two. |
+| `<hull>/<pose>` | Its centre at the waterline in the model's frame, its length along x. Only x, y, z and the yaw count. Default the model's origin. |
+| `<hull>/<length>`, `<beam>` | Its axes, m, required, positive. |
+| `<hull>/<draft>` | How deep it sits, m, required, positive. |
+
+A hull with a size that is missing or not positive is an error that names
+it, and it is left out; so are hulls past the fourth. With no hull left the
+vehicle leaves no wake. How the wakes are computed is in `gz_wake`'s
+README.
 
 ## Underwater camera parameters
 
