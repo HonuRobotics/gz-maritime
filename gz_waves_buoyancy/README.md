@@ -99,6 +99,15 @@ propagation of the field at each update, on the physics thread. One damped
 box on the FFT sea takes about 17 % more wall time and 75 % more CPU than
 without it (25 000 steps, 4.1 s against 3.5 s).
 
+## The wakes of other boats
+
+In a world that also runs `gz_wake`'s wake system
+(`gz::sim::maritime::WakeWaves`), each vehicle floats on the waves plus the
+wakes of the others, never its own, whose making is in its drag already:
+the heights are the wake system's latest (`gz::sim::wake::LatestWakeHeights`
+for the world's name), at most two of its steps old. Without the wake system
+nothing changes.
+
 ## Tests
 
 ```bash
@@ -129,6 +138,10 @@ colcon test --packages-select gz_waves_buoyancy
     floats as before and the world keeps its tag;
   - a reset floats again a box that had been removed, and puts the tag back
     on a world the system was added to after it started.
+- `wake_buoyancy_test`: a box afloat 3 m off the track of a hull passing at
+  2 m/s heaves 2.2 cm and rolls 0.16 rad with the wake system, lies still
+  without it, and floats as high with it as without until the wake comes:
+  its own wake it does not feel.
 - `hydrodynamics_waves_test`: two neutral spheres damped by
   `gz_hydrodynamics` under the same wave. The one 0.6 m down swings 0.37 m,
   the one 5 m down 0.12 m, as e^(-k d) predicts. With the still water of

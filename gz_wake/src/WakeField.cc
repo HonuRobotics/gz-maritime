@@ -700,6 +700,12 @@ void WakeField::Pack(float *_out) const
 }
 
 //////////////////////////////////////////////////
+void WakeField::Heights(std::vector<float> &_out) const
+{
+  _out = this->impl->height;
+}
+
+//////////////////////////////////////////////////
 long WakeField::Steps() const
 {
   return this->impl->steps;

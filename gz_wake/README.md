@@ -91,6 +91,36 @@ three seconds of travel ahead of them; every vehicle keeps a trail, where it
 was every half second while faster than 0.5 m/s, the last 64 points.
 `Height(point, except)` is what one vehicle would feel of the others'.
 
+## Felt by other boats
+
+`gz::sim::maritime::WakeWaves`, a world plugin in the same library, steps
+the wakes on the server for the physics:
+
+```xml
+<plugin filename="gz-maritime-wake-system"
+        name="gz::sim::maritime::WakeWaves"/>
+```
+
+At every step of the wakes it takes the heights stepped to the step before
+and starts the next in a thread of its own: the physics feels wakes at most
+two steps (1/15 s) old, never waits for them at real time, and the same run
+feels the same wakes however fast it runs. Its windows are 256 cells of
+0.3 m by default (77 m), so a wake reaches boats a good way off; `<cells>`,
+`<cell>`, `<vehicles>` (4, the nearest the middle of the fleet) and
+`<water_level>` tune it. It publishes a copy of the heights,
+`gz::sim::wake::WakeHeights`, which the server's physics reads by the
+world's name (`LatestWakeHeights`): `gz_waves_buoyancy` floats each vehicle
+on the waves plus the others' wakes, never its own, whose making is in its
+drag. A world on the flat buoyancy feels no wake, as it feels no wave.
+
+A box of 2 by 1 m afloat 3 m off the track of a hull of 1.2 by 0.6 m
+passing at 2 m/s heaves 2.2 cm and rolls 0.16 rad (it has no damping); it
+lies still without the wake system, and floats as high with it as without
+until the wake reaches it.
+
+The heights are the core's: their amplitude follows from the hulls' draft
+and has not been checked against measured wakes yet.
+
 ## Cost
 
 A 256×256 step takes about 1 ms on one core of an Intel Core i7-12700K
@@ -98,7 +128,13 @@ A 256×256 step takes about 1 ms on one core of an Intel Core i7-12700K
 each (radix 2, each butterfly run along a whole row, which GCC vectorizes
 with `-fvect-cost-model=dynamic`; Eigen's took 2 ms), the rest the hulls,
 the foam and the sponge. At 30 steps a second that is 3 % of a core per
-vehicle under way. A vehicle that has stopped is not stepped once its waves
+vehicle under way.
+
+Felt, with four boats under way at 2 m/s by one afloat: at real time, a real
+time factor of 1.000 with the wake system and without (20 s each, twice).
+Unthrottled, the wakes set the pace: 9 times real time with them, 175
+without, the four fields stepped one after the other, about 1 ms each, for
+every 1/30 s. A vehicle that has stopped is not stepped once its waves
 are under a tenth of a millimetre and its foam is gone, some 35 to 90 s
 later.
 
@@ -132,4 +168,11 @@ later.
   - the hulls' text form, and what a step costs.
 - `wake_test`, in a running world: the plugin putting the hulls on the
   model (heading only, bad hulls and those past the fourth left out), a
-  vehicle spawned later, and a reset.
+  vehicle spawned later, and a reset; the wake system publishing heights at
+  every step of the wakes, two steps behind at most, a wake behind a moving
+  hull that the hull itself does not feel, still water after a reset, and
+  the same heights in two runs.
+- `wake_core_test` also checks the published heights against the wakes at
+  every point, each vehicle left out in turn, and the sharing by world.
+- In `gz_waves_buoyancy`, `wake_buoyancy_test`: the box above, rocked, and
+  not by its own wake.

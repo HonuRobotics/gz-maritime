@@ -32,6 +32,7 @@
 #include "Fft2.hh"
 #include "gz/sim/wake/Wake.hh"
 #include "gz/sim/wake/WakeField.hh"
+#include "gz/sim/wake/WakeHeights.hh"
 
 using namespace gz;
 using namespace sim::wake;
@@ -975,6 +976,55 @@ TEST(Wakes, AStillVehicleIsNotStepped)
   // It moves: stepped again
   w.Update(t, {{1u, Boat(0.125, 0.075)}}, {0, 0, 0});
   EXPECT_GT(w.Field(1u)->Steps(), steps);
+}
+
+//////////////////////////////////////////////////
+// The heights the physics reads are the wakes', a copy: the same at every
+// point, each vehicle leaving its own out, and unchanged as the wakes step
+// on. A world's latest are shared by name within the process.
+TEST(WakeHeights, AreTheWakesAndAreShared)
+{
+  Wakes w;
+  for (int i = 0; i <= 30 * 8; ++i)
+  {
+    const double t = i / 30.0;
+    w.Update(t, {{1u, Boat(-8.0 + 2.0 * t, 0)}, {2u, Boat(5.0, -6.0 + t)}},
+             {0, 0, 0});
+  }
+  const WakeHeights h(w);
+  EXPECT_DOUBLE_EQ(h.Time(), w.Time());
+  EXPECT_EQ(h.Fields().size(), 2u);
+  int points = 0;
+  double most = 0.0;
+  for (double x = -30.0; x <= 30.0; x += 0.73)
+  {
+    for (double y = -20.0; y <= 20.0; y += 0.61)
+    {
+      for (const std::uint64_t except : {0u, 1u, 2u})
+      {
+        // The same arithmetic on the same floats, the fields only added in
+        // another order: up to the edge of each window and past it
+        const double want = w.Height({x, y}, except);
+        ASSERT_NEAR(h.Height({x, y}, except), want, 1e-12)
+            << x << " " << y << " " << except;
+        most = std::max(most, std::abs(want));
+        ++points;
+      }
+    }
+  }
+  EXPECT_GT(most, 0.01);
+  const double here = h.Height({2.0, 1.0}, 0);
+  w.Update(8.5, {{1u, Boat(9.0, 0)}, {2u, Boat(5.0, 2.5)}}, {0, 0, 0});
+  EXPECT_DOUBLE_EQ(h.Height({2.0, 1.0}, 0), here) << "not a copy";
+
+  EXPECT_EQ(LatestWakeHeights("a"), nullptr);
+  auto shared = std::make_shared<const WakeHeights>(w);
+  PublishWakeHeights("a", shared);
+  EXPECT_EQ(LatestWakeHeights("a"), shared);
+  EXPECT_EQ(LatestWakeHeights("b"), nullptr);
+  PublishWakeHeights("a", nullptr);
+  EXPECT_EQ(LatestWakeHeights("a"), nullptr);
+  EXPECT_DOUBLE_EQ(WakeHeights().Height({0, 0}, 0), 0.0);
 }
 
 //////////////////////////////////////////////////

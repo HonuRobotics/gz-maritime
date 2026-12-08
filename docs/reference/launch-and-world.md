@@ -387,6 +387,26 @@ it, and it is left out; so are hulls past the fourth. With no hull left the
 vehicle leaves no wake. How the wakes are computed is in `gz_wake`'s
 README.
 
+Other boats feel the wakes in a world that floats them on the waves
+(`gz-maritime-wave-buoyancy-system`) and runs the wake system's world
+plugin, `gz::sim::maritime::WakeWaves`, from the same library:
+
+```xml
+<plugin filename="gz-maritime-wake-system"
+        name="gz::sim::maritime::WakeWaves"/>
+```
+
+| Markup | Meaning |
+|---|---|
+| `<cells>`, `<cell>` | Each vehicle's window, cells per side (a power of two, default 256) and their side (m, default 0.3): 77 m, wider and coarser than the one drawn. Waves shorter than two cells, the wake of a boat slower than 1 m/s with the defaults, are not felt. |
+| `<vehicles>` | How many vehicles' wakes are stepped, 1 to 8, default 4: the nearest the middle of the fleet. |
+| `<water_level>` | m, default 0: a hull more than half a metre and its draft above or below it makes no wake. |
+
+Each vehicle floats on the waves and on the others' wakes, not on its own,
+whose making is in its drag already. A world on the flat buoyancy
+(`gz-maritime-buoyancy-system`, every world in `kai_gazebo`) feels no wake,
+as it feels no wave.
+
 ## Underwater camera parameters
 
 What the underwater camera plugin, `gz-maritime-underwater-camera-system`,

@@ -170,6 +170,11 @@ class WakeField
   /// \param[out] _out 4 N^2 floats.
   public: void Pack(float *_out) const;
 
+  /// \brief The heights as stored, cell (i, j) at i + j N, as Pack lays
+  /// them out.
+  /// \param[out] _out Resized to N^2.
+  public: void Heights(std::vector<float> &_out) const;
+
   /// \brief The steps taken since construction.
   public: long Steps() const;
 

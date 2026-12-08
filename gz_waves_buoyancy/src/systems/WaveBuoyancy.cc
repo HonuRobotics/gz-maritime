@@ -23,6 +23,8 @@
 #include <gz/plugin/Register.hh>
 
 #include <gz/sim/Link.hh>
+#include <gz/sim/Util.hh>
+#include <gz/sim/components/Name.hh>
 #include <gz/sim/components/Gravity.hh>
 #include <gz/sim/components/Inertial.hh>
 #include <gz/sim/components/Volume.hh>
@@ -30,6 +32,7 @@
 #include "gz/sim/components/WaveCoupling.hh"
 #include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/marked_shapes/MarkedShapes.hh"
+#include "gz/sim/wake/WakeHeights.hh"
 #include "gz/sim/waves/Eval.hh"
 
 #include "Displacement.hh"
@@ -111,10 +114,17 @@ void WaveBuoyancy::PreUpdate(const UpdateInfo &_info,
   // The wave source system advances the field at its <update_rate>; this
   // reads it, and never advances it.
   const auto *field = _ecm.Component<components::Wavefield>(d.world);
+  // The wakes of the vehicles, when the world's wake system steps them: each
+  // vehicle floats on the others', not on its own
+  std::shared_ptr<const wake::WakeHeights> wakes;
+  if (const auto *name = _ecm.Component<components::Name>(d.world))
+    wakes = wake::LatestWakeHeights(name->Data());
+  std::uint64_t vehicle = 0;
   const waves_buoyancy::HeightAt height = [&](double _x, double _y)
   {
     return d.waterLevel +
-           (field ? waves::SurfaceHeight(field->Data(), _x, _y, t) : 0.0);
+           (field ? waves::SurfaceHeight(field->Data(), _x, _y, t) : 0.0) +
+           (wakes ? wakes->Height({_x, _y}, vehicle) : 0.0);
   };
 
   math::Vector3d gravity(0, 0, -9.80665);
@@ -135,6 +145,7 @@ void WaveBuoyancy::PreUpdate(const UpdateInfo &_info,
       continue;
     }
     Link link(entity);
+    vehicle = topLevelModel(entity, _ecm);
     const auto linkPose = link.WorldPose(_ecm);
     if (!linkPose)
       continue;

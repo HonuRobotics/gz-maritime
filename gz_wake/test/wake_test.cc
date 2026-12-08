@@ -28,6 +28,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 
@@ -36,9 +37,11 @@
 #include <gz/sim/TestFixture.hh>
 #include <gz/sim/components/Name.hh>
 #include <gz/sim/components/Model.hh>
+#include <gz/sim/components/Pose.hh>
 #include <gz/transport/Node.hh>
 
 #include "gz/sim/components/WakeSource.hh"
+#include "gz/sim/wake/WakeHeights.hh"
 
 using namespace gz;
 using namespace sim;
@@ -172,3 +175,136 @@ TEST(WakeSystem, AResetKeepsTheHulls)
   ASSERT_EQ(run.sources.count("catamaran"), 1u);
   EXPECT_EQ(run.sources.at("catamaran").hulls.size(), 2u);
 }
+
+namespace
+{
+/// \brief The wake_waves world, its passer moved along x at 2 m/s by the
+/// test, and the wake heights the wake system published read after every
+/// step.
+class Felt
+{
+  public: Felt()
+    : fixture(common::joinPaths(TEST_WORLD_DIR, "wake_waves.sdf"))
+  {
+    this->fixture.OnPreUpdate(
+        [this](const UpdateInfo &_info, EntityComponentManager &_ecm)
+        {
+          if (this->passer == kNullEntity)
+          {
+            this->passer = _ecm.EntityByComponents(
+                components::Name("passer"), components::Model());
+          }
+          const double t =
+              std::chrono::duration<double>(_info.simTime).count();
+          _ecm.SetComponentData<components::Pose>(
+              this->passer, math::Pose3d(-15.0 + 2.0 * t, 0, 2, 0, 0, 0));
+          _ecm.SetChanged(this->passer, components::Pose::typeId,
+                          ComponentState::PeriodicChange);
+        }).OnPostUpdate(
+        [this](const UpdateInfo &_info, const EntityComponentManager &)
+        {
+          this->time = std::chrono::duration<double>(_info.simTime).count();
+          this->heights = wake::LatestWakeHeights("wake_waves");
+        }).Finalize();
+  }
+
+  public: void Steps(int _n) { this->fixture.Server()->Run(true, _n, false); }
+
+  public: TestFixture fixture;
+  public: Entity passer{kNullEntity};
+  public: double time{0.0};
+  public: std::shared_ptr<const wake::WakeHeights> heights;
+};
+}  // namespace
+
+//////////////////////////////////////////////////
+// The wake system publishes, at every step of the wakes and no more often,
+// their heights stepped to the one before: a wake behind the passer at the
+// water's level, which the passer itself does not feel, and nothing where
+// nobody has been. A reset takes the wakes away.
+TEST(WakeWaves, PublishesTheHeightsForThePhysics)
+{
+  ASSERT_TRUE(kOwnPartition);
+  Felt run;
+  run.Steps(1);
+  ASSERT_NE(run.passer, kNullEntity);
+  // 10 s: the passer at x = 5
+  run.Steps(2500);
+  ASSERT_NE(run.heights, nullptr) << "nothing published";
+  // Stepped to the start of the step before: two steps of the wakes behind,
+  // at most
+  EXPECT_LE(run.heights->Time(), run.time);
+  EXPECT_GE(run.heights->Time(), run.time - 2.0 / 30.0 - 1e-9);
+  // and a step later, a step on
+  const double before = run.heights->Time();
+  run.Steps(9);
+  EXPECT_NEAR(run.heights->Time() - before, 1.0 / 30.0, 1e-9);
+  // Published once a step of the wakes, not at every physics step: over
+  // 0.12 s, 30 physics steps, three or four times
+  std::set<double> published;
+  int copies = 0;
+  const wake::WakeHeights *last = run.heights.get();
+  for (int i = 0; i < 30; ++i)
+  {
+    run.Steps(1);
+    published.insert(run.heights->Time());
+    copies += run.heights.get() != last;
+    last = run.heights.get();
+  }
+  EXPECT_LE(copies, 4) << "published at every physics step";
+  EXPECT_LE(published.size(), 4u);
+  EXPECT_GE(published.size(), 3u);
+  ASSERT_EQ(run.heights->Fields().size(), 1u);
+  double behind = 0.0, own = 0.0;
+  for (double x = -6.0; x < 3.0; x += 0.05)
+  {
+    behind = std::max(behind, std::abs(run.heights->Height({x, 1.5}, 0)));
+    own = std::max(own,
+                   std::abs(run.heights->Height({x, 1.5}, run.passer)));
+  }
+  EXPECT_GT(behind, 0.005) << "no wake behind the passer";
+  EXPECT_DOUBLE_EQ(own, 0.0) << "the passer feels its own wake";
+  EXPECT_DOUBLE_EQ(run.heights->Height({-200, 0}, 0), 0.0);
+
+  // A reset (gz-sim applies it in the second run after it is asked for):
+  // still water
+  run.fixture.Server()->ResetAll();
+  run.Steps(1);
+  run.Steps(1);
+  const auto after = wake::LatestWakeHeights("wake_waves");
+  ASSERT_NE(after, nullptr);
+  EXPECT_TRUE(after->Fields().empty());
+  double most = 0.0;
+  for (double x = -16.0; x < 8.0; x += 0.1)
+    most = std::max(most, std::abs(after->Height({x, 1.5}, 0)));
+  // and a second on, the passer back at its start, nothing where it was
+  run.Steps(250);
+  ASSERT_NE(run.heights, nullptr);
+  for (double x = -3.0; x < 6.0; x += 0.1)
+    most = std::max(most, std::abs(run.heights->Height({x, 1.5}, 0)));
+  EXPECT_LT(most, 1e-4) << "the wake outlived the reset";
+}
+
+//////////////////////////////////////////////////
+// The wakes the physics feels do not depend on how fast the thread steps
+// them: two runs feel the same.
+TEST(WakeWaves, TheSameRunFeelsTheSameWakes)
+{
+  ASSERT_TRUE(kOwnPartition);
+  std::vector<std::vector<double>> seen(2);
+  for (auto &s : seen)
+  {
+    Felt run;
+    for (int k = 0; k < 6; ++k)
+    {
+      run.Steps(400);
+      ASSERT_NE(run.heights, nullptr);
+      for (double x = -12.0; x < 8.0; x += 0.37)
+        s.push_back(run.heights->Height({x, 1.2}, 0));
+    }
+  }
+  ASSERT_EQ(seen[0].size(), seen[1].size());
+  for (std::size_t i = 0; i < seen[0].size(); ++i)
+    ASSERT_EQ(seen[0][i], seen[1][i]) << i;
+}
+

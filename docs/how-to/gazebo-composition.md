@@ -229,7 +229,9 @@ frame (only x, y, z and the yaw count), its length, its beam and its draft,
 the same sizes the displacement boxes above are built from. A catamaran has
 two; up to four. The water surface draws the wake for every camera and the
 GUI, from the hulls' motion alone: nothing to tune for speed, and a boat
-that stops leaves its wake to settle. The wake does not push on other boats.
+that stops leaves its wake to settle. In a world that floats boats on the
+waves and runs the wake system's world plugin, other boats rock in it; on
+the flat buoyancy of the `kai_gazebo` worlds it does not push on them.
 
 The plugin is `gz-maritime-wake-system`, from `gz_wake`. Leave it out and
 the boat leaves no wake; a buoy or a dock should not have one. What the
