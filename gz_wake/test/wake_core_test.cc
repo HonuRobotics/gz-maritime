@@ -200,6 +200,7 @@ TEST(WakeSettings, OutOfRangeGoesBackToTheDefault)
   bad.sponge = 200;
   bad.foamTime = 0;
   bad.foamSpeed = std::nan("");
+  bad.foamSpread = 1.0;
   bad.gravity = 0;
   EXPECT_FALSE(bad.Validate(&why));
   EXPECT_EQ(bad.cells, d.cells);
@@ -209,8 +210,9 @@ TEST(WakeSettings, OutOfRangeGoesBackToTheDefault)
   EXPECT_EQ(bad.sponge, d.sponge);
   EXPECT_EQ(bad.foamTime, d.foamTime);
   EXPECT_EQ(bad.foamSpeed, d.foamSpeed);
+  EXPECT_EQ(bad.foamSpread, d.foamSpread);
   EXPECT_EQ(bad.gravity, d.gravity);
-  EXPECT_EQ(std::count(why.begin(), why.end(), '\n'), 8) << why;
+  EXPECT_EQ(std::count(why.begin(), why.end(), '\n'), 9) << why;
 
   for (int cells : {8, 2048, 0, -256})
   {
@@ -456,7 +458,8 @@ TEST(WakeField, FastHullsLeaveFoamThatFades)
     }
   }
 
-  // Fading: the hull gone, nothing breaks, foam goes as exp(-t / T)
+  // Fading: the hull gone, nothing breaks, all the foam together goes as
+  // exp(-t / T) (spreading moves it, and keeps it)
   Voyage run;
   run.field.Centre({0, 0});
   run.hull.length = 1.2;
@@ -464,15 +467,90 @@ TEST(WakeField, FastHullsLeaveFoamThatFades)
   run.hull.draft = 0.05;
   run.hull.centre.Set(-10.0, 0.0);
   run.To(12.0, 1.0);
-  const math::Vector2d p(run.hull.centre.X() - 3.0, 0.0);
-  const double before = run.field.Foam(p);
-  ASSERT_GT(before, 0.1);
   const auto &s = run.field.Settings();
+  const auto total = [&run, &s]
+  {
+    double sum = 0.0;
+    const math::Vector2d o = run.field.Origin();
+    for (int i = 0; i < s.cells; ++i)
+    {
+      for (int j = 0; j < s.cells; ++j)
+      {
+        sum += run.field.Foam(o + math::Vector2d((i + 0.5) * s.cell,
+                                                 (j + 0.5) * s.cell));
+      }
+    }
+    return sum;
+  };
+  const double before = total();
+  ASSERT_GT(before, 10.0);
   const int steps = static_cast<int>(std::round(s.foamTime / s.step));
   for (int i = 0; i < steps; ++i)
     run.field.Step({});
-  EXPECT_NEAR(run.field.Foam(p) / before, std::exp(-steps * s.step / s.foamTime),
-              0.01);
+  EXPECT_NEAR(total() / before, std::exp(-steps * s.step / s.foamTime),
+              0.005);
+}
+
+//////////////////////////////////////////////////
+// A trail of foam widens as it ages: across it, its variance grows by
+// 2 D t.
+TEST(WakeField, FoamSpreads)
+{
+  Voyage run;
+  run.field.Centre({0, 0});
+  run.hull.length = 1.2;
+  run.hull.beam = 0.15;
+  run.hull.draft = 0.05;
+  run.hull.centre.Set(-10.0, 0.0);
+  run.To(12.0, 1.0);
+  const auto &s = run.field.Settings();
+  const double x = run.hull.centre.X() - 4.0;
+  const auto variance = [&run, &s, x]
+  {
+    double m0 = 0.0, m2 = 0.0;
+    for (int j = -40; j < 40; ++j)
+    {
+      const double y = (j + 0.5) * s.cell;
+      const double f = run.field.Foam({x, y});
+      m0 += f;
+      m2 += f * y * y;
+    }
+    return m2 / m0;
+  };
+  const double before = variance();
+  for (int i = 0; i < 300; ++i)
+    run.field.Step({});
+  const double grown = variance() - before;
+  std::cout << "variance across the trail grew by " << grown << " m^2\n";
+  EXPECT_NEAR(grown, 2.0 * s.foamSpread * 300 * s.step, 0.1 * grown);
+}
+
+//////////////////////////////////////////////////
+// Right behind the stern, past the ring along the hull, the wash whitens
+// the water as wide as the hull; and the faster the hull, the whiter,
+// all of it from three times the foam's speed.
+TEST(WakeField, TheWashBehindTheSternWhitensWithSpeed)
+{
+  std::vector<double> behind;
+  for (const double speed : {0.75, 1.5, 2.5})
+  {
+    Voyage run;
+    run.field.Centre({0, 0});
+    run.hull.length = 1.2;
+    run.hull.beam = 0.6;
+    run.hull.draft = 0.05;
+    run.hull.centre.Set(-10.0, 0.0);
+    run.To(10.0, speed);
+    // Half a length behind the stern, where the ring around the hull
+    // whitens nothing
+    behind.push_back(run.field.Foam({run.hull.centre.X() - 1.2, 0.0}));
+    std::cout << speed << " m/s: foam " << behind.back()
+              << " half a length behind the stern\n";
+  }
+  EXPECT_GT(behind[1], 0.3) << "no wash behind the stern";
+  EXPECT_LT(behind[0], 0.6 * behind[1]) << "as white at 0.75 m/s as at 1.5";
+  EXPECT_NEAR(behind[2], behind[1], 0.15)
+      << "whiter past three times the foam's speed";
 }
 
 //////////////////////////////////////////////////
@@ -668,6 +746,68 @@ TEST(Wakes, TheSameWakeHoweverOftenFed)
 }
 
 //////////////////////////////////////////////////
+// A simulation stepped a frame at a time holds a vehicle's pose for several
+// updates and then moves it at once. The wake is the one it leaves fed
+// smoothly: its velocity is its motion from step to step, not between two
+// updates, which is either nothing or a burst, and its field does not jump
+// back and forth with it, losing its tail.
+TEST(Wakes, APoseHeldThenMovedLeavesTheSameWake)
+{
+  Wakes smooth, held;
+  const double speed = 2.0;
+  for (int i = 0; i <= 30 * 14; ++i)
+  {
+    const double t = i / 30.0;
+    smooth.Update(t, {{1u, Boat(-14.0 + speed * t, 0)}}, {0, 0, 0});
+  }
+  // 240 updates a second, the pose moved every eighth, as a frame's steps
+  for (int i = 0; i <= 240 * 14; ++i)
+  {
+    const double t = i / 240.0;
+    const double x = -14.0 + speed * std::floor(i / 8) / 30.0;
+    held.Update(t, {{1u, Boat(x, 0)}}, {0, 0, 0});
+    if (i > 240 * 2 && i % 8 != 0)
+    {
+      ASSERT_NEAR(held.Velocity(1u).X(), speed, 0.3) << "at " << t << " s";
+    }
+  }
+  // A worker that takes only the latest pose skips some updates: its
+  // vehicle's velocity, smoothed, still holds
+  Wakes skipping;
+  for (int i = 0; i <= 240 * 14; ++i)
+  {
+    if ((i * 7) % 5 >= 2)
+      continue;
+    const double t = i / 240.0;
+    const double x = -14.0 + speed * std::floor(i / 8) / 30.0;
+    skipping.Update(t, {{1u, Boat(x, 0)}}, {0, 0, 0});
+    if (i > 240 * 2)
+    {
+      ASSERT_NEAR(skipping.Velocity(1u).X(), speed, 0.3) << "at " << t << " s";
+    }
+  }
+  const WakeField *a = smooth.Field(1u);
+  const WakeField *b = held.Field(1u);
+  EXPECT_NEAR((b->Origin() - a->Origin()).Length(), 0.0, 0.31);
+  // Far behind the boat too, where a field jumping back and forth would
+  // have lost it
+  double most = 0.0, differ = 0.0;
+  for (double back = 1.0; back < 13.0; back += 0.11)
+  {
+    for (double y = -4.0; y <= 4.0; y += 0.13)
+    {
+      const math::Vector2d p(-14.0 + speed * 14.0 - back, y);
+      most = std::max(most, std::abs(a->Height(p)));
+      differ = std::max(differ, std::abs(a->Height(p) - b->Height(p)));
+    }
+  }
+  ASSERT_GT(most, 0.01);
+  EXPECT_LT(differ, 0.1 * most);
+  EXPECT_NEAR(b->Foam({-14.0 + speed * 14.0 - 8.0, 0.0}),
+              a->Foam({-14.0 + speed * 14.0 - 8.0, 0.0}), 0.1);
+}
+
+//////////////////////////////////////////////////
 // Time standing still steps nothing; going back clears; a long gap steps a
 // second at most; a vehicle gone is forgotten.
 TEST(Wakes, PauseResetAndGaps)
@@ -777,10 +917,14 @@ TEST(Wakes, TheTrail)
   EXPECT_NEAR(f->Origin().X() + f->Side() / 2 - boat, 6.0, 0.16);
   EXPECT_NEAR(f->Origin().Y() + f->Side() / 2, 0.0, 0.16);
 
-  // Slow: nothing more
+  // Slow: nothing more, once its speed, smoothed over 0.3 s, has come down
+  double s = t;
+  for (; s <= t + 1.0; s += 1.0 / 30)
+    w.Update(s, {{1u, Boat(80.0 + 0.1 * (s - t), 0)}}, {0, 0, 0});
   const std::size_t before = trail->size();
   const double last = trail->back().time;
-  for (double s = t; s <= t + 5.0; s += 1.0 / 30)
+  EXPECT_LT(last, t + 0.6);
+  for (; s <= t + 5.0; s += 1.0 / 30)
     w.Update(s, {{1u, Boat(80.0 + 0.1 * (s - t), 0)}}, {0, 0, 0});
   EXPECT_EQ(trail->size(), before);
   EXPECT_DOUBLE_EQ(trail->back().time, last);

@@ -62,9 +62,12 @@ narrower at high ones (Rabaud and Moisy, 2013), and its transverse waves are
   (I, J) is stored at (I mod N, J mod N). Moving it only clears what comes
   in, and a texture with repeat addressing reads it straight from world
   coordinates. A band of 16 cells at its edge absorbs what reaches it.
-- Foam builds along the sides and stern of a hull faster than 0.5 m/s, more
-  aft, and where the free waves are steeper than 0.25; it fades to 1/e in
-  20 s.
+- Foam builds along the sides of a hull faster than 0.5 m/s (all of it
+  from 1.5 m/s), more aft, in its wash behind the stern (as wide as the
+  hull, half its length long), by the metre it travels, so a faster hull
+  leaves as much; and where the free waves are steeper than 0.25; it spreads, 0.01 m²/s, so a trail of white water widens as it ages
+  (0.3 m in 4 s), and it fades to 1/e in 4 s, a few boat lengths behind a
+  small boat, leaving its waves.
 - A viscosity of 10⁻⁴ m²/s takes the shortest waves, two cells long, down
   to 1/e in 11 s and leaves the waves of a wake alone.
 - The water a hull holds down leaves the window through the sponge, as it
@@ -74,6 +77,10 @@ narrower at high ones (Rabaud and Moisy, 2013), and its transverse waves are
 vehicles where they are at each update, it steps every field to that time in
 fixed steps (1/30 s), each vehicle placed in between on a straight line
 between its last two poses, so the wake is the same however often it is fed.
+Its velocity is its motion from step to step, smoothed over 0.3 s: a
+simulation stepped a frame at a time holds a pose for several updates and
+then moves it at once, and the motion between two updates is then nothing
+or a burst.
 A reset (time going back) clears everything, a pause steps nothing, a gap
 steps a second at most and a vehicle that jumps (a second between updates,
 or faster than 50 m/s) starts again where it lands. A hull more than half a
@@ -109,10 +116,14 @@ later.
     (5 % of a ring comes back, 52 % without the sponge);
   - moving the window keeping the waves where they are in the world;
   - foam behind a fast hull and not behind a slow one, more aft than
-    beside the bow, fading to 1/e in its time, and steep waves breaking
-    where gentle ones do not;
+    beside the bow, in the wash behind the stern, whiter with speed up to
+    1.5 m/s and no whiter past it, all of it fading to 1/e in its time, a
+    trail of it widening by 2Dt, and steep waves breaking where gentle ones
+    do not;
   - a hull at rest going quiet; the packed field as a texture reads it;
-  - the same wake fed at 30 Hz, 120 Hz and unevenly; pause, reset and long
+  - the same wake fed at 30 Hz, 120 Hz and unevenly, and fed a pose held
+    for a frame's steps and then moved, every update or some skipped;
+    pause, reset and long
     gaps; fields going to the vehicles nearest the focus; only hulls at the
     surface pressing, over a second; what one vehicle feels leaving its own
     out; the trail; a stopped vehicle's foam fading away before its field

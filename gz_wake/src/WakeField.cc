@@ -50,9 +50,10 @@ constexpr double kMinCells = 3.0;
 /// comes back, against 13 % at 12 and 52 % without a sponge.
 constexpr double kSpongeRate = 2.0;
 
-/// \brief Foam: how fast white water builds along a fast hull, 1/s, and
-/// where the waves break, from what slope to what slope.
-constexpr double kWhiteWaterRate = 6.0;
+/// \brief Foam: how fast white water builds along a fast hull, per metre
+/// it travels, so a faster hull, over each point for less time, leaves as
+/// much; and where the waves break, 1/s, from what slope to what slope.
+constexpr double kWhiteWaterRate = 2.0;
 constexpr double kBreakingRate = 4.0;
 constexpr double kBreakingFrom = 0.25;
 constexpr double kBreakingFull = 0.5;
@@ -118,6 +119,14 @@ bool WakeSettings::Validate(std::string *_why)
     why << "the foam's speed must be positive, not " << this->foamSpeed
         << "\n";
     this->foamSpeed = defaults.foamSpeed;
+  }
+  const double most = 0.2 * this->cell * this->cell / this->step;
+  if (!(this->foamSpread >= 0.0) || !(this->foamSpread <= most))
+  {
+    why << "the foam's spread must be from 0 to " << most
+        << " m^2/s with these cells and steps, not " << this->foamSpread
+        << "\n";
+    this->foamSpread = std::min(defaults.foamSpread, most);
   }
   if (!(this->gravity > 0.0) || !std::isfinite(this->gravity))
   {
@@ -412,28 +421,68 @@ class WakeField::Implementation
     // stern; steep waves break
     const float fade = static_cast<float>(
         std::exp(-dt / this->settings.foamTime));
-    for (auto &f : this->foam)
-      f *= fade;
-    // Every cell fades alike, so the most foam does too
+    // It fades and spreads: one explicit step of the diffusion, which only
+    // averages, so the most foam is no more than it was, faded
+    const float k = static_cast<float>(this->settings.foamSpread * dt /
+        (this->settings.cell * this->settings.cell));
+    if (k > 0.0f && this->foamMost > 0.0f)
+    {
+      std::copy(this->foam.begin(), this->foam.end(), this->re0.begin());
+      for (int r = 0; r < n; ++r)
+      {
+        const float *__restrict up = this->re0.data() +
+            static_cast<std::size_t>((r + 1) % n) * n;
+        const float *__restrict down = this->re0.data() +
+            static_cast<std::size_t>((r + n - 1) % n) * n;
+        const float *__restrict mid = this->re0.data() +
+            static_cast<std::size_t>(r) * n;
+        float *__restrict out = this->foam.data() +
+            static_cast<std::size_t>(r) * n;
+        // The two columns at the torus' seam, then the rest without a
+        // branch, which the compiler vectorizes
+        out[0] = (mid[0] + k * (mid[1] + mid[n - 1] + up[0] + down[0] -
+                                4.0f * mid[0])) * fade;
+        out[n - 1] = (mid[n - 1] + k * (mid[0] + mid[n - 2] + up[n - 1] +
+                      down[n - 1] - 4.0f * mid[n - 1])) * fade;
+        for (int c = 1; c < n - 1; ++c)
+        {
+          out[c] = (mid[c] + k * (mid[c + 1] + mid[c - 1] + up[c] + down[c] -
+                                  4.0f * mid[c])) * fade;
+        }
+      }
+    }
+    else
+    {
+      for (auto &f : this->foam)
+        f *= fade;
+    }
     float most = this->foamMost * fade;
     for (const auto &h : _hulls)
     {
       const double u = h.velocity.Length();
+      // None at the foam's speed, all of it at three times that
       const double white = std::clamp(
-          (u - this->settings.foamSpeed) / this->settings.foamSpeed, 0.0, 1.0) *
+          (u - this->settings.foamSpeed) / (2.0 * this->settings.foamSpeed),
+          0.0, 1.0) *
           std::clamp(h.strength, 0.0, 1.0);
       if (!(white > 0.0) || !(h.length > 0.0) || !(h.beam > 0.0))
         continue;
       HullAt wide = h;
       wide.length = std::max(h.length, kMinCells * this->settings.cell);
       wide.beam = std::max(h.beam, kMinCells * this->settings.cell);
-      this->AroundHull(wide, 1.6, [&](std::size_t _p, double _u, double _v)
+      this->AroundHull(wide, 2.2, [&](std::size_t _p, double _u, double _v)
       {
         const double rho = std::hypot(2.0 * _u / wide.length,
                                       2.0 * _v / wide.beam);
         const double ring = std::exp(-std::pow((rho - 1.0) / 0.3, 2.0));
         const double aft = std::clamp(-2.0 * _u / wide.length, 0.0, 1.0);
-        const double rate = kWhiteWaterRate * white * ring * (0.3 + 0.7 * aft);
+        // The wash behind the stern, as wide as the hull, half its length
+        // long, fading out aft
+        const double behind = (-_u - 0.5 * wide.length) / (0.5 * wide.length);
+        const double wash = behind > -0.2 && behind < 1.0 &&
+            std::abs(_v) < 0.6 * wide.beam ? 1.0 - std::max(0.0, behind) : 0.0;
+        const double rate = kWhiteWaterRate * u * white *
+            std::max(ring * (0.3 + 0.7 * aft), wash);
         float &f = this->foam[_p];
         f += (1.0f - f) * static_cast<float>(1.0 - std::exp(-rate * dt));
         most = std::max(most, f);

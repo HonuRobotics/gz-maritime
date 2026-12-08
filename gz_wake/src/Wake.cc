@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -46,6 +47,12 @@ constexpr double kJumpSpeed = 50.0;
 /// \brief How far ahead of its vehicle a field is centred, s of travel, and
 /// at most a quarter of the field's side.
 constexpr double kLookAhead = 3.0;
+
+/// \brief A vehicle's velocity is its motion from step to step, smoothed
+/// over this long, s: fed a pose that holds for several updates and then
+/// jumps, as a simulation stepped a frame at a time does, the motion between
+/// two updates is either nothing or a burst.
+constexpr double kVelocityTime = 0.3;
 
 bool Positive(double _v)
 {
@@ -129,6 +136,9 @@ class Wakes::Implementation
     math::Vector2d velocity;
     double strength{0.0};
 
+    /// \brief Where it was at the last step, once it has been stepped.
+    std::optional<math::Vector2d> steppedAt;
+
     /// \brief Its field, if it has one, and the hulls it last stepped.
     std::unique_ptr<WakeField> field;
     std::vector<HullAt> stepped;
@@ -161,10 +171,22 @@ class Wakes::Implementation
           track.before.Pos() + (track.now.Pos() - track.before.Pos()) * a,
           math::Quaterniond::Slerp(a, track.before.Rot(), track.now.Rot(),
                                    true));
-      track.velocity = span > 0.0 ?
-          math::Vector2d(track.now.Pos().X() - track.before.Pos().X(),
-                         track.now.Pos().Y() - track.before.Pos().Y()) / span :
-          math::Vector2d::Zero;
+      const math::Vector2d at(pose.Pos().X(), pose.Pos().Y());
+      if (track.steppedAt)
+      {
+        const math::Vector2d moved = (at - *track.steppedAt) / dt;
+        track.velocity += (moved - track.velocity) *
+            (1.0 - std::exp(-dt / kVelocityTime));
+      }
+      else
+      {
+        // The first step: as it moved between the last two updates
+        track.velocity = span > 0.0 ?
+            math::Vector2d(track.now.Pos().X() - track.before.Pos().X(),
+                           track.now.Pos().Y() - track.before.Pos().Y()) / span :
+            math::Vector2d::Zero;
+      }
+      track.steppedAt = at;
 
       std::vector<HullAt> hulls;
       bool wet = false;
@@ -345,6 +367,8 @@ void Wakes::Update(double _time,
         track.field->Clear();
       track.stepped.clear();
       track.trail.clear();
+      track.steppedAt.reset();
+      track.velocity = math::Vector2d::Zero;
     }
   }
   d.Allot(_focus);

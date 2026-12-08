@@ -53,10 +53,15 @@ struct WakeSettings
   int sponge{16};
 
   /// \brief Seconds for foam to fade to 1/e.
-  double foamTime{20.0};
+  double foamTime{4.0};
 
   /// \brief Below this speed, m/s, a hull makes no white water.
   double foamSpeed{0.5};
+
+  /// \brief How fast foam spreads, m^2/s: a diffusion, so a trail of white
+  /// water widens as it ages, by sqrt(2 D t). At most a fifth of a cell's
+  /// area a step, beyond which it would not be stable.
+  double foamSpread{0.01};
 
   /// \brief The gravity, m/s^2.
   double gravity{9.80665};
