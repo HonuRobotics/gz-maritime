@@ -93,10 +93,11 @@ was every half second while faster than 0.5 m/s, the last 64 points.
 
 ## Cost
 
-A 256×256 step takes 0.8 ms on one core of an Intel Core i7-12700K: two
-FFTs of 0.25 ms each (radix 2, each butterfly run along a whole row, which
-GCC vectorizes with `-fvect-cost-model=dynamic`), the rest the hulls, the
-foam and the sponge. At 30 steps a second that is 2.5 % of a core per
+A 256×256 step takes about 1 ms on one core of an Intel Core i7-12700K
+(0.99 to 1.08 ms, with other simulations running): two FFTs of 0.25 ms
+each (radix 2, each butterfly run along a whole row, which GCC vectorizes
+with `-fvect-cost-model=dynamic`; Eigen's took 2 ms), the rest the hulls,
+the foam and the sponge. At 30 steps a second that is 3 % of a core per
 vehicle under way. A vehicle that has stopped is not stepped once its waves
 are under a tenth of a millimetre and its foam is gone, some 35 to 90 s
 later.
