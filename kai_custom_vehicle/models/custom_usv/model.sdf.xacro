@@ -260,20 +260,19 @@
     <!-- ===================== Wake =====================
          The wake the boat leaves on the water (gz_wake), drawn by the water
          surface: each hull at the waterline, which is base_link's origin,
-         its size and its draft. -->
+         and its size. No draft: the hollows the hulls press into the water
+         hold the boat's weight, its mass, as the water under it does. -->
     <plugin filename="gz-maritime-wake-system"
             name="gz::sim::maritime::Wake">
       <hull>
         <pose>0 ${hull_spacing / 2} 0 0 0 0</pose>
         <length>${hull_length}</length>
         <beam>${hull_width}</beam>
-        <draft>${draft}</draft>
       </hull>
       <hull>
         <pose>0 ${-hull_spacing / 2} 0 0 0 0</pose>
         <length>${hull_length}</length>
         <beam>${hull_width}</beam>
-        <draft>${draft}</draft>
       </hull>
     </plugin>
 

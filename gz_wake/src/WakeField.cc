@@ -37,8 +37,8 @@ constexpr float kQuietHeight = 1e-4f;
 constexpr float kQuietFoam = 1e-3f;
 
 /// \brief The volume under a cos^2 ellipse of unit depth, over its
-/// length times its beam: (pi / 2 - 2 / pi) / 4.
-constexpr double kEllipseVolume = (kPi / 2.0 - 2.0 / kPi) / 4.0;
+/// length times its beam.
+constexpr double kEllipseVolume = kHollowVolume;
 
 /// \brief A hull is pressed over at least this many cells along and across,
 /// holding the same volume down: a narrower one would fall between the

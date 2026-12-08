@@ -25,6 +25,12 @@
 
 namespace gz::sim::wake
 {
+/// \brief The volume of the hollow a hull holds the water down by, over
+/// its length times its beam times its depth: (pi / 2 - 2 / pi) / 4, the
+/// volume under a cos^2 ellipse of unit depth.
+inline constexpr double kHollowVolume =
+    (3.14159265358979323846 / 2.0 - 2.0 / 3.14159265358979323846) / 4.0;
+
 /// \brief How a wake field is computed.
 struct WakeSettings
 {

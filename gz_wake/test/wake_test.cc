@@ -121,6 +121,19 @@ TEST(WakeSystem, PutsTheHullsOnTheModel)
   ASSERT_EQ(run.sources.at("many").hulls.size(), 4u) << "five hulls kept";
   EXPECT_DOUBLE_EQ(run.sources.at("many").hulls[3].length, 4.0);
 
+  // No draft: the hollows hold the vehicle's weight, both its links, in its
+  // water
+  ASSERT_EQ(run.sources.count("weighed"), 1u);
+  const auto &weighed = run.sources.at("weighed").hulls;
+  ASSERT_EQ(weighed.size(), 2u);
+  EXPECT_NEAR(1000.0 * wake::kHollowVolume * 2 * 1.2 * 0.18 *
+              weighed[0].draft, 16.96, 1e-9);
+  EXPECT_DOUBLE_EQ(weighed[1].draft, weighed[0].draft);
+  // A draft for one hull only: the other is left out
+  ASSERT_EQ(run.sources.count("halfdrafted"), 1u);
+  ASSERT_EQ(run.sources.at("halfdrafted").hulls.size(), 1u);
+  EXPECT_DOUBLE_EQ(run.sources.at("halfdrafted").hulls[0].draft, 0.05);
+
   EXPECT_EQ(run.sources.count("bare"), 0u);
   EXPECT_EQ(run.sources.count("plain"), 0u);
   EXPECT_EQ(run.models.count("plain"), 1u);

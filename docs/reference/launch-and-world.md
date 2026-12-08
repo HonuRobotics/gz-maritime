@@ -380,11 +380,13 @@ model, with its hulls at the waterline:
 | `<hull>` | An ellipse at the waterline, up to four; a catamaran has two. |
 | `<hull>/<pose>` | Its centre at the waterline in the model's frame, its length along x. Only x, y, z and the yaw count. Default the model's origin. |
 | `<hull>/<length>`, `<beam>` | Its axes, m, required, positive. |
-| `<hull>/<draft>` | How deep it sits, m, required, positive. |
+| `<hull>/<draft>` | The depth of its hollow, m, positive. Leave it out on every hull and the hollows hold the vehicle's weight, its model's mass. |
+| `<water_density>` | The water's, kg/m³, default 1025, for the weight. |
 
 A hull with a size that is missing or not positive is an error that names
-it, and it is left out; so are hulls past the fourth. With no hull left the
-vehicle leaves no wake. How the wakes are computed is in `gz_wake`'s
+it, and it is left out; so are hulls past the fourth, and the hulls without
+a draft when others have one. With no hull left, or no mass and no draft,
+the vehicle leaves no wake. How the wakes are computed is in `gz_wake`'s
 README.
 
 Other boats feel the wakes in a world that floats them on the waves
