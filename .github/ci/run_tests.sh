@@ -65,8 +65,9 @@ main() {
   cd "$WS"
 
   local status=0
+  # Ehukai is built at a pinned commit; its tests are not ours.
   colcon test --merge-install --executor sequential --event-handlers console_cohesion+ \
-    --ctest-args "${labels[@]}" --output-on-failure || status=$?
+    --packages-skip ehukai --ctest-args "${labels[@]}" --output-on-failure || status=$?
   if ((status != 0)); then
     echo "run_tests.sh: FAIL: colcon test exited $status"
   fi
