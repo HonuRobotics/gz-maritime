@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Copyright 2026 Honu Robotics
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,6 +16,8 @@
 # The CI image: the workspace built in /ws, with every dependency installed.
 # Build it with docker buildx bake -f .github/ci/docker-bake.hcl ci --load;
 # AGENTS.md says how to test in it.
+# The syntax line pins the Dockerfile frontend; Dependabot does not read it,
+# so bump it by hand.
 
 # Pinned on purpose: a moving tag would change the base under a running week
 # and throw away every cached layer. Bump the digest deliberately.
