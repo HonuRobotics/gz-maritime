@@ -32,7 +32,8 @@ jobs:
     permissions:
       contents: read # to check out the repository
       # A pull request from a branch here runs its own code with this write
-      # access. Accepted: only people who can push to the repository open one.
+      # access. Accepted: only people who can push to the repository, and
+      # Dependabot, open one. This key gives Dependabot's runs write access too.
       packages: write # to push the image to GHCR
     env:
       IMAGE: ghcr.io/honurobotics/gz-maritime-ci:sha-${{ github.sha }}
@@ -87,6 +88,7 @@ jobs:
           skip-extraction: ${{ github.event_name == 'pull_request' }}
           # The action's default image, ghcr.io/containerd/busybox:latest on
           # 2026-11-25, pinned like the actions: it writes the ccache.
+          # Dependabot does not read this input; bump it by hand.
           utility-image: ghcr.io/containerd/busybox@sha256:52f73a0a43a16cf37cd0720c90887ce972fe60ee06a687ee71fb93a7ca601df7
 
       - name: Log in to GHCR
