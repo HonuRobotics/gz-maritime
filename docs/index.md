@@ -29,7 +29,7 @@ What you get:
 ```bash
 mkdir -p ~/maritime_ws/src && cd ~/maritime_ws/src
 git clone https://github.com/HonuRobotics/gz-maritime.git
-git clone https://github.com/HonuRobotics/ehukai.git
+git clone -b 0.0.4 https://github.com/HonuRobotics/ehukai.git
 cd ~/maritime_ws
 rosdep update && rosdep install --from-paths src --ignore-src -y
 colcon build --merge-install

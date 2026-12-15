@@ -7,7 +7,7 @@ gz-maritime builds from source in a colcon workspace, with Ehukai next to it.
 ```bash
 mkdir -p ~/maritime_ws/src && cd ~/maritime_ws/src
 git clone https://github.com/HonuRobotics/gz-maritime.git
-git clone https://github.com/HonuRobotics/ehukai.git
+git clone -b 0.0.4 https://github.com/HonuRobotics/ehukai.git
 ```
 
 Ehukai is a plain CMake package. In the same workspace, colcon builds it

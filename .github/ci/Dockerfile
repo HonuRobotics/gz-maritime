@@ -28,7 +28,8 @@ RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https:
 # Ehukai from source at a pinned commit (0.0.4), next to gz-maritime as the
 # installation docs have it: Lyrical's ros-lyrical-ehukai is older than the
 # Ehukai gz_waves_provider_fft needs. A PR that needs a newer Ehukai moves
-# this commit with its code.
+# this commit with its code, and the tag the docs clone (docs/index.md and
+# docs/getting-started/installation.md).
 FROM scratch AS ehukai
 ADD https://github.com/HonuRobotics/ehukai.git#d8e2dd02675155329f7dff418025cf934084a526 /
 
