@@ -31,6 +31,8 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read # to check out the repository
+      # A pull request from a branch here runs its own code with this write
+      # access. Accepted: only people who can push to the repository open one.
       packages: write # to push the image to GHCR
     env:
       IMAGE: ghcr.io/honurobotics/gz-maritime-ci:sha-${{ github.sha }}
