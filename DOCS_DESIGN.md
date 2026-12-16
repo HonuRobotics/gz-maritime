@@ -204,7 +204,7 @@ What changes in phase 1, and only this:
 
 Steps, in order:
 
-1. Align every repo on the current honu-docs release (v0.2.0; holybro_models is on v0.1.0), and add per-page redirect support to honu-docs in a release the repos then pin (implementation decision 1).
+1. Add per-page redirect support to honu-docs (implementation decision 1), and point every repo at honu-docs `main` (implementation decision 3; holybro_models was still on v0.1.0).
 2. Write a minimal style guide, "Writing the docs": the four page types, one short paragraph each, from the definitions in the bluerobotics_models layout draft. Phase 1 needs it before pages can be fitted to the types.
 3. gz-maritime: build the navigation skeleton (the six sections and their index pages), move its own pages into place, make the splits, and add the Competitions section with its placeholder pages.
 4. gz-maritime: bring in the pages that move from the vehicle repos (setup, ArduPilot setup and first runs, PX4 setup and first flights, autopilot missions, own world, several vehicles, troubleshooting).
@@ -234,3 +234,4 @@ Order: the evaluator path first (S1, S2, S5), then VRX preparation (V1 to V4), t
 
 1. honu-docs gains per-page redirect support (for example `sphinx-reredirects`, machinery that fits its role), used for pages that move between sites. Within a site, the sidebar and search are enough.
 2. `DOCS_DESIGN.md` ships in the gz-maritime phase 1 pull request rather than in a pull request of its own.
+3. During the refactor the repos track honu-docs `main` rather than a release tag, in both `docs/requirements.txt` and the docs workflow, so a honu-docs change reaches every site without a pin bump in each repo. honu-docs keeps tagging releases as known-good points. The repos return to release tags when a second distribution branch is created, since the tag is what lets an older distribution keep the look it shipped with.
