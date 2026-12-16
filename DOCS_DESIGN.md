@@ -88,7 +88,7 @@ The sidebar is organized by what the reader is trying to do, from simple to comp
 
 The landing page has three entry points: Try the simulator (Get started), VRX 2027 (Competitions) and How it works. Sponsors get no entry point of their own; the landing page and Project serve them. Contributors enter from Project.
 
-Every page ends with a "Next" line pointing one step further along the path, which is what makes the path gradual (S12). Where the next step really is the source code, that line says so and links to it.
+Every page ends with a "Next" line pointing one step further along the path, which is what makes the path gradual (S12). Where the next step really is the source code, that line says so and links to it. % CLAUDE: Personally, i rarely use the Next feature as I want to poke around, but I understand beginners might like the guidance.  Still want to have a clear navigation mechanism so users can poke around.
 
 ### gz-maritime: the front door
 
@@ -145,11 +145,11 @@ Reference (S13):
 
 Project:
 
-- Release notes: what changed, per release and distribution. Reference. S16, P2. New.
-- Support: the supported setup, what community supported means, where to ask questions and report problems. Concept. S3, V5. New.
+- Release notes: what changed, per release and distribution. Reference. S16, P2. New. % CLAUDE: Move the release notes out of scope for this effort. 
+- Support: the supported setup, what community supported means, where to ask questions and report problems. Concept. S3, V5. New. % CLAUDE: Keep this brief.
 - Cite the project. Reference. P4. New.
-- Contributing: branch, pull request, the checks a change must pass. Task. C1. From BR `developers/contributing.md`, generalized.
-- Writing the docs: the page types and the style guide. Reference. C2. Lives in honu-docs (architecture decision 6), linked from here.
+- Contributing: branch, pull request, the checks a change must pass. Task. C1. From BR `developers/contributing.md`, generalized. % CLAUDE: keep this brief as well.
+- Writing the docs: the page types and the style guide. Reference. C2. Lives in honu-docs (architecture decision 6), linked from here. % CLAUDE: Let's discuss.   I think we watnt the style to not be global to honu, but to be local to the project.   Other projects may use other conventions and honu-docs could support all?   Thoughts?
 
 ### Vehicle repos: bluerobotics_models and holybro_models
 
