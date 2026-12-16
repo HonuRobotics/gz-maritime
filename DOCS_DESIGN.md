@@ -78,16 +78,118 @@ A small audience: the people developing these repos, inside and outside Honu. Se
 1. Contributors are a fourth, small audience (C1 to C3), served by a short contribution guide.
 2. Instructors are not a separate audience; S12 and V4 cover them.
 
+## Documentation outline
+
+The page tree of the new docs, by site. Each page gives its type (Tutorial, Task, Concept, Reference), the stories it serves, and where its content comes from: an existing page, a merge of several, or new. Paths without a repo name are gz-maritime's `docs/`; BR is bluerobotics_models, HB is holybro_models.
+
+### Navigation
+
+The sidebar is organized by what the reader is trying to do, from simple to complex: Get started, Guides, Competitions, How it works, Reference, Project. The sections line up roughly with the page types (Tutorial, Task, Concept, Reference), but they are named for the reader's goal, and a page sits where a reader would look for it even when its type says otherwise (guidelines, not rules).
+
+The landing page has three entry points: Try the simulator (Get started), VRX 2027 (Competitions) and How it works. Sponsors get no entry point of their own; the landing page and Project serve them. Contributors enter from Project.
+
+Every page ends with a "Next" line pointing one step further along the path, which is what makes the path gradual (S12). Where the next step really is the source code, that line says so and links to it.
+
+### gz-maritime: the front door
+
+- Home: what the simulator is, a picture, what you get, the three entry points, the supported platform line. Concept. S1, P1, P3. From `index.md`.
+- About these docs: one short page on how the docs are organized (survey decision 7). Concept. S12, P2. New.
+
+Get started (the simple path, in order):
+
+1. Set up the workspace: the one supported setup (drydock `maritime` container, `~/maritime_ws`, all four repos cloned), with one paragraph on community-supported alternatives. Tutorial. S2, S3, V1. From BR `quickstarts/setup.md`; replaces `getting-started/requirements.md`, `getting-started/installation.md`, and HB's `installation.md` and `requirements.md`.
+2. First simulation: launch a world and the BlueBoat, see it float. Tutorial. S1, S2. From `getting-started/first-simulation.md`; BR and HB first-simulation stubs dropped.
+3. Drive a vehicle from ROS 2: thruster commands, topics, a gamepad. Tutorial. S6. From the driving half of `how-to/spawn-and-drive.md`, with a link to BR's teleop guide.
+4. Change the conditions: sea state, wind, current and visibility while the simulation runs. Tutorial. S7. New, from the sea-state section of `first-simulation.md`, `how-to/wind-and-current.md` and `how-to/underwater-camera.md`.
+5. Add an autopilot (optional):
+   - Set up ArduPilot SITL. Tutorial. S8. Merges BR `quickstarts/ardupilot-setup.md` and HB `getting-started/ardupilot-setup.md`.
+   - Drive the BlueBoat with ArduRover; dive the BlueROV2 with ArduSub; fly the X500 with ArduPilot. Tutorial. S8. From BR `quickstarts/sitl-blueboat.md`, `quickstarts/sitl-bluerov2.md` and HB `getting-started/ardupilot-first-flight.md`.
+   - Set up PX4 SITL and fly the X500 with PX4. Tutorial. S8. From HB `getting-started/px4-setup.md` and `px4-first-flight.md`, moved to `~/maritime_ws` once PX4 is in drydock.
+
+Guides (building on it; each group ordered simple to complex):
+
+- Your own vehicle: overview; describe the vehicle; compose the Gazebo model; spawn and drive; add sensors; mount an accessory. Task, in sequence. S9, S10. From the `how-to/` sequence (`own-vehicle`, `vehicle-description`, `gazebo-composition`, `spawn-and-drive`, `sensors`, `accessories`); the custom USV stays the worked example.
+- Sensors: see through the water; rain on the lens; sun glare; imaging sonar; profiling and sidescan sonar survey; add a sonar; sonar features and truth labels; find an acoustic pinger. Task. S10. From the matching `how-to/` pages.
+- Environment: waves and sea state; wind and current; visibility. Task. S7. Waves is new (no page today); the others from `how-to/wind-and-current.md` and the water-optics parts of `how-to/underwater-camera.md`.
+- Worlds and fleets: sail the competition sites; dive in the aquatic center; use your own world; several vehicles on one ocean. Task. S11. From `how-to/site-worlds.md`, `aquatic-centre.md`, `own-world.md` (merged with BR `walkthroughs/own-world.md`) and `several-vehicles.md` (merged with BR `walkthroughs/namespaces.md` and HB's multi-vehicle section).
+- Autopilot missions: a waypoint mission for the BlueBoat; missions for the X500 with ArduPilot and PX4; ArduPilot started from the launch file. Task. S8. From BR `walkthroughs/mission-sitl-boat.md` and HB `how-to/ardupilot-mission.md`, `px4-mission.md`, `ardupilot-launch.md`.
+- Troubleshooting. Task. S15. Merges `how-to/faq.md` and BR `walkthroughs/troubleshooting.md`.
+
+Competitions (placeholder until the VRX 2027 tasks are released):
+
+- About VRX 2027: what it is, the timeline, where tasks and rules will be published. Concept. V2. New.
+- Prepare now: the tutorial path for teams (links into Get started and Guides) and the competition sites and vehicle (placeholder, not ready yet). Tutorial, mostly links. V1, V3, V4. New.
+- Tasks: description, interface and scoring for each task. Reference. V6. Placeholder.
+- Submit a solution: package, test locally, submit. Task. V7. Placeholder.
+- Past competitions: VRX Classic and earlier, linked, kept apart. Reference. V8. New, links only.
+
+How it works (S5, S14; each page states the approach, the model type, its limits, and links to the code or design document that goes deeper):
+
+- The world and the vehicle: what a world provides, what a vehicle brings, one name per instance, one thruster interface. Concept. S5, S9. From `vehicles/index.md` and the matching sections of `design/index.md`.
+- Waves. Concept. S5, S14. From `design/index.md` "The waves", summarizing `WAVES_DESIGN.md`.
+- Buoyancy and hydrodynamics. Concept. S5, S14. From `design/index.md` "Buoyancy that follows the waves".
+- Wind and ocean current. Concept. S5, S14. New.
+- Underwater optics and cameras. Concept. S5, S14. From `design/index.md` "Seeing through the water".
+- Sonar. Concept. S5, S14. A short summary of `design/sonar.md`, which moves to Reference > Design.
+- Acoustics. Concept. S5, S14. From `design/index.md` "Pingers in the world, receivers on vehicles".
+
+Reference (S13):
+
+- Launch files. Reference. From `reference/launch-and-world.md`.
+- Worlds. Reference. From `reference/launch-and-world.md`.
+- Plugin parameters: one page per system (buoyancy markup, wind, ocean current, water optics, water pressure, underwater camera, underwater rendering, thruster command). Reference. Split from `reference/launch-and-world.md`.
+- Services and topics. Reference. From `reference/launch-and-world.md`.
+- Vehicles: a short index linking each vehicle to its manual in its own repo (architecture decision 4). Reference. Replaces `vehicles/bluerobotics.md`, `vehicles/holybro.md`; `vehicles/custom-usv.md` stays as gz-maritime's own vehicle.
+- ehukai: what it is, its role in the FFT waves, link to its README. Reference. New, from ehukai's README.
+- Design: sonar simulation design; render a ping without Gazebo; sonar performance; the waves design. Reference. C3, S14. From `design/sonar.md`, `render-a-ping.md`, `sonar-performance.md`, and `WAVES_DESIGN.md` once it moves in. The other repo-root plan files stay out until they become designs.
+
+Project:
+
+- Release notes: what changed, per release and distribution. Reference. S16, P2. New.
+- Support: the supported setup, what community supported means, where to ask questions and report problems. Concept. S3, V5. New.
+- Cite the project. Reference. P4. New.
+- Contributing: branch, pull request, the checks a change must pass. Task. C1. From BR `developers/contributing.md`, generalized.
+- Writing the docs: the page types and the style guide. Reference. C2. Lives in honu-docs (architecture decision 6), linked from here.
+
+### Vehicle repos: bluerobotics_models and holybro_models
+
+Each keeps only what is specific to its own code (architecture decision 8), in the same skeleton:
+
+- Home: the vehicles, a picture, and a link to the front door for setup and tutorials. Concept. From each `index.md`.
+- Vehicles: one manual per vehicle, five pages each: overview, launch and worlds, actuators, sensors, configuration. Reference. S13. BR `vehicles/blueboat/`, `vehicles/bluerov2/`; HB `vehicles/x500/`.
+- Guides for this repo's code: BR change the fitted parts, tune the BlueBoat and the BlueROV2 under ArduPilot, teleoperate with a gamepad (`bluerobotics_teleop`). Task. S8, S9. From BR `walkthroughs/`. HB has none yet.
+- Reference: BR parts catalog and slots; HB config schema. Reference. S13.
+- Design: architecture, parts, slots, buoyancy, Gazebo composition, vehicle parameter derivations, SITL specs, visual asset commissioning. Reference. C3. From BR `developers/design/`, `developers/specs/`, `vehicles/*/parameters.md`, `visual_asset_commission.md`; HB `design/`, `project/*-spec.md`, `vehicles/x500/visual_asset_commission.md`.
+- Contributing: add a part; add a sensor part; a link to the front door's contributing page. Task. C1. From BR `developers/add-part.md`, `add-sensor-part.md`.
+
+Moving to the front door: setup, ArduPilot and PX4 setup, the autopilot first runs and missions, own world, several vehicles, troubleshooting, and HB's "PX4 or ArduPilot" page (folded into Add an autopilot). Dropped: the first-simulation stubs, HB's debs section (parked), gz-maritime's per-vehicle pages for other repos' vehicles.
+
+ehukai keeps its README; its Reference page is on the front door (architecture decision 5).
+
+### Coverage
+
+Every story maps to at least one page above except S4 (no stale pages), which no single page can serve. It needs a practice: docs built and checked in CI, setup pages tested against drydock, and stale pages removed during each release. That belongs in the Maturity signals section.
+
+### Decisions on the outline
+
+Agreed 2026-12-16.
+
+1. Navigation is by reader goal: Get started, Guides, Competitions, How it works, Reference, Project, with the page types as guidelines underneath.
+2. First simulation uses the BlueBoat. The custom USV stays as the worked example in Your own vehicle.
+3. Autopilot missions live in the front door; tuning stays in the vehicle repos.
+4. The 5,800-word reference page is split into one page per plugin, each next to that plugin's Concept page.
+5. The sonar design stays in the site under Reference > Design, with a short Concept summary in How it works.
+
 ## Outline of the remaining sections
 
 To be filled in after the use cases are agreed.
 
 - Principles: simple things simple, complex things possible; no repetition; link prerequisites rather than teach them; guidelines, not rules.
 - Page types and the style guide: Concept, Task, Tutorial, Reference, with their descriptions (honu-docs).
-- Site architecture: gz-maritime as the front door and default home; what stays in each repo; ehukai.
-- Navigation: how a reader moves from simple to complex, and how each audience enters (still open).
+- Site architecture: drafted in Documentation outline (sites and what stays in each repo).
+- Navigation: proposed in Documentation outline.
 - Setup: the one supported setup page and the autopilot setup pages.
 - Competition section: the VRX 2027 placeholder.
-- Maturity signals: release notes, citation page, version flyout.
-- Mapping: each story (S, V, P, C) to the pages that serve it.
+- Maturity signals: release notes, citation page, version flyout, and the practice that keeps pages current (S4).
+- Mapping: each story (S, V, P, C) to the pages that serve it; drafted inline in Documentation outline.
 - Migration: what moves where from the current docs.
