@@ -50,3 +50,11 @@ Reference: information <reference/index>
 Design <design/index>
 Competitions <competitions/index>
 ```
+
+```{toctree}
+:hidden:
+:caption: Companion docs
+
+bluerobotics_models <https://honurobotics.github.io/bluerobotics_models/lyrical/>
+holybro_models <https://honurobotics.github.io/holybro_models/lyrical/>
+```
