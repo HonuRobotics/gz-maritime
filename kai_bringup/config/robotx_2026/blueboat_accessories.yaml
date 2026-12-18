@@ -1,0 +1,15 @@
+# What a RobotX 2026 team bolts onto a BlueBoat: none of it is Blue
+# Robotics equipment, so none of it is in bluerobotics_models. Each is a
+# model of its own, mounted on a frame of the boat (mount_accessories.py).
+- name: lidar                          # on top of the antenna mast
+  model: model://velodyne_vlp16
+  parent: mast
+  xyz: "0 0 0.5"
+- name: zed                            # on the payload bracket, looking ahead
+  model: model://stereolabs_zed2
+  parent: payload
+  xyz: "0.016 0 -0.007"
+- name: hydrophones                    # over the side, the array under the water
+  model: model://hydrophone_array
+  parent: base_link
+  xyz: "0.30 0.15 0.10"

@@ -70,6 +70,18 @@ def stop_process_group(proc, sig=signal.SIGTERM, grace=10):
         proc.wait(timeout=10)
 
 
+def stop_ros_daemon(env):
+    """
+    Stop the ROS daemon of the env's domain.
+
+    `ros2 node list` and its like start a daemon and leave it running. A test
+    that picks a domain of its own on every run would leave one behind on
+    every run. Only for an env whose domain the test chose: with the caller's
+    own domain this stops the caller's daemon.
+    """
+    subprocess.run(['ros2', 'daemon', 'stop'], env=env, capture_output=True, timeout=30)
+
+
 def launch_sim(request, label, cmd, env, ready, stop=stop_process_group):
     """
     Start `cmd` in its own process group, wait until `ready(env)`, return env.

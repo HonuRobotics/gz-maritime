@@ -1,0 +1,104 @@
+<?xml version="1.0"?>
+<!--
+  A stereo camera with the figures of a Stereolabs ZED 2: two 1280x720
+  cameras 12 cm apart with a 110 degree field of view, depth from the left
+  one (0.3 to 20 m), and the camera's own IMU, magnetometer and barometer.
+  An accessory: it names no vehicle, and its topics and frames are given by
+  whoever mounts it (kai_bringup's mount_accessories.py). The origin is the
+  centre of the bottom face, where its mounting thread is; it looks along +x.
+
+  Depth is rendered, not matched from the two images, so it has no holes
+  and its noise does not grow with range as a real stereo pair's does.
+
+  Needs gz-sim-sensors-system (GPU), gz-sim-imu-system,
+  gz-sim-magnetometer-system and gz-sim-air-pressure-system in the world.
+-->
+<sdf version="1.12">
+  <model name="stereolabs_zed2">
+    <link name="body">
+      <pose>0 0 0.015 0 0 0</pose>
+      <inertial>
+        <mass>0.124</mass>
+        <inertia>
+          <ixx>0.00033</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.00002</iyy><iyz>0</iyz><izz>0.00033</izz>
+        </inertia>
+      </inertial>
+      <visual name="body">
+        <geometry><box><size>0.033 0.175 0.03</size></box></geometry>
+        <material><ambient>0.15 0.15 0.17 1</ambient><diffuse>0.15 0.15 0.17 1</diffuse></material>
+      </visual>
+      <collision name="body_collision">
+        <geometry><box><size>0.033 0.175 0.03</size></box></geometry>
+      </collision>
+
+      <!-- Left camera: colour and depth. -->
+      <sensor name="left" type="rgbd_camera">
+        <pose>0.0165 0.06 0 0 0 0</pose>
+        <update_rate>15</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.9199</horizontal_fov>
+          <image><width>1280</width><height>720</height></image>
+          <clip><near>0.05</near><far>300</far></clip>
+          <depth_camera><clip><near>0.3</near><far>20</far></clip></depth_camera>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.007</stddev></noise>
+          <!-- GZ_VISIBILITY_ALL (0x0FFFFFFF): the all ones default trips an
+               ogre2 warning about its reserved high bits. -->
+          <visibility_mask>268435455</visibility_mask>
+        </camera>
+      </sensor>
+
+      <!-- Right camera: colour. -->
+      <sensor name="right" type="camera">
+        <pose>0.0165 -0.06 0 0 0 0</pose>
+        <update_rate>15</update_rate>
+        <always_on>true</always_on>
+        <camera>
+          <horizontal_fov>1.9199</horizontal_fov>
+          <image><width>1280</width><height>720</height></image>
+          <clip><near>0.05</near><far>300</far></clip>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.007</stddev></noise>
+          <visibility_mask>268435455</visibility_mask>
+        </camera>
+      </sensor>
+
+      <sensor name="imu" type="imu">
+        <update_rate>200</update_rate>
+        <always_on>true</always_on>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.0009</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.0009</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.0009</stddev></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.016</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.016</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.016</stddev></noise></z>
+          </linear_acceleration>
+        </imu>
+      </sensor>
+
+      <sensor name="magnetometer" type="magnetometer">
+        <update_rate>50</update_rate>
+        <always_on>true</always_on>
+        <!-- 1 mG, in tesla: the unit of a ROS MagneticField, which the
+             world's magnetometer system reports in with use_units_gauss false. -->
+        <magnetometer>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.0000001</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.0000001</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.0000001</stddev></noise></z>
+        </magnetometer>
+      </sensor>
+
+      <sensor name="barometer" type="air_pressure">
+        <update_rate>25</update_rate>
+        <always_on>true</always_on>
+        <air_pressure>
+          <pressure><noise type="gaussian"><mean>0</mean><stddev>10</stddev></noise></pressure>
+        </air_pressure>
+      </sensor>
+    </link>
+  </model>
+</sdf>

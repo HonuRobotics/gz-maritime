@@ -2,6 +2,10 @@
 build/
 install/
 log/
-docs/
+# Tests read docs/; only a local Sphinx build stays out.
+docs/_build/
 *.md
 .github/workflows/
+# The image job's cache steps write these into the checkout.
+scratch/
+ccache/

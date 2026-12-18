@@ -54,7 +54,7 @@ ros2 launch blueboat_gazebo sim.launch.xml \
 
 Gazebo opens on the ocean with the boat floating at its waterline, its
 bridge and `robot_state_publisher` running. Its topics
-(`/blueboat/motor_port/cmd`, `/blueboat/ping/range`, ...) and the
+(`/blueboat/prop_port/cmd`, `/blueboat/ping/range`, ...) and the
 `config_file:=` argument for a custom loadout are described in the
 bluerobotics_models documentation; `gui:=false` runs it headless.
 

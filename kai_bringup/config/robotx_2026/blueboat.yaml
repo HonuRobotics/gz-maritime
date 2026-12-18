@@ -1,0 +1,14 @@
+# RobotX 2026 BlueBoat: the stock boat (bluerobotics_models'
+# blueboat_description/config/blueboat.yaml) with the antenna mast and the
+# payload bracket fitted, for the lidar and the stereo camera that
+# blueboat_accessories.yaml mounts on them.
+topic_namespace: blueboat
+base: {type: blueboat_chassis, name: base_link}
+slot_defaults: false
+parts:
+  - {slot: prop_port, type: m200_weedless_prop_ccw}
+  - {slot: prop_stbd, type: m200_weedless_prop_cw}
+  - {type: ping_singlebeam, name: ping, xyz: "0 -0.259 0", rpy: "0 0 0"}
+  - {slot: mast, type: blueboat_antenna_mast}
+  - {slot: payload, type: blueboat_payload_bracket}
+hull_displacement: {length: 1.05, width: 0.18, height: 0.18, x: 0.027, y: 0.361, z: 0.059, segments: 6}

@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<!--
+  Three fluids, one over the other (<graded_buoyancy> with two
+  <density_change> elements): seawater (1025 kg/m^3) below z = -2, fresh
+  water (1000 kg/m^3) from there up to the surface at z = 0, and air
+  (1 kg/m^3) above. A 1 m cube sits wholly in each, and a 4 m tall column
+  stands through all three: 1 m of it in seawater, 2 m in fresh water and 1 m
+  in air. Nothing damps this world, so the tests read the forces of the first
+  step, before anything has moved.
+-->
+<sdf version="1.9">
+  <world name="buoyancy_layers">
+    <gravity>0 0 -9.8</gravity>
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-maritime-buoyancy-system"
+            name="gz::sim::maritime::Buoyancy">
+      <graded_buoyancy>
+        <default_density>1025</default_density>
+        <density_change>
+          <above_depth>-2</above_depth>
+          <density>1000</density>
+        </density_change>
+        <density_change>
+          <above_depth>0</above_depth>
+          <density>1</density>
+        </density_change>
+      </graded_buoyancy>
+    </plugin>
+    <model name="in_seawater">
+      <pose>0 0 -10 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1000</mass>
+          <inertia>
+            <ixx>166.667</ixx><iyy>166.667</iyy><izz>166.667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1 1 1</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="in_fresh_water">
+      <pose>5 0 -1 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1000</mass>
+          <inertia>
+            <ixx>166.667</ixx><iyy>166.667</iyy><izz>166.667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1 1 1</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="in_air">
+      <pose>10 0 10 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1000</mass>
+          <inertia>
+            <ixx>166.667</ixx><iyy>166.667</iyy><izz>166.667</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1 1 1</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+    <model name="column">
+      <pose>15 0 -1 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>3000</mass>
+          <inertia>
+            <ixx>500</ixx><iyy>500</iyy><izz>500</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><box><size>1 1 4</size></box></geometry>
+        </collision>
+      </link>
+    </model>
+  </world>
+</sdf>

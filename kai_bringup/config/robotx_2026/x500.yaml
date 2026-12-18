@@ -1,0 +1,7 @@
+# RobotX 2026 X500: the stock airframe (holybro_models'
+# x500_description/config/x500.yaml) with the gimbal camera fitted, looking
+# straight down.
+topic_namespace: x500
+base: {type: x500_airframe, name: base_link}
+parts:
+  - {slot: gimbal, type: gimbal_camera}

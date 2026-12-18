@@ -25,6 +25,7 @@ find_package(ament_cmake REQUIRED)
 find_package(gz_sim_vendor REQUIRED)
 find_package(gz-sim REQUIRED)
 find_package(gz_waves REQUIRED)   # IWaveField + WaveField2D + Wavefield component
+find_package(gz_water_optics REQUIRED)   # the water an underwater camera sees the surface through
 find_package(gz_math_vendor REQUIRED)
 find_package(gz-math REQUIRED)
 find_package(gz_common_vendor REQUIRED)
@@ -38,47 +39,10 @@ find_package(gz-rendering REQUIRED COMPONENTS ogre2)
 # registry (CreateWaveSimulation); the GUI-side factory registration lives in
 # the per-engine GUI plugins (gz-sim-waves-<engine>-gui), loaded by the world.
 
-# Discover the Ogre Next headers. We must compile against the SAME Ogre Next the
-# resolved gz-rendering-ogre2 uses (mixing patch versions silently swaps in slow
-# Hlms/barrier paths). The previous approach parsed gz-rendering::ogre2's
-# LOCATION, but that property is empty for imported/interface targets (it is
-# NOTFOUND on the ROS gz vendor + Gazebo Jetty), so it wrongly fell back to a
-# hardcoded /usr/include/OGRE-2.3. Instead, search for the OGRE-Next headers,
-# seeded by the ogre2 target's own interface include dirs. PATH_SUFFIXES exclude
-# a bare "OGRE" so we never pick up classic Ogre 1.x (/usr/include/OGRE,
-# rviz_ogre_vendor), whose ABI-incompatible headers would break the build.
-get_target_property(_ogre2_incs gz-rendering::ogre2 INTERFACE_INCLUDE_DIRECTORIES)
-
-# A cached OGRE_NEXT_INCLUDE_DIR can go stale (e.g. the vendor was uninstalled);
-# find_path would keep the old value even though the dir is gone. Drop it first
-# so the search below re-runs whenever OgreRoot.h is no longer where we cached.
-if(OGRE_NEXT_INCLUDE_DIR AND NOT EXISTS "${OGRE_NEXT_INCLUDE_DIR}/OgreRoot.h")
-  unset(OGRE_NEXT_INCLUDE_DIR CACHE)
-endif()
-
-# Pass 1: vendor / target-hinted headers only. NO_DEFAULT_PATH skips the system
-# dirs so a stray /usr/include/OGRE-2.x (a plain libogre-next-dev) can't shadow
-# the gz vendor copy that gz-rendering-ogre2 was actually built against — mixing
-# patch versions silently swaps in the slow Hlms/barrier paths.
-find_path(OGRE_NEXT_INCLUDE_DIR
-  NAMES OgreRoot.h
-  HINTS ${_ogre2_incs}
-  PATHS /opt/ros/$ENV{ROS_DISTRO}/opt/gz_ogre_next_vendor/include
-  PATH_SUFFIXES OGRE-Next OGRE-2.4 OGRE-2.3
-  NO_DEFAULT_PATH
-)
-# Pass 2: fall back to the system paths (a plain libogre-next-dev with no vendor
-# present). Only runs when pass 1 left OGRE_NEXT_INCLUDE_DIR unset.
-find_path(OGRE_NEXT_INCLUDE_DIR
-  NAMES OgreRoot.h
-  PATH_SUFFIXES OGRE-Next OGRE-2.4 OGRE-2.3
-)
-if(NOT OGRE_NEXT_INCLUDE_DIR)
-  message(FATAL_ERROR
-    "OGRE-Next headers (OgreRoot.h) not found. Install libogre-next-dev or the "
-    "gz_ogre_next_vendor package.")
-endif()
-message(STATUS "Ogre Next headers: ${OGRE_NEXT_INCLUDE_DIR}")
+# The Ogre Next headers, found as every package that talks to Ogre directly
+# finds them: cmake/gz_ogre_next-extras.cmake, installed for them.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/gz_ogre_next-extras.cmake)
+gz_find_ogre_next()
 
 # The Ogre Next dynamic heightmap-texture helper lives in a SEPARATE shared
 # library. Linking it directly into WaterVisual would force the plugin's
@@ -129,6 +93,7 @@ target_link_libraries(gz-sim-water-visual-system
   PRIVATE
     gz_waves::gz_waves        # IWaveField + Field() + Wavefield component +
                               # CreateWaveSimulation (engine-agnostic registry)
+    gz_water_optics::gz_water_optics
     gz-sim::core
     gz-math::gz-math
     gz-plugin::register
@@ -148,8 +113,107 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
+
+  # The mesh of the water_surface model against its generator.
+  ament_add_pytest_test(test_generate_water_mesh
+    test/test_generate_water_mesh.py TIMEOUT 120)
+
+  # The drawn surface against the wave field, through a depth camera; it is
+  # skipped when the camera gives no image. The visual plugin, its bridge
+  # and the water model come from this tree, so the test runs before
+  # install, and it brings its own wave field: no engine is needed. Its main
+  # sets a GZ_PARTITION of its own, one per process.
+  ament_add_gtest(drawn_surface_test test/drawn_surface_test.cc TIMEOUT 300
+    SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET drawn_surface_test)
+    target_compile_definitions(drawn_surface_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_include_directories(drawn_surface_test PRIVATE
+      ${gz_waves_INCLUDE_DIRS})
+    target_link_libraries(drawn_surface_test gz_waves::gz_waves gz-sim::core)
+    set(_drawn_surface_env
+      "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH}"
+      "LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}"
+      "GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
+    set_tests_properties(drawn_surface_test PROPERTIES
+      ENVIRONMENT "${_drawn_surface_env}")
+  endif()
+
+  # What the visual's SDF parameters change in the drawn sea, what it does
+  # when the waves change while it runs, and what it reports when it cannot
+  # draw. Runs as the test above does, and is skipped as it is.
+  ament_add_gtest(water_visual_test test/water_visual_test.cc TIMEOUT 300
+    SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET water_visual_test)
+    target_compile_definitions(water_visual_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_include_directories(water_visual_test PRIVATE
+      ${gz_waves_INCLUDE_DIRS})
+    target_link_libraries(water_visual_test
+      gz_waves::gz_waves gz-sim::core gz-common::gz-common)
+    set_tests_properties(water_visual_test PROPERTIES
+      ENVIRONMENT "${_drawn_surface_env}")
+  endif()
+
+  # The height texture and the Ogre bridge behind it, driven without Gazebo:
+  # what they take and what they refuse. The texture's source is compiled
+  # in; the bridge is loaded from this tree, as the plugin loads it. Skipped
+  # when the render engine does not start.
+  ament_add_gtest(heightmap_texture_test
+    test/heightmap_texture_test.cc src/systems/HeightMapTexture.cc
+    TIMEOUT 300 SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET heightmap_texture_test)
+    target_compile_definitions(heightmap_texture_test PRIVATE
+      "WATER_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/share/models/water_surface/shaders\"")
+    target_link_libraries(heightmap_texture_test
+      gz-sim::core gz-rendering::gz-rendering gz-common::gz-common
+      ${CMAKE_DL_LIBS})
+    set_tests_properties(heightmap_texture_test PROPERTIES
+      ENVIRONMENT "LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}")
+  endif()
+
+  # The visual without a usable Ogre bridge: it reports and the world keeps
+  # running. The bridge is looked for once in a process, so each fault is a
+  # process of its own, from the same source. The first cannot load the
+  # bridge: an empty file of its name comes first on the library path, and
+  # dlopen stops there. Leaving the bridge off LD_LIBRARY_PATH is not enough,
+  # since dlopen also looks in the plugin's RUNPATH, which holds the current
+  # directory in the build tree and install/lib in a merged install. The
+  # second finds a library of the bridge's name without its functions first.
+  file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/no_bridge/libwaves-ogre2-bridge.so "")
+  add_library(wrong-waves-ogre2-bridge SHARED test/WrongBridge.cc)
+  set_target_properties(wrong-waves-ogre2-bridge PROPERTIES
+    OUTPUT_NAME waves-ogre2-bridge
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/wrong_bridge)
+  set(_bridge_fault_no_bridge "failed to dlopen libwaves-ogre2-bridge.so")
+  set(_bridge_fault_wrong_bridge "bridge is missing one or more C-ABI symbols")
+  set(_library_path_no_bridge
+    "${CMAKE_CURRENT_BINARY_DIR}/no_bridge:$ENV{LD_LIBRARY_PATH}")
+  set(_library_path_wrong_bridge
+    "${CMAKE_CURRENT_BINARY_DIR}/wrong_bridge:${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH}")
+  foreach(_fault no_bridge wrong_bridge)
+    set(_test water_visual_${_fault}_test)
+    ament_add_gtest(${_test} test/water_visual_bridge_fault_test.cc
+      TIMEOUT 300 SKIP_LINKING_MAIN_LIBRARIES)
+    if(TARGET ${_test})
+      add_dependencies(${_test} wrong-waves-ogre2-bridge)
+      target_compile_definitions(${_test} PRIVATE
+        "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\""
+        "BRIDGE_FAULT=\"${_bridge_fault_${_fault}}\"")
+      target_include_directories(${_test} PRIVATE ${gz_waves_INCLUDE_DIRS})
+      target_link_libraries(${_test}
+        gz_waves::gz_waves gz-sim::core gz-common::gz-common)
+      set_tests_properties(${_test} PROPERTIES ENVIRONMENT
+        "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};LD_LIBRARY_PATH=${_library_path_${_fault}};GZ_SIM_RESOURCE_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/models:$ENV{GZ_SIM_RESOURCE_PATH}")
+    endif()
+  endforeach()
+endif()
+
 # GZ_SIM_RESOURCE_PATH (water_surface model) + GZ_SIM_SYSTEM_PLUGIN_PATH hooks.
 ament_environment_hooks("hooks/hook.dsv.in")
 ament_environment_hooks("hooks/hook.sh.in")
 
-ament_package()
+ament_package(CONFIG_EXTRAS cmake/gz_ogre_next-extras.cmake)

@@ -36,6 +36,7 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_generation test/test_generation.py TIMEOUT 120)
+  ament_add_pytest_test(test_instance_rviz test/test_instance_rviz.py TIMEOUT 120)
   # NOCAPTURE so the launch output printed at teardown reaches the test logs
   # even when every assertion passes.
   ament_add_pytest_test(test_two_instances test/test_two_instances.py

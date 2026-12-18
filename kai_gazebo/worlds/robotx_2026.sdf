@@ -103,6 +103,15 @@
       name="gz::sim::systems::Sensors">
     </plugin>
 
+    <!-- Doppler velocity logs (a custom sensor with gz:type="dvl"). The
+         system is the world's to load: a vehicle brings no copy. It joins
+         every render, so it slows a world with cameras down even when no
+         vehicle carries a DVL: think twice before copying it elsewhere. -->
+    <plugin
+      filename="gz-sim-dvl-system"
+      name="gz::sim::systems::DopplerVelocityLogSystem">
+    </plugin>
+
     <plugin
       filename="gz-sim-magnetometer-system"
       name="gz::sim::systems::Magnetometer">
@@ -196,6 +205,16 @@
       <direction>0</direction>
     </plugin>
 
+    <!-- The water's optics (gz_water_optics): Jerlov 3C, a harbour, about 4 m visibility.
+         Cameras with the underwater camera plugin see through it; add
+         model://underwater_optics to draw it in the sensors' cameras and the
+         GUI's view too. -->
+    <plugin
+      filename="gz-maritime-water-optics-system"
+      name="gz::sim::maritime::WaterOptics">
+      <jerlov>3C</jerlov>
+    </plugin>
+
     <!-- Acoustics (gz_acoustics): pingers ping, receivers hear them, both
          found on any model (a pinger is the gz-maritime-acoustic-pinger-system
          plugin on a link, model://acoustic_pinger is one ready made; a
@@ -209,6 +228,20 @@
       <water_level>0</water_level>
     </plugin>
 
+    <!-- Water pressure (gz_water_pressure): depth sensors, custom sensors
+         with gz:type="water_pressure", read the air's pressure plus the
+         weight of the fresh water above them, from the still surface at
+         z = 0. This is the water the buoyancy above describes
+         (<default_density>, and its surface at <above_depth>) and the
+         acoustics' <water_level>: nothing keeps them in step, so change
+         them together. -->
+    <plugin
+      filename="gz-maritime-water-pressure-system"
+      name="gz::sim::maritime::WaterPressure">
+      <density>1000</density>
+      <surface_z>0</surface_z>
+    </plugin>
+
     <!-- ==================================================================
          WAVE SOURCE — the engine is the plugin's identity. Keep exactly ONE of
          the two <plugin> blocks below active and comment the other out. Both
@@ -217,7 +250,7 @@
          the comment directly above each block.
          ================================================================== -->
 
-    <!-- Wave source. Two engines are available: FFT (EncinoWaves spectral,
+    <!-- Wave source. Two engines are available: FFT (Ehukai spectral,
          higher fidelity) is active here; Gerstner (analytic sum of component
          waves) is the commented alternative below. Full parameter lists and the
          <sea_state> precedence rules live in each plugin's documentation.
@@ -247,7 +280,8 @@
              intentionally unphysical, ~1.0 = physical Hs); <tile_size> and
              <grid_size> are the periodic domain and FFT resolution; <choppiness>
              sharpens crests; <direction> is parsed but not yet applied
-             (EncinoWaves assumes wind along +X). -->
+             (Ehukai assumes wind along +X, so the waves travel
+             towards +x). -->
         <!--
         <period>3.2</period>
         <gain>9.5</gain>

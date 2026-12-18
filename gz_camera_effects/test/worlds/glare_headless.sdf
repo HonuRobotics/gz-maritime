@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!--
+  The glare's system without rendering: no sensors system, so nothing
+  draws and the pass never goes on a camera, but the sun is found and the
+  topics work. The sun is ahead along +x, atan(0.2) up. It is the second
+  directional light: the first, dark, is off, and is not the sun. A third,
+  below, points up: a sun under the horizon.
+
+  * into: a camera looking along +x, at the sun.
+  * away: a camera looking along -x.
+  * under: a camera looking along +x and down, at where the light named
+    below would be, which it takes for its sun.
+  * wrong: the plugin on an IMU, which it refuses.
+  * late: none in the file; a test spawns a camera on the world's create
+    service, as a vehicle enters a world.
+-->
+<sdf version="1.9">
+  <world name="glare_headless">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <light type="directional" name="dark">
+      <light_on>false</light_on>
+      <direction>0 -1 -0.5</direction>
+    </light>
+    <light type="directional" name="sun">
+      <direction>-1 0 -0.2</direction>
+    </light>
+    <light type="directional" name="below">
+      <direction>-1 0 0.2</direction>
+    </light>
+    <model name="into"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare"/>
+      </sensor></link></model>
+    <model name="away"><static>true</static><pose>0 5 1 0 0 3.14159265358979</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare"/>
+      </sensor></link></model>
+    <model name="under"><static>true</static><pose>0 15 1 0 0.2 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare">
+          <sun>below</sun>
+        </plugin>
+      </sensor></link></model>
+    <model name="wrong"><static>true</static><pose>0 10 1 0 0 0</pose>
+      <link name="link"><sensor name="imu" type="imu">
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraGlare"/>
+      </sensor></link></model>
+  </world>
+</sdf>

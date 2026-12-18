@@ -87,6 +87,26 @@ if(BUILD_TESTING)
     set_tests_properties(buoyancy_test PROPERTIES
       ENVIRONMENT "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}")
   endif()
+
+  # The fluid and the wrench it puts on each link: uniform and layered
+  # fluids, every collision shape, the <enable> list and the configurations
+  # the system warns about or refuses. Same headless server and worlds
+  # directory; a main of its own, for a transport partition per process and a
+  # sink on the server's log.
+  ament_add_gtest(buoyancy_fluid_test test/buoyancy_fluid_test.cc
+    SKIP_LINKING_MAIN_LIBRARIES)
+  if(TARGET buoyancy_fluid_test)
+    target_compile_definitions(buoyancy_fluid_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_link_libraries(buoyancy_fluid_test
+      gz-sim::core
+      gz-math::gz-math
+      gz-common::gz-common
+      gz-transport::gz-transport
+      gz-msgs::gz-msgs)
+    set_tests_properties(buoyancy_fluid_test PROPERTIES
+      ENVIRONMENT "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
 endif()
 
 # GZ_SIM_SYSTEM_PLUGIN_PATH hook so gz-sim finds this package's system plugin

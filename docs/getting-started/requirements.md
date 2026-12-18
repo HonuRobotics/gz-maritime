@@ -6,7 +6,7 @@
 | [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/) | Launch files and the ROS side of every vehicle. |
 | [Gazebo Jetty](https://gazebosim.org/docs/jetty) | The simulator. With ROS it arrives as the `gz_*_vendor` packages, so you rarely install it by hand. |
 | [ros_gz](https://github.com/gazebosim/ros_gz) | `ros_gz_sim` starts Gazebo and spawns vehicles; `ros_gz_bridge` connects Gazebo topics to ROS 2. Every launch file here uses both. |
-| [Ehukai](https://github.com/HonuRobotics/ehukai) | The spectral wave library behind the high-fidelity ocean. It has no rosdep key, so you clone it next to gz-maritime (see [Installation](installation.md)). |
+| [Ehukai](https://github.com/HonuRobotics/ehukai) | The spectral wave library behind the high-fidelity ocean. Lyrical's `ros-lyrical-ehukai` package is older than gz-maritime needs, so you clone it next to gz-maritime (see [Installation](installation.md)). |
 | A GPU | For the Gazebo GUI and camera-like sensors. Physics and the IMU, GPS and magnetometer run fine without one. |
 
 Everything else (`xacro`, `robot_state_publisher`, the message packages) is

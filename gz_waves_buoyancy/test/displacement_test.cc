@@ -214,3 +214,45 @@ TEST(FitSurface, AveragesChopAsLongAsTheHull)
   EXPECT_NEAR(1.0, s.normal.Z(), 1e-9);
   EXPECT_NEAR(0.0, s.point.Z(), 1e-9);
 }
+
+//////////////////////////////////////////////////
+/// A shape standing on end has no heading along its x axis, which points
+/// up: its y axis gives one, and the fitted plane is still the slope.
+TEST(FitSurface, SlopeUnderAShapeOnEnd)
+{
+  const auto s = FitSurface(Box(), math::Pose3d(0, 0, 0, 0, GZ_PI / 2, 0),
+      [](double _x, double _y) { return 0.1 * _x - 0.05 * _y; });
+  const math::Vector3d expected =
+      math::Vector3d(-0.1, 0.05, 1.0).Normalized();
+  EXPECT_NEAR(expected.X(), s.normal.X(), 1e-9);
+  EXPECT_NEAR(expected.Y(), s.normal.Y(), 1e-9);
+  EXPECT_NEAR(expected.Z(), s.normal.Z(), 1e-9);
+  EXPECT_NEAR(0.0, s.point.Z(), 1e-12);
+}
+
+//////////////////////////////////////////////////
+/// A plate of no thickness reaches nowhere across its heading: the fitted
+/// plane takes the slope along it alone, and is level across.
+TEST(FitSurface, APlateHasNoSlopeAcrossIt)
+{
+  const auto plate = Make(sdf::GeometryType::BOX, {1.0, 0.0, 0.25});
+  const auto s = FitSurface(plate, math::Pose3d::Zero,
+      [](double _x, double _y) { return 0.1 * _x - 0.05 * _y; });
+  const math::Vector3d expected = math::Vector3d(-0.1, 0.0, 1.0).Normalized();
+  EXPECT_NEAR(expected.X(), s.normal.X(), 1e-9);
+  EXPECT_NEAR(0.0, s.normal.Y(), 1e-12);
+  EXPECT_NEAR(expected.Z(), s.normal.Z(), 1e-9);
+  EXPECT_NEAR(0.0, s.point.Z(), 1e-12);
+}
+
+//////////////////////////////////////////////////
+/// A mesh, which does not float, displaces nothing wherever the water is.
+TEST(Displacement, AMeshDisplacesNothing)
+{
+  const auto mesh = Make(sdf::GeometryType::MESH, {1, 1, 1});
+  const auto d = Below(mesh, math::Pose3d(1, 2, 3, 0, 0, 0), Level(10.0));
+  EXPECT_DOUBLE_EQ(0.0, d.volume);
+  EXPECT_DOUBLE_EQ(0.0, d.airVolume);
+  EXPECT_EQ(math::Vector3d(1, 2, 3), d.centre);
+  EXPECT_EQ(math::Vector3d(1, 2, 3), d.airCentre);
+}

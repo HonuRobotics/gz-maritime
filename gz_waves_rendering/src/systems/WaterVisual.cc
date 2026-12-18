@@ -10,6 +10,7 @@
 
 #include "WaterVisual.hh"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -47,7 +48,10 @@
 #include <sdf/Element.hh>
 #include <sdf/Mesh.hh>
 
+#include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/Wavefield.hh"
+#include "gz/sim/water_optics/Sunlight.hh"
+#include "gz/sim/water_optics/WaterOpticsSampler.hh"
 #include "gz/sim/waves/WaveSimulation.hh"
 #include "gz/sim/waves/Wavefield.hh"
 
@@ -132,6 +136,26 @@ class WaterVisual::Implementation
   public: std::uint64_t cachedGeneration{0};        ///< guarded by mutex_
   public: std::uint64_t lastUploadedGeneration{0};  ///< guarded by mutex_
 
+  /// \brief The world's water optics, read on the ECM thread.
+  public: gz::sim::water_optics::WaterOpticsSampler optics;
+
+  /// \brief What the water does to the light of the surface seen from
+  /// below, for the fragment shader: beta^D, beta^B, the veil just below
+  /// the surface (scaled by the daylight) and K_d, each r g b, then the
+  /// daylight. Empty when the renderer does not draw the water (no
+  /// gz_underwater_rendering in the world): the surface is then left as it
+  /// is, for the per-sensor underwater camera to fade. Guarded by mutex_.
+  public: std::optional<std::array<float, 13>> underwater;
+
+  /// \brief What the fragment shader's buffers hold: none until they are
+  /// made, then the water last uploaded (itself none when not drawn).
+  /// Render thread.
+  public: std::optional<std::optional<std::array<float, 13>>> uwUploaded;
+
+  /// \brief Whether the light shafts' buffers hold shafts: they are filled
+  /// every frame while they do, and once more to clear them. Render thread.
+  public: bool shaftsUploaded{false};
+
   // Grid/displacement path state (engine + heightmap; its scalar cache is in
   // the 4-byte band). The engine is this visual's private instance, written by
   // PreUpdate and read by OnSceneUpdate — both under mutex_.
@@ -164,7 +188,6 @@ class WaterVisual::Implementation
   public: float foamThreshold{0.25f};     ///< Foam ramp half-width (grid foam)
   public: float fadeWidth{200.0f};        ///< Edge fade width [m], with fadeEdges
   public: float cachedTau{2.0f};          ///< guarded by mutex_
-  public: float currentSimTime{0.0f};     ///< guarded by mutex_
   public: float cachedTileSize{200.0f};   ///< grid cache, guarded by mutex_
   public: int tilesRadius{2};             ///< (2·r+1)² tiles; 0 disables
   public: int cachedGridSize{128};        ///< grid cache, guarded by mutex_
@@ -265,6 +288,10 @@ bool WaterVisual::Implementation::ResolveVisual()
   if (!this->visual)
     return false;
 
+  // Marked as water, with its tiles below, so sensors that must not see the
+  // surface (gz_sonar, from underneath) can find and hide it.
+  this->visual->SetUserData("gz-maritime-water", true);
+
   if (!this->material)
   {
     // Defer material creation until the wavefield component has been
@@ -280,20 +307,16 @@ bool WaterVisual::Implementation::ResolveVisual()
     mat->SetVertexShader(vsUri);
     mat->SetFragmentShader(this->fragmentShaderUri);
 
-    // Inherit CastShadows from the visual's existing material (mirrors the
-    // built-in shader_param plugin's behavior). Without this Ogre Next may
-    // refuse to apply our datablock and the mesh stays invisible.
-    gz::rendering::MaterialPtr oldMat;
-    if (this->visual->GeometryCount() > 0u)
-      oldMat = this->visual->GeometryByIndex(0u)->Material();
-    else
-      oldMat = this->visual->Material();
-    if (oldMat)
-      mat->SetCastShadows(oldMat->CastShadows());
+    // Water casts no shadow: sunlight goes through it. Left to cast, the
+    // surface (an opaque mesh to the renderer) would put everything below
+    // it in the sun's shadow, whenever the sun casts shadows.
+    mat->SetCastShadows(false);
 
     this->visual->SetMaterial(mat);
     this->scene->DestroyMaterial(mat);
     this->material = this->visual->Material();
+    // A new material: its buffers are made again
+    this->uwUploaded.reset();
     if (!this->material)
     {
       gzerr << "[WaterVisual] failed to attach material to visual" << '\n';
@@ -345,6 +368,7 @@ bool WaterVisual::Implementation::ResolveVisual()
           }
           tile->AddGeometry(mesh);
           tile->SetMaterial(this->material, false);  // share, don't clone
+          tile->SetUserData("gz-maritime-water", true);
           tile->SetWorldPosition(
               basePos.X() + i * this->tileMeshSize,
               basePos.Y() + j * this->tileMeshSize,
@@ -543,10 +567,68 @@ void WaterVisual::Implementation::OnSceneUpdate()
   {
     this->UploadUniforms();
   }
+  // The time of the scene being drawn: RenderUtil sets it from the state it
+  // applies, before this event. The simulation thread may be a step ahead
+  // of that state by now, so its own time would draw the sea of a later
+  // step than the frame's.
+  const double sceneTime =
+      std::chrono::duration<double>(this->scene->Time()).count();
   if (this->material)
   {
     auto vsParams = this->material->VertexShaderParams();
-    (*vsParams)["t"] = this->currentSimTime;
+    (*vsParams)["t"] = static_cast<float>(sceneTime);
+    // The water between an underwater camera and the surface above it:
+    // the buffers made once, and filled when the water changes.
+    if (!this->uwUploaded || *this->uwUploaded != this->underwater)
+    {
+      auto fsParams = this->material->FragmentShaderParams();
+      const std::array<float, 13> none{};
+      const auto &u = this->underwater ? *this->underwater : none;
+      const char *names[] = {"uwAttenuation", "uwBackscatter", "uwVeil",
+                             "uwDiffuse"};
+      for (int k = 0; k < 4; ++k)
+      {
+        // w: 1 when the water is drawn (uwAttenuation), the daylight
+        // (uwVeil).
+        float v[4] = {u[3 * k], u[3 * k + 1], u[3 * k + 2],
+                      k == 0 ? (this->underwater ? 1.0f : 0.0f) :
+                      k == 2 ? u[12] : 0.0f};
+        if (!this->uwUploaded)
+          (*fsParams)[names[k]].InitializeBuffer(4);
+        (*fsParams)[names[k]].UpdateBuffer(v);
+      }
+      if (!this->uwUploaded)
+      {
+        (*fsParams)["uwShafts"].InitializeBuffer(4);
+        (*fsParams)["uwShaftPhase"].InitializeBuffer(4);
+        float zero[4] = {0, 0, 1, 0};
+        (*fsParams)["uwShafts"].UpdateBuffer(zero);
+        (*fsParams)["uwShaftPhase"].UpdateBuffer(zero);
+        (*fsParams)["uwShaftSteps"] = 0.0f;
+        this->shaftsUploaded = false;
+      }
+      this->uwUploaded = this->underwater;
+    }
+    // The light shafts under the surface are the ones the renderer draws
+    // in the open water: its sun, its strength (by the waves and the sun)
+    // and its steps. They move with the time, so their buffers are filled
+    // every frame, but only while there are shafts.
+    const water_optics::DrawnShafts shafts =
+        this->underwater ? water_optics::GetDrawnShafts()
+                         : water_optics::DrawnShafts();
+    if (shafts.strength > 0.0f || this->shaftsUploaded)
+    {
+      auto fsParams = this->material->FragmentShaderParams();
+      float v[4] = {
+          static_cast<float>(shafts.from.X()),
+          static_cast<float>(shafts.from.Y()),
+          static_cast<float>(shafts.from.Z()), shafts.strength};
+      auto phases = water_optics::CausticPhases(sceneTime);
+      (*fsParams)["uwShafts"].UpdateBuffer(v);
+      (*fsParams)["uwShaftPhase"].UpdateBuffer(phases.data());
+      (*fsParams)["uwShaftSteps"] = shafts.steps;
+      this->shaftsUploaded = shafts.strength > 0.0f;
+    }
   }
 
   // Drive the wave field's own Update each frame (the GUI process holds its
@@ -558,7 +640,7 @@ void WaterVisual::Implementation::OnSceneUpdate()
   // upload must be serialised against the ECM thread rebuilding the engine.
   if (this->sim && this->heightMap && this->heightMap->Ready())
   {
-    this->sim->Update(static_cast<double>(this->currentSimTime));
+    this->sim->Update(sceneTime);
     const auto *f = this->sim->Field();
     bool ok = false;
     if (f && f->n > 0 && f->dz)
@@ -580,9 +662,11 @@ void WaterVisual::Implementation::OnSceneUpdate()
       // heightmap/bridge (no reflow; the bridge's texel pack preserves the
       // physics orientation). Null displacement channels (dx/dy) upload as
       // zeros; a null folding metric leaves the alpha channel at 0. The FS
-      // reads alpha as foam when useFoamMap=1 — the grid engines that
-      // compute folding fill it, the analytic ones don't.
-      ok = this->heightMap->Upload(f->dz, f->dx, f->dy, f->foam, f->n);
+      // reads alpha as foam when useFoamMap=1. Foam() is not in the view: an
+      // engine that computes it only on request does so there, for this
+      // frame, and only the renderer asks.
+      ok = this->heightMap->Upload(f->dz, f->dx, f->dy, this->sim->Foam(),
+                                   f->n);
       if (ok && !this->firstUploadLogged)
       {
         this->firstUploadLogged = true;
@@ -613,6 +697,7 @@ void WaterVisual::Implementation::OnRenderTeardown()
   this->tileVisuals.clear();
   this->visual.reset();
   this->material.reset();
+  this->uwUploaded.reset();
   this->scene.reset();
   // Force re-upload after the scene rebuilds.
   const std::lock_guard<std::mutex> lock(this->mutex_);
@@ -753,16 +838,13 @@ void WaterVisual::Configure(
 
 //////////////////////////////////////////////////
 void WaterVisual::PreUpdate(
-  const UpdateInfo &_info,
+  const UpdateInfo &/*_info*/,
   EntityComponentManager &_ecm)
 {
   GZ_PROFILE("WaterVisual::PreUpdate");
 
   if (!this->dataPtr->active)
     return;
-
-  // Snapshot sim time for the render thread.
-  const float t = std::chrono::duration<float>(_info.simTime).count();
 
   const Entity worldEnt = worldEntity(_ecm);
   const auto *wfComp =
@@ -791,7 +873,28 @@ void WaterVisual::PreUpdate(
   }
 
   const std::lock_guard<std::mutex> lock(this->dataPtr->mutex_);
-  this->dataPtr->currentSimTime = t;
+
+  // When the renderer draws the water (gz_underwater_rendering marks the
+  // world), the surface seen from below fades into it like everything else.
+  if (this->dataPtr->optics.Sync(_ecm) && worldEnt != kNullEntity &&
+      _ecm.Component<components::UnderwaterRendering>(worldEnt))
+  {
+    const auto &o = this->dataPtr->optics.Data();
+    std::array<float, 13> u{};
+    for (int c = 0; c < 3; ++c)
+    {
+      u[c] = static_cast<float>(o.attenuation[c]);
+      u[3 + c] = static_cast<float>(o.backscatter[c]);
+      u[6 + c] = static_cast<float>(o.veil[c] * o.daylight);
+      u[9 + c] = static_cast<float>(o.diffuseAttenuation[c]);
+    }
+    u[12] = static_cast<float>(o.daylight);
+    this->dataPtr->underwater = u;
+  }
+  else
+  {
+    this->dataPtr->underwater.reset();
+  }
 
   // Prefer the replicated component — it carries the live generation bumps from
   // runtime set_parameters. Fall back to the pulled snapshot until the

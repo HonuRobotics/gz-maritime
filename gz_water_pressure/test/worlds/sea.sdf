@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+  Sea water under a low, with its surface at z = 2, a gravity that is not
+  Gazebo's default, and one water pressure sensor 5 m below the surface.
+-->
+<sdf version="1.9" xmlns:gz="http://gazebosim.org/schema">
+  <world name="sea">
+    <gravity>0 0 -9.81</gravity>
+    <plugin filename="gz-maritime-water-pressure-system"
+            name="gz::sim::maritime::WaterPressure">
+      <density>1025</density>
+      <surface_z>2</surface_z>
+      <surface_pressure>100000</surface_pressure>
+    </plugin>
+    <model name="deep">
+      <static>true</static>
+      <pose>0 0 -3 0 0 0</pose>
+      <link name="link">
+        <sensor name="pressure" type="custom" gz:type="water_pressure">
+          <topic>/sea/pressure</topic>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -1,0 +1,7 @@
+# What a RobotX 2026 team adds to an X500 that Holybro does not sell: a
+# lidar rangefinder under the airframe, looking down (mount_accessories.py).
+- name: rangefinder
+  model: model://lidar_rangefinder
+  parent: base_link
+  xyz: "-0.06 0 -0.03"
+  rpy: "0 1.5708 0"
