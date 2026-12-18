@@ -1,57 +1,53 @@
 # Documentation refactor, phase 1: review roadmap
 
-For phase 1 of the documentation refactor we attempted contain the scope by limiting the amount of content changes.  The plan is to then do a full content review in Phase 2.   However, to make reorganize did require some edits.  The purpose of this document is to highlight the content changes significant enough for human review as part of Part 1 review.
-
 This document will be removed once we merge the Phase 1 PR, but including it here, temporarily, allows the document to provide direct, live links to the as-built documentation.
 
-This is the roadmap the author used, so including it in the PR as a suggestion.  
+This is the roadmap the author used, so including it in the PR as a suggestion and to be efficient with human reviewer attention.
 
-The three pull requests go together: [gz-maritime #147](https://github.com/HonuRobotics/gz-maritime/pull/147), [bluerobotics_models #113](https://github.com/HonuRobotics/bluerobotics_models/pull/113) and [holybro_models #31](https://github.com/HonuRobotics/holybro_models/pull/31).
+Links go to the pages themselves, including those on the two vehicle sites. Old pages are not linked, since they no longer exist; paths are relative to each repository's `docs/`.
 
-Links on this page go to the pages themselves, including those on the two vehicle sites. Old pages are not linked, since they no longer exist; paths are relative to each repository's `docs/`. This page is for the phase 1 review and is removed when the review is done.
+## Review depth
 
-## Review order and depth
+| Pages | Depth | What to look for |
+|---|---|---|
+| [Rewritten](#rewritten---read) | Read | Existing pages whose content was rewritten: the setup tutorial |
+| [New content](#new-content---read) | Read | Pages written in phase 1 with content of their own: the VRX 2027 page |
+| [New indices](#new-indices---read) | Read | New section index pages, each a list of its pages |
+| [Home and section index pages](#home-and-section-index-pages---read) | Read | Existing home and index pages rewritten for the new sections. Short, and together they are the map of each site |
+| [Dropped](#dropped-pages---check) | - | Check if we lost anything that should be preserved |
+| [Split](#split-pages---skim) | Skim | Page boundaries and titles; the text is unchanged |
+| [Merged](#merged-pages---skim) | Skim the appended sections | Whether they fit; the text is unchanged |
+| [Moved with small edits](#moved-with-small-edits---skip) | Skip | The one edit named for each |
+| [Unchanged](#unchanged-pages---skip) | Skip | 46 moved as-is and 20 stayed, with no change to their text |
 
-| Step | What | Depth | Where |
+## Rewritten - Read
+
+| Repository | Old pages | New page | What changed |
 |---|---|---|---|
-| 1 | The design: audiences, structure, decisions, and the guidance for authors | Read closely. This is the main thing under review. | [`reference/design/documentation/design.md`](design.md) |
-| 1a | The setup tutorial | Read closely. The one page whose content was rewritten. | [The setup tutorial](#the-setup-tutorial-read-closely) |
-| 1b | Which pages are tutorials and which are how-to guides | Read the test in the design, then scan the two section indexes. | [Tutorials and how-to guides](#tutorials-and-how-to-guides-where-pages-were-placed) |
-| 2 | The layout: home pages and section indexes of the three sites | Read. They are short, and together they are the map. | [Layout](#2-layout-home-pages-and-section-indexes) |
-| 3 | New pages | Read the VRX 2027 page; skim the rest, which are section indexes. | [New pages](#3-new-pages) |
-| 4 | Pages that were dropped | Check the list of what was lost. No need to read the old pages. | [Dropped pages](#4-dropped-pages) |
-| 5 | Pages that were split | Skim for page boundaries and titles. The text is unchanged. | [Split pages](#5-split-pages) |
-| 6 | Pages that were merged | Skim the appended sections for fit. The text is unchanged. | [Merged pages](#6-merged-pages) |
-| 7 | Pages moved with a small edit | Glance at the one edit named for each. | [Moved with small edits](#7-moved-with-small-edits) |
-| 8 | Files that are not pages | Glance. Path updates and build settings. | [Files that are not pages](#8-files-that-are-not-pages) |
-| 9 | Pages moved or left unchanged | Skip. 46 moved and 20 stayed, with no change to their text. | [Unchanged pages](#9-unchanged-pages-no-review-needed) |
+| gz-maritime | bluerobotics_models: `quickstarts/setup.md`<br>`getting-started/requirements.md`<br>`getting-started/installation.md` | [`tutorials/setup.md`](../../../tutorials/setup.md) | As we discussed, standardized the development environment instructions to the common element of source install. |
 
-Not under review: page content. Gaps and uneven pages are phase 2, and the known ones are listed under [Left for phase 2](#left-for-phase-2).
+## New content - Read
 
-## What was checked, and what was not
+| Page | What it is |
+|---|---|
+| [`competitions/vrx-2027.md`](../../../competitions/vrx-2027.md) | What VRX 2027 is, its dates, and where the tasks and rules will be published |
 
-- All three sites build with warnings treated as errors.
-- Links between the three sites resolve in a combined local build.
-- "Unchanged" means each page's old and new text were compared with link targets, figure paths and `toctree` blocks ignored, since every move changes those. A page listed as unchanged has no other difference.
-- For the two split pages, every line of the original is in one of the new pages, apart from the headings noted under [Split pages](#5-split-pages).
-- Not yet done: the tutorials have not been re-run from a clean workspace since the move, and the rewritten setup page has not been followed end to end on a host install.
-- Not yet done: three C++ tests that read a docs page were given the page's new path ([Files that are not pages](#8-files-that-are-not-pages)) and have not been compiled or run since.
+## New indices - Read
 
-## 1. The design
+New section index pages.
 
-[`reference/design/documentation/design.md`](design.md) is the design description: who the docs are for, the four kinds of page, how the three sites divide the material, and the decisions with their reasons. It ends with three open questions for reviewers. If the design changes, the layout follows, so this is the place to start.
+| Page |
+|---|
+| [`competitions/index.md`](../../../competitions/index.md) |
+| [`tutorials/autopilot/index.md`](../../../tutorials/autopilot/index.md) |
+| [`tutorials/sensors/index.md`](../../../tutorials/sensors/index.md) |
+| [`how-to/sensors/index.md`](../../../how-to/sensors/index.md) |
+| [`tutorials/worlds/index.md`](../../../tutorials/worlds/index.md) |
+| [`explanation/index.md`](../../../explanation/index.md) |
+| [`reference/plugins/index.md`](../../plugins/index.md) |
+| [`reference/design/index.md`](../index.md) |
 
-## The setup tutorial: read closely
-
-[`tutorials/setup.md`](../../../tutorials/setup.md) is the one page whose content was rewritten, after the team decision of 2026-12-16 on the development environment. It is a source install with stated minimum requirements (Ubuntu 26.04, and ROS 2 Lyrical and Gazebo Jetty from binary packages), and it offers the drydock container as one option. It was assembled from the bluerobotics_models `quickstarts/setup.md` (workspace, clone, build, drydock) and gz-maritime's old `getting-started/requirements.md` and `installation.md` (requirements table, `rosdep`, check).
-
-## Tutorials and how-to guides: where pages were placed
-
-After the first restructure, the pages under How-to guides were sorted again with the test in the design ([Tutorial or how-to guide](design.md#tutorial-or-how-to-guide)). Sixteen moved to Tutorials with their text unchanged: the Your own vehicle series, the two sonar walkthroughs, the acoustic pinger page, wind and current, the competition sites, the aquatic centre, several vehicles, and the three waypoint missions. How-to guides keeps the sensor pages for your own vehicle, Use your own world, ArduPilot with the launch and Troubleshooting. The old-page columns below show where each page was before the refactor; the links show where it is now.
-
-Worth a reviewer's opinion: whether each page sits on the right side of that test. The pages that do not fit cleanly are listed in the design under phase 2.
-
-## 2. Layout: home pages and section indexes
+## Home and section index pages - Read
 
 Rewritten for the new sections. Each is short.
 
@@ -71,27 +67,9 @@ Rewritten for the new sections. Each is short.
 
 The gz-maritime sidebar is Home, Tutorials, How-to guides, Explanation, Reference, Competitions. The vehicle sites are Home, Vehicles, How-to guides, Reference, Design, Contributing.
 
-## 3. New pages
+Pages were sorted into Tutorials and How-to guides with the test in the [design](design.md#tutorial-or-how-to-guide). Sixteen went to Tutorials with their text unchanged: the Your own vehicle series, the two sonar walkthroughs, the acoustic pinger page, wind and current, the competition sites, the aquatic centre, several vehicles, and the three waypoint missions. How-to guides keeps the sensor pages for your own vehicle, Use your own world, ArduPilot with the launch and Troubleshooting. The old-page columns below show where each page was before the refactor; the links show where it is now.
 
-Written in phase 1.
-
-| Page | What it is |
-|---|---|
-| [`reference/design/documentation/design.md`](design.md) | The design. Read closely. |
-| [`competitions/index.md`](../../../competitions/index.md) | Section index. |
-| [`competitions/vrx-2027.md`](../../../competitions/vrx-2027.md) | What VRX 2027 is and where announcements appear. Read. |
-| [`tutorials/autopilot/index.md`](../../../tutorials/autopilot/index.md) | Section index: a list of its pages. |
-| [`tutorials/sensors/index.md`](../../../tutorials/sensors/index.md) | Section index: a list of its pages. |
-| [`how-to/sensors/index.md`](../../../how-to/sensors/index.md) | Section index: a list of its pages. |
-| [`tutorials/worlds/index.md`](../../../tutorials/worlds/index.md) | Section index: a list of its pages. |
-| [`explanation/index.md`](../../../explanation/index.md) | Section index: a list of its pages. |
-| [`reference/plugins/index.md`](../../plugins/index.md) | Section index: a list of its pages. |
-| [`reference/design/index.md`](../index.md) | Section index: a list of its pages. |
-| [`reference/design/documentation/index.md`](index.md) | Section index: a list of its pages. |
-
-The two vehicle repositories each gained an `AGENTS.md` at the repository root, which points to the documentation design.
-
-## 4. Dropped pages
+## Dropped pages - Check
 
 These pages are gone. Check that nothing in them is still needed; what they said that no remaining page says is listed after the table.
 
@@ -118,7 +96,7 @@ What the dropped pages said that no remaining page says:
 - holybro_models `getting-started/ardupilot-setup.md`: it pinned `ardupilot_gazebo` to a different commit (`f116b03`) from the bluerobotics_models page (`082a0fe`), installed MAVProxy with `pip` instead of ArduPilot's installer, and had "Why these versions" and "Why not ArduPilot's installer" notes.
 - holybro_models `getting-started/installation.md`: the debs section (parked).
 
-## 5. Split pages
+## Split pages - Skim
 
 Two long pages were split. The text moved verbatim, one section per new page; each new page got a title, and a section heading that would have repeated the title was dropped or renamed. Check the page boundaries and the new titles.
 
@@ -129,7 +107,7 @@ Two long pages were split. The text moved verbatim, one section per new page; ea
 
 In `reference/plugins/`, the three sections named "Wind", "Ocean current" and "Water optics" (the runtime topics) were renamed "Changing the wind while the simulation runs", "Changing the current…" and "Changing the water…", because each now sits under a page title of the same name. In gz-maritime's `vehicles/index.md`, the section "What a world provides, what a vehicle brings" moved to `explanation/world-and-vehicle.md`.
 
-## 6. Merged pages
+## Merged pages - Skim
 
 One page is the base, unchanged, and the other page's text was appended to it as a section, with its headings one level down.
 
@@ -141,7 +119,7 @@ One page is the base, unchanged, and the other page's text was appended to it as
 
 The two troubleshooting entries removed as duplicates are "Two simulations interfere with each other" and "robot_state_publisher warns about the root link inertia".
 
-## 7. Moved with small edits
+## Moved with small edits - Skip
 
 | Repository | Old page | New page | The edit |
 |---|---|---|---|
@@ -159,21 +137,9 @@ The two troubleshooting entries removed as duplicates are "Two simulations inter
 
 Pages that told the reader to run their commands in the drydock container now say "in a shell with the workspace sourced", to agree with the setup tutorial. In gz-maritime: `tutorials/autopilot/ardupilot-setup.md`, `blueboat-ardurover.md` and `bluerov2-ardusub.md`, `how-to/autopilot/mission-blueboat.md`, `how-to/sensors/sonar-imaging.md` and `sonar-survey.md`, and `reference/design/render-a-ping.md`. In bluerobotics_models: `how-to/tune-sitl-boat.md`, `tune-sitl-rov.md`, `design/bluerov2-parameters.md` and `index.md`. Statements of where something was tested still name drydock. Several of these pages are listed below as unchanged; this sentence is their only difference.
 
-## 8. Files that are not pages
+## Unchanged pages - Skip
 
-| Repository | Files | Change |
-|---|---|---|
-| all three | `docs/requirements.txt`, `.github/workflows/docs.yml` | The docs build follows honu-docs `main` instead of a release tag while the refactor is under way |
-| all three | `docs/conf.py` | A `redirects` list from old page paths to new ones. It has no effect yet: redirects are optional during active development and the honu-docs support for them is not merged |
-| all three | `AGENTS.md` | A documentation section: follow the documentation design, write US English, and fix links across the three repositories when a page moves |
-| gz-maritime | `gz_water_optics`, `gz_underwater_camera` and `gz_underwater_rendering`: `CMakeLists.txt`, and `gz_water_optics/test/water_optics_core_test.cc` | The tests that check a reference page against the code read the page at its new path, and one looks for a renamed heading. Not compiled or run since |
-| gz-maritime | `docs/_tools/*.py`, figure scripts under `docs/reference/design/figures/` | Output paths for generated images |
-| gz-maritime | `README.md`, package READMEs, comments in `gz_sonar` sources and tests, `UNDERWATER_CAMERA_PLAN.md` | Paths and links to docs pages |
-| bluerobotics_models | `README.md`, `CONTRIBUTING.md`, `RELEASING.md`, package READMEs, two `CMakeLists.txt` comments | Paths and links to docs pages |
-
-Images and figures moved with the pages that use them.
-
-## 9. Unchanged pages: no review needed
+"Unchanged" means each page's old and new text were compared with link targets, figure paths and `toctree` blocks ignored, since every move changes those. A page listed here has no other difference, apart from the one sentence noted above.
 
 ### Moved, text unchanged
 
@@ -251,25 +217,7 @@ Images and figures moved with the pages that use them.
 | holybro_models | [holybro_models: `vehicles/x500/running.md`](https://honurobotics.github.io/holybro_models/lyrical/vehicles/x500/running.html) |
 | holybro_models | [holybro_models: `vehicles/x500/sensors.md`](https://honurobotics.github.io/holybro_models/lyrical/vehicles/x500/sensors.html) |
 
-## Left for phase 2
+## Not yet verified
 
-Where phase 1 did less than the design, to keep content changes out of this review. These are known; they do not need to be raised as review comments.
-
-1. "Drive a vehicle from ROS 2" and "Change the conditions" are not separate tutorials yet. First simulation already drives the boat and changes the sea state, and splitting them out means rewriting it.
-2. First simulation still uses the custom USV, not the BlueBoat (a content change).
-3. The Environment group has one guide. Waves and visibility guides are new pages.
-4. Explanation has no wind and ocean current page, and Reference has no ehukai page. Both are new pages.
-5. The two ArduPilot setup pages were not merged line by line. The bluerobotics_models page, which already builds ArduCopter, is the one setup; what was unique to the holybro_models page is listed under [Dropped pages](#4-dropped-pages).
-6. There is no Support, Contributing or citation page yet (new pages; release notes are out of scope). Where they go is an open question in the design.
-7. `WAVES_DESIGN.md` stays at the repository root, linked from Reference > Design.
-
-## Decisions already made
-
-1. There is one ArduPilot setup page, the one from bluerobotics_models, with `ardupilot_gazebo` pinned to `082a0fe`.
-2. gz-maritime has no pages of its own for the BlueBoat, BlueROV2 and X500; its vehicle index links to the vehicles' own sites.
-3. Redirects for moved pages are not required while the project is in active development. The three sites only need to be consistent with each other.
-4. Pages are sorted into Tutorials and How-to guides by the test in the design: end to end for a user on what the project ships, or one task or feature for a developer, with the use cases as the tie-break. The vehicle sites have no Tutorials or Explanation section.
-4a. The four main sections and their directories carry the Diátaxis names: Tutorials (`tutorials/`), How-to guides (`how-to/`), Explanation (`explanation/`) and Reference (`reference/`).
-5. gz-maritime has no Project section, and no separate style guide: the documentation design is also the guidance for authors.
-6. The project is installed from source, described on one page. The environment underneath is up to the developer, who must meet the stated minimum requirements; drydock is an option, not the one supported setup.
-7. "About these docs" is a section of the gz-maritime home page, and each sidebar starts with a Home link.
+- The tutorials have not been re-run from a clean workspace since the move, and the rewritten setup page has not been followed end to end on a host install.
+- Three C++ tests that read a reference page (`gz_water_optics`, `gz_underwater_camera`, `gz_underwater_rendering`) were given the page's new path and have not been compiled or run since.
