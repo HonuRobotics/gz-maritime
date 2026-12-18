@@ -127,7 +127,8 @@ CI's own images are public: `ghcr.io/honurobotics/gz-maritime-ci:lyrical`, or
 `:sha-<commit>` for one run (a pull request's run builds GitHub's merge
 commit, not the head). A manual run of the CI workflow with `cold` set reads
 no cache, to time a cold build. The Dockerfile pins the base image by digest
-and Ehukai by commit; bump them there.
+and Ehukai by commit. Dependabot bumps the base image's digest; the Ehukai
+commit is bumped by hand, with the tag the docs clone.
 
 ## Code style (Gazebo house style)
 
