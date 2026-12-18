@@ -8,14 +8,14 @@ Links go to the pages themselves, including those on the two vehicle sites. Old 
 
 ## Review depth
 
-| Pages | Depth | What to look for |
+| Pages | Depth | Why |
 |---|---|---|
-| [Rewritten](#rewritten---read) | Read | Existing pages whose content was rewritten: the setup tutorial |
-| [New pages and/or content](#new-pages-andor-content---read) | Read | Pages written or rewritten in phase 1: the VRX 2027 page, and the home and section index pages of the three sites |
-| [Dropped](#dropped-pages---check) | - | Check if we lost anything that should be preserved |
-| [Split](#split-pages---skim) | Skim | Page boundaries and titles; the text is unchanged |
-| [Merged](#merged-pages---skim) | Skim the appended sections | Whether they fit; the text is unchanged |
-| [Moved with small edits](#moved-with-small-edits---skip) | Skip | The one edit named for each |
+| [Rewritten](#rewritten---read) | Read | Existing content meaningfully changed |
+| [New pages and/or content](#new-pages-andor-content---read) | Read | Typically small connecting index pages |
+| [Dropped](#dropped-pages---check) | - | Check if we lost anything |
+| [Split](#split-pages---skim) | Skim | The text is unchanged |
+| [Merged](#merged-pages---skim) | Skim the appended sections | The text is unchanged |
+| [Moved with small edits](#moved-with-small-edits---skip) | Skip | Edits are inconsequential |
 | [Unchanged](#unchanged-pages---skip) | Skip | 46 moved as-is and 20 stayed, with no change to their text |
 
 ## Rewritten - Read
