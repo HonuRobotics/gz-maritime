@@ -520,9 +520,11 @@ empty-plugin SDF re-parse warning.
 
 `gz_waves_provider_fft` does `find_package(ehukai REQUIRED)` and links
 `ehukai::ehukai` (pulling in Eigen3 / TBB / Imath). Ehukai is an
-external **system** package (installed from `HonuRobotics/ehukai`, not
-vendored); it has no rosdep key, so `package.xml` lists its transitive system
-deps (`libtbb-dev`, `libimath-dev`) rather than Ehukai itself.
+external package (built from `HonuRobotics/ehukai` as a peer in the workspace,
+not vendored). `package.xml` declares it, so colcon builds it first and rosdep
+skips its key, which would install Lyrical's older `ros-lyrical-ehukai`. It also
+lists the rosdep keys of Ehukai's system deps (`tbb`, and `libopenexr-dev` for
+Imath).
 
 ---
 
