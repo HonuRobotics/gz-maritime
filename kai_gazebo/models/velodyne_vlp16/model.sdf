@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!--
+  A 16 beam 3D lidar with the figures of a Velodyne VLP-16: 16 rings over 30
+  degrees, 360 degrees around at 0.2 degrees and 10 Hz, 100 m, 3 cm range
+  noise. An accessory: it names no vehicle, and its topic and frame are
+  given by whoever mounts it (kai_bringup's mount_accessories.py). The
+  origin is the centre of the base; mount it there.
+
+  Needs gz-sim-sensors-system in the world (GPU).
+-->
+<sdf version="1.12">
+  <model name="velodyne_vlp16">
+    <link name="base">
+      <pose>0 0 0.0359 0 0 0</pose>
+      <inertial>
+        <mass>0.83</mass>
+        <inertia>
+          <ixx>0.00091</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.00091</iyy><iyz>0</iyz><izz>0.0011</izz>
+        </inertia>
+      </inertial>
+      <visual name="housing">
+        <geometry><cylinder><radius>0.0517</radius><length>0.0717</length></cylinder></geometry>
+        <material><ambient>0.1 0.1 0.12 1</ambient><diffuse>0.1 0.1 0.12 1</diffuse></material>
+      </visual>
+      <collision name="housing_collision">
+        <geometry><cylinder><radius>0.0517</radius><length>0.0717</length></cylinder></geometry>
+      </collision>
+      <!-- The optical centre, 37.7 mm above the base. -->
+      <sensor name="scan" type="gpu_lidar">
+        <pose>0 0 0.0018 0 0 0</pose>
+        <update_rate>10</update_rate>
+        <always_on>true</always_on>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>1800</samples>
+              <min_angle>-3.14159265</min_angle>
+              <max_angle>3.14159265</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>16</samples>
+              <min_angle>-0.261799</min_angle>
+              <max_angle>0.261799</max_angle>
+            </vertical>
+          </scan>
+          <range><min>0.4</min><max>100</max><resolution>0.002</resolution></range>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.03</stddev></noise>
+        </lidar>
+      </sensor>
+    </link>
+  </model>
+</sdf>

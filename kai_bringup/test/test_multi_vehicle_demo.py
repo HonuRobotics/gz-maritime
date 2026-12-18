@@ -37,7 +37,8 @@ import uuid
 
 from ament_index_python.packages import (get_package_share_directory,
                                          PackageNotFoundError)
-from conftest import launch_sim, make_cli, poll_until, stop_process_group
+from conftest import (launch_sim, make_cli, poll_until, stop_process_group,
+                      stop_ros_daemon)
 import pytest
 
 VEHICLE_PACKAGES = ('blueboat_gazebo', 'bluerov2_gazebo', 'x500_gazebo')
@@ -56,7 +57,7 @@ pytestmark = pytest.mark.skipif(MISSING is not None,
 WORLD_NAME = 'default'
 VEHICLES = {
     # name: (expected z after settling, tolerance, topics under the name)
-    'blueboat': (0.0, 0.1, ('motor_port/cmd', 'motor_stbd/cmd', 'ping/range', 'joint_states')),
+    'blueboat': (0.0, 0.1, ('prop_port/cmd', 'prop_stbd/cmd', 'ping/range', 'joint_states')),
     'bluerov2': (-1.0, 0.6, ('thruster_1/cmd', 'camera/image', 'joint_states')),
     'x500': (1.1, 0.2, ('imu', 'air_pressure', 'gps/fix', 'joint_states')),
 }
@@ -104,7 +105,7 @@ def command_boat(env, value, repeats=3):
     """Latch the same normalized command on both BlueBoat propellers over ROS."""
     for _ in range(repeats):
         procs = [subprocess.Popen(
-            ['ros2', 'topic', 'pub', '--once', f'/blueboat/motor_{side}/cmd',
+            ['ros2', 'topic', 'pub', '--once', f'/blueboat/prop_{side}/cmd',
              'std_msgs/msg/Float64', f'{{data: {value}}}'],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
             for side in ('port', 'stbd')]
@@ -120,6 +121,8 @@ def sim(request):
                GZ_PARTITION=f'test_{uuid.uuid4().hex[:8]}',
                ROS_DOMAIN_ID=str(int(uuid.uuid4().hex[:2], 16) % 100 + 1),
                ROS_HOME=tempfile.mkdtemp(prefix='kai_multi_vehicle_'))
+    # Added before the launch so it runs after the launch is down.
+    request.addfinalizer(lambda: stop_ros_daemon(env))
     launch_sim(request, 'demo launch',
                ['ros2', 'launch', 'kai_bringup', 'multi_vehicle_demo.launch.py',
                 'world:=open_water.sdf', 'gazebo_gui:=false'],

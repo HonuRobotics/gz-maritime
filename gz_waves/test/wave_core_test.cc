@@ -91,6 +91,11 @@ class StubWaveField : public gsw::IWaveField
     this->lastUpdate = _t;
     ++this->updateCount;
   }
+  /// \brief Record the hinted time.
+  public: void Prepare(double _t) override
+  {
+    this->prepared.push_back(_t);
+  }
   /// \brief Backend token.
   public: std::string_view Kind() const override { return "stub"; }
 
@@ -139,6 +144,8 @@ class StubWaveField : public gsw::IWaveField
   public: double lastUpdate{-1.0};
   /// \brief Number of Update() calls.
   public: int updateCount{0};
+  /// \brief Every time Prepare() was given.
+  public: std::vector<double> prepared;
   /// \brief Whether Field() returns the grid.
   public: bool withField{false};
   /// \brief The render grid view.
@@ -152,13 +159,11 @@ class StubWavesSystem : public gz::sim::systems::WavesSystemBase
 {
   /// \brief The engine token recorded in the component.
   protected: std::string EngineToken() const override { return "stub"; }
-  /// \brief Build and configure a StubWaveField from `_p`.
-  protected: std::shared_ptr<gsw::IWaveField> MakeEngine(
-    const gsw::WaveParameters &_p) const override
+  /// \brief A bare StubWaveField.
+  protected: gsw::WaveEngineFactory EngineFactory() const override
   {
-    auto engine = std::make_shared<StubWaveField>();
-    engine->SetParameters(_p);
-    return engine;
+    return [] { return std::static_pointer_cast<gsw::IWaveField>(
+                  std::make_shared<StubWaveField>()); };
   }
 };
 
@@ -234,6 +239,44 @@ TEST(Eval, SurfaceHeightUndoesTheHorizontalDisplacement)
 }
 
 //////////////////////////////////////////////////
+TEST(Eval, WaterVelocityFadesWithDepth)
+{
+  // The stub's surface at (1, 2) and t 3 stands 6 m above the still water
+  // and moves at (1, 2, 3). A peak period of 2 pi s gives omega 1 rad/s,
+  // so with g 9.8 the wavenumber is 1 / 9.8 m^-1: 9.8 m under the local
+  // surface the water moves at e^-1 of the surface velocity.
+  gsw::WavefieldData wf;
+  wf.simulation = std::make_shared<StubWaveField>();
+  wf.params.period = 2.0 * GZ_PI;
+  wf.params.gravity = 9.8;
+  const gz::math::Vector3d surface(1.0, 2.0, 3.0);
+
+  // At and above the local surface: the surface velocity.
+  EXPECT_EQ(gsw::WaterVelocity(wf, 0.0, 1.0, 2.0, 6.0, 3.0), surface);
+  EXPECT_EQ(gsw::WaterVelocity(wf, 0.0, 1.0, 2.0, 7.5, 3.0), surface);
+
+  // Depth is measured from the local surface, over the still water level.
+  const auto deep = gsw::WaterVelocity(wf, 0.0, 1.0, 2.0, 6.0 - 9.8, 3.0);
+  const auto raised = gsw::WaterVelocity(wf, 2.0, 1.0, 2.0, 8.0 - 9.8, 3.0);
+  for (int i = 0; i < 3; ++i)
+  {
+    EXPECT_NEAR(deep[i], surface[i] * std::exp(-1.0), 1e-12);
+    EXPECT_NEAR(raised[i], deep[i], 1e-12);
+  }
+
+  // The fade is monotonic: deeper water moves less.
+  EXPECT_LT(gsw::WaterVelocity(wf, 0.0, 1.0, 2.0, -20.0, 3.0).Length(),
+            deep.Length());
+
+  // A sea state sets the peak period: a longer one reaches deeper.
+  gsw::WavefieldData slight = wf, rough = wf;
+  slight.params.seaState = 3;
+  rough.params.seaState = 6;
+  EXPECT_GT(gsw::WaterVelocity(rough, 0.0, 1.0, 2.0, -10.0, 3.0).Length(),
+            gsw::WaterVelocity(slight, 0.0, 1.0, 2.0, -10.0, 3.0).Length());
+}
+
+//////////////////////////////////////////////////
 TEST(Eval, NullEngineFallsBackToStillWater)
 {
   gsw::WavefieldData wf;  // no simulation
@@ -241,6 +284,8 @@ TEST(Eval, NullEngineFallsBackToStillWater)
 
   EXPECT_DOUBLE_EQ(gsw::SurfaceElevation(wf, 1.0, 2.0, 3.0), 0.0);
   EXPECT_EQ(gsw::ParticleVelocity(wf, 1.0, 2.0, 3.0), gz::math::Vector3d::Zero);
+  EXPECT_EQ(gsw::WaterVelocity(wf, 0.0, 1.0, 2.0, -3.0, 3.0),
+            gz::math::Vector3d::Zero);
   EXPECT_EQ(gsw::Normal(wf, 1.0, 2.0, 3.0), gz::math::Vector3d::UnitZ);
   EXPECT_DOUBLE_EQ(gsw::Jacobian(wf, 1.0, 2.0, 3.0), 1.0);
   EXPECT_DOUBLE_EQ(gsw::FoamMask(wf, 1.0, 2.0, 3.0), 0.0);
@@ -600,6 +645,63 @@ TEST_F(WavesSystemTest, PreUpdateAdvancesEngineWithThrottle)
 }
 
 //////////////////////////////////////////////////
+/// After each update the system tells the engine when the next one falls,
+/// and that is exactly the time the next update then carries: at steps that
+/// divide the update period and at steps that do not, and with the throttle
+/// off, where every step updates.
+TEST_F(WavesSystemTest, PreUpdateHintsTheNextUpdateTime)
+{
+  struct Case
+  {
+    public: std::string rate;
+    public: std::chrono::steady_clock::duration dt;
+  };
+  const Case cases[] = {
+    {"30", std::chrono::milliseconds(4)},
+    {"30", std::chrono::milliseconds(1)},
+    {"50", std::chrono::milliseconds(4)},
+    {"7", std::chrono::microseconds(2500)},
+    {"0", std::chrono::milliseconds(4)},
+  };
+  for (const auto &c : cases)
+  {
+    SCOPED_TRACE(c.rate + " Hz");
+    this->ecm.RemoveComponent<gz::sim::components::Wavefield>(this->world);
+    StubWavesSystem sys;
+    sys.Configure(this->world,
+      this->Plugin("<update_rate>" + c.rate + "</update_rate>"),
+      this->ecm, this->evm);
+    auto *engine = dynamic_cast<StubWaveField *>(
+      this->Comp()->Data().simulation.get());
+    ASSERT_NE(engine, nullptr);
+
+    gz::sim::UpdateInfo info;
+    info.dt = c.dt;
+    info.paused = false;
+    int updates = 0;
+    for (int i = 1; i <= 2000; ++i)
+    {
+      info.simTime = i * c.dt;
+      const int before = engine->updateCount;
+      sys.PreUpdate(info, this->ecm);
+      if (engine->updateCount == before)
+        continue;
+      // This update was the one hinted after the last.
+      if (updates > 0)
+      {
+        ASSERT_GE(engine->prepared.size(), 2u);
+        ASSERT_EQ(engine->prepared[engine->prepared.size() - 2],
+                  engine->lastUpdate) << "step " << i;
+      }
+      ++updates;
+      // And it hinted the next.
+      ASSERT_EQ(static_cast<int>(engine->prepared.size()), updates);
+    }
+    EXPECT_GT(updates, 10);
+  }
+}
+
+//////////////////////////////////////////////////
 TEST_F(WavesSystemTest, PreUpdateRepointsClearedEngine)
 {
   StubWavesSystem sys;
@@ -755,8 +857,10 @@ TEST_F(WavesSystemTest, ConfigureAbortsWhenEngineCreationFails)
   class NullEngineSystem : public gz::sim::systems::WavesSystemBase
   {
     protected: std::string EngineToken() const override { return "null"; }
-    protected: std::shared_ptr<gsw::IWaveField> MakeEngine(
-      const gsw::WaveParameters &) const override { return nullptr; }
+    protected: gsw::WaveEngineFactory EngineFactory() const override
+    {
+      return [] { return std::shared_ptr<gsw::IWaveField>(nullptr); };
+    }
   };
   NullEngineSystem sys;
   sys.Configure(this->world,

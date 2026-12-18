@@ -34,7 +34,8 @@ import tempfile
 import uuid
 
 from ament_index_python.packages import get_package_share_directory
-from conftest import launch_sim, make_cli, poll_until, stop_process_group
+from conftest import (launch_sim, make_cli, poll_until, stop_process_group,
+                      stop_ros_daemon)
 import pytest
 
 SHARE = Path(get_package_share_directory('kai_custom_vehicle'))
@@ -162,6 +163,8 @@ def sim(request):
                ROS_DOMAIN_ID=str(int(uuid.uuid4().hex[:2], 16) % 100 + 1),
                ROS_HOME=home)
     world = world_with_current(home)
+    # Added before the launch so it runs after the launch is down.
+    request.addfinalizer(lambda: stop_ros_daemon(env))
     launch_sim(request, 'sim launch',
                ['ros2', 'launch', 'kai_custom_vehicle', 'sim.launch.xml',
                 'gazebo_gui:=false', f'world:={world}', 'name:=drifter', 'y:=4'],

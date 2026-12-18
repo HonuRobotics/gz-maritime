@@ -64,9 +64,11 @@ namespace
                           RTLD_NOW | RTLD_LOCAL);
       if (!api.handle)
       {
+        // Read once: a second dlerror() call returns null.
+        const char *error = dlerror();
         gzerr << "[HeightMapTexture] failed to dlopen "
               << "libwaves-ogre2-bridge.so: "
-              << (dlerror() ? dlerror() : "unknown") << '\n';
+              << (error ? error : "unknown") << '\n';
         return;
       }
       api.create  = reinterpret_cast<CreateFn>(
