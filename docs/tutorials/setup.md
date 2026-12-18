@@ -36,7 +36,7 @@ touch ~/maritime_ws/thirdparty/COLCON_IGNORE
 ```bash
 cd ~/maritime_ws/src
 git clone https://github.com/HonuRobotics/gz-maritime.git
-git clone https://github.com/HonuRobotics/ehukai.git
+git clone -b 0.0.4 https://github.com/HonuRobotics/ehukai.git
 git clone https://github.com/HonuRobotics/bluerobotics_models.git
 git clone https://github.com/HonuRobotics/holybro_models.git
 ```
