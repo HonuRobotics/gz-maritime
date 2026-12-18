@@ -18,7 +18,7 @@ Links on this page go to the pages themselves, including those on the two vehicl
 | 1a | The setup tutorial | Read closely. The one page whose content was rewritten. | [The setup tutorial](#the-setup-tutorial-read-closely) |
 | 1b | Which pages are tutorials and which are how-to guides | Read the test in the design, then scan the two section indexes. | [Tutorials and how-to guides](#tutorials-and-how-to-guides-where-pages-were-placed) |
 | 2 | The layout: home pages and section indexes of the three sites | Read. They are short, and together they are the map. | [Layout](#2-layout-home-pages-and-section-indexes) |
-| 3 | New pages | Read the VRX 2027 pages; skim the rest, which are section indexes. | [New pages](#3-new-pages) |
+| 3 | New pages | Read the VRX 2027 page; skim the rest, which are section indexes. | [New pages](#3-new-pages) |
 | 4 | Pages that were dropped | Check the list of what was lost. No need to read the old pages. | [Dropped pages](#4-dropped-pages) |
 | 5 | Pages that were split | Skim for page boundaries and titles. The text is unchanged. | [Split pages](#5-split-pages) |
 | 6 | Pages that were merged | Skim the appended sections for fit. The text is unchanged. | [Merged pages](#6-merged-pages) |
@@ -80,10 +80,6 @@ Written in phase 1.
 | [`reference/design/documentation/design.md`](design.md) | The design. Read closely. |
 | [`competitions/index.md`](../../../competitions/index.md) | Section index. |
 | [`competitions/vrx-2027.md`](../../../competitions/vrx-2027.md) | What VRX 2027 is and where announcements appear. Read. |
-| [`competitions/prepare.md`](../../../competitions/prepare.md) | What a team can do before the tasks are out. Read. |
-| [`competitions/tasks.md`](../../../competitions/tasks.md) | Placeholder. |
-| [`competitions/submit.md`](../../../competitions/submit.md) | Placeholder. |
-| [`competitions/past.md`](../../../competitions/past.md) | Links to earlier competitions. |
 | [`tutorials/autopilot/index.md`](../../../tutorials/autopilot/index.md) | Section index: a list of its pages. |
 | [`tutorials/sensors/index.md`](../../../tutorials/sensors/index.md) | Section index: a list of its pages. |
 | [`how-to/sensors/index.md`](../../../how-to/sensors/index.md) | Section index: a list of its pages. |

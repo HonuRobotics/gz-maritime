@@ -125,7 +125,7 @@ The environment underneath is left a little underspecified for now. The tutorial
 
 ### Competitions
 
-The VRX 2027 tasks are not released yet. The section says what VRX 2027 is and points to the [RobotX page](https://robotx.org/programs/vrx-2027/) for dates and announcements, tells a team what it can set up and practice now, and holds short placeholders for the tasks and for submitting a solution. Earlier competitions are linked and kept apart, since their instructions do not apply. This is the only section that publishes placeholder pages; elsewhere a page is added when it has content, because an empty page reads as a stale one.
+The VRX 2027 tasks are not released yet. The section has one page, which says what VRX 2027 is and points to the [RobotX page](https://robotx.org/programs/vrx-2027/) for dates and announcements. Pages for the tasks, for submitting a solution and for earlier competitions are added when there is content for them, because an empty page reads as a stale one.
 
 ## Decisions
 
