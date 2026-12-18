@@ -109,7 +109,7 @@ if(BUILD_TESTING)
   if(TARGET underwater_rendering_test)
     target_compile_definitions(underwater_rendering_test PRIVATE
       "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\""
-      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/launch-and-world.md\"")
+      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/plugins/underwater-rendering.md\"")
     target_link_libraries(underwater_rendering_test
       gz_underwater_camera::gz_underwater_camera
       gz_water_optics::gz_water_optics

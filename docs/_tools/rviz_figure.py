@@ -39,7 +39,7 @@ import uuid
 from PIL import Image
 
 DOCS = Path(__file__).resolve().parent.parent
-OUT = DOCS / 'getting-started' / 'images' / 'custom-usv-rviz.jpg'
+OUT = DOCS / 'tutorials' / 'images' / 'custom-usv-rviz.jpg'
 DISPLAY = ':99'
 SIM_SETTLE = 20      # seconds for Gazebo, the bridge and TF to come up
 RVIZ_SETTLE = 40     # seconds for RViz to start and render under software GL

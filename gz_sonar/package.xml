@@ -3,7 +3,7 @@
 <package format="3">
   <name>gz_sonar</name>
   <version>0.1.0</version>
-  <description>Sonar simulation for imaging, profiling and sidescan sonar: an incoherent beam model that turns the surfaces a fan of rays hits into echo intensity per beam and range sample, and the readouts each kind of sonar delivers. The engine library has no Gazebo dependency; see docs/design/sonar.md.</description>
+  <description>Sonar simulation for imaging, profiling and sidescan sonar: an incoherent beam model that turns the surfaces a fan of rays hits into echo intensity per beam and range sample, and the readouts each kind of sonar delivers. The engine library has no Gazebo dependency; see docs/reference/design/sonar.md.</description>
   <maintainer email="briansbingham@gmail.com">Brian Bingham</maintainer>
   <license>Apache-2.0</license>
 

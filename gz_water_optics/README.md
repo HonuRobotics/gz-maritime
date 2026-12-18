@@ -59,7 +59,7 @@ the four numbers a camera needs:
 | veil, B∞ | b / c | The veil's colour, as a fraction of the daylight |
 | diffuse attenuation, K_d | K_d | How fast the daylight fades with depth |
 
-![The presets](../docs/design/images/uw-jerlov-presets.svg)
+![The presets](../docs/reference/design/images/uw-jerlov-presets.svg)
 
 ### Visibility
 

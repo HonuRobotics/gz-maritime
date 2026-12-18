@@ -982,8 +982,9 @@ TEST(Docs, EveryElementAndPresetDocumented)
     tags.push_back(param.name);
   for (const auto &param : water_optics::ColourParams())
     tags.push_back(param.name);
-  // The set topic's keys, in the reference's "Water optics" section
-  const auto section = reference.find("## Water optics\n");
+  // The set topic's keys, in the reference's "Changing the water" section
+  const auto section = reference.find(
+      "## Changing the water while the simulation runs\n");
   ASSERT_NE(section, std::string::npos);
   const std::string topic = reference.substr(section,
       reference.find("\n## ", section + 1) - section);

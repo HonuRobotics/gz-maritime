@@ -7,7 +7,7 @@ glTF faces +Z with +Y up (profile Axes section). One object per part, one
 part per .glb, named for the part (profile Scenes and nodes section).
 
 Model frame, shared by every part (the wreck's datum; the model and its sources are
-described in docs/how-to/sonar-survey.md, "Part 2: Map a shipwreck"):
+described in docs/tutorials/sensors/sonar-survey.md, "Part 2: Map a shipwreck"):
     origin  on the seabed plane, under the keel, at the boiler's forward face
     z = 0   the seabed plane; anything below it is buried
     -Y      forward, toward the bow
@@ -359,7 +359,7 @@ def export(ob):
 
 
 # --- Acoustic classes: illustrative values on the scale given in ------------
-# --- docs/design/sonar.md, "Acoustic properties of the scene" ---------------
+# --- docs/reference/design/sonar.md, "Acoustic properties of the scene" ---------------
 ACOUSTIC = {   # lambert dB, specular dB or None, specular width rad
     "wood":   (-25, None, None),
     "iron":   (-15, -5, 0.10),
@@ -427,7 +427,7 @@ def write_sdf(parts):
   centerline, at the boiler's forward face, +X toward the bow. Place the model
   with z at the seabed; a negative offset buries it. Every part's .glb shares
   the model frame, so each visual carries only the profile's glTF-to-Gazebo
-  rotation. Acoustic values are illustrative (docs/design/sonar.md, Acoustic properties of the scene).
+  rotation. Acoustic values are illustrative (docs/reference/design/sonar.md, Acoustic properties of the scene).
   The meshes are the exact ground truth geometry; named features are in
   ground_truth/features.yaml, in this same frame.
 -->

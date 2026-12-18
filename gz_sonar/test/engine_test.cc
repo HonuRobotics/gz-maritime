@@ -115,7 +115,7 @@ sonar::Water HarborWater()
 
 //////////////////////////////////////////////////
 /// \brief The ECHO with a 10 m window, no speckle: the scenes of
-/// docs/design/render-a-ping.md.
+/// docs/reference/design/render-a-ping.md.
 /// \return The configuration.
 sonar::SonarConfig CleanEcho()
 {
