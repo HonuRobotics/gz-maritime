@@ -83,8 +83,6 @@ What the dropped pages said that no remaining page says:
 
 Two long pages were split. The text moved verbatim, one section per new page; each new page got a title, and a section heading that would have repeated the title was dropped or renamed. Check the page boundaries and the new titles.
 
-
-
 | Old page (gz-maritime) | New pages |
 |---|---|
 | `design/index.md` | [`explanation/waves.md`](../../explanation/waves.md)<br>[`explanation/world-and-vehicle.md`](../../explanation/world-and-vehicle.md)<br>[`explanation/buoyancy.md`](../../explanation/buoyancy.md)<br>[`explanation/optics.md`](../../explanation/optics.md)<br>[`explanation/sonar.md`](../../explanation/sonar.md)<br>[`explanation/acoustics.md`](../../explanation/acoustics.md) |
