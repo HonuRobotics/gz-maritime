@@ -1,8 +1,6 @@
 # Gz Maritime
 
-Maritime simulation for **Gazebo** and **ROS 2**: a moving ocean, an open
-water world, and everything you need to put your own boat or underwater
-vehicle on it.
+Maritime simulation for Gazebo and ROS 2: a moving ocean, an open water world, and everything you need to put your own boat or underwater vehicle on it.
 
 ```{figure} images/home.jpg
 :alt: Three BlueBoats riding the swell of the gulf of La Spezia, the city and its hills behind
@@ -12,17 +10,10 @@ Three BlueBoats riding the waves in the gulf of La Spezia, at sea state 3.
 
 What you get:
 
-- **An ocean.** Two wave models, a fast analytic one and a high-fidelity
-  spectral one, driven by a single "sea state" setting you can change while
-  the simulation runs.
-- **An open water world** with seawater buoyancy and the systems that IMU,
-  GPS and magnetometer sensors need.
-- **Your own vehicles.** A vehicle marks which of its shapes float, so the
-  world never has to know about it in advance, and several can share one
-  simulation. A small example boat shows every step.
-- **ROS 2 bring-up.** One launch file starts Gazebo, and one puts any
-  vehicle on it, as many times as you like, with its topics bridged to
-  ROS 2.
+- **An ocean.** Two wave models, a fast analytic one and a high-fidelity spectral one, driven by a single "sea state" setting you can change while the simulation runs.
+- **An open water world** with seawater buoyancy and the systems that IMU, GPS and magnetometer sensors need.
+- **Your own vehicles.** A vehicle marks which of its shapes float, so the world never has to know about it in advance, and several can share one simulation. A small example boat shows every step.
+- **ROS 2 bring-up.** One launch file starts Gazebo, and one puts any vehicle on it, as many times as you like, with its topics bridged to ROS 2.
 
 ## Where to start
 
