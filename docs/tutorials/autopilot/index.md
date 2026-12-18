@@ -1,6 +1,7 @@
 # Autopilots
 
-Optional. Every vehicle here is driven from ROS 2 without an autopilot; these tutorials run one under the same flight code the real vehicle runs.
+Every vehicle here can be controlled without an autopilot.  An autopilot ArduPilot and PX4, is  the most common method of control for most of the embodied hardware for many of the platforms used in this simulation.  These tutorials demonstrate how to integrate autopilot control (software-in-the-loop) to mimmic these autopilot-based solutions. 
+
 
 ## ArduPilot
 
@@ -23,13 +24,10 @@ For the X500.
 
 ## Missions
 
-After a first run, fly a waypoint mission.
-
-- [Waypoint mission for BlueBoat](mission-blueboat.md)
-- [Fly a mission with ArduPilot](mission-x500-ardupilot.md) (X500)
-- [Fly a mission with PX4](mission-x500-px4.md) (X500)
-
-To start ArduCopter from the project's launch file instead, see [ArduPilot with the launch](../../how-to/ardupilot-launch.md).
+- [Navigate a waypoint for BlueBoat with](mission-blueboat.md)
+- [Fly an X500 mission with ArduPilot](mission-x500-ardupilot.md)
+- [Fly an X500 mission with PX4](mission-x500-px4.md)
+- [ArduPilot with the launch, X500](../../how-to/ardupilot-launch.md): to start ArduCopter from the project's launch file.
 
 ```{toctree}
 :hidden:
