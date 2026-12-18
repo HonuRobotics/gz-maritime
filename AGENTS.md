@@ -292,6 +292,12 @@ source system + GUI registrar); the core, renderer, and consumers need **zero
 changes**. Follow the step-by-step recipe in **`WAVES_DESIGN.md` §9**, using
 `gz_waves_provider_gerstner/` as the template.
 
+## Documentation
+
+- Follow `docs/design/documentation/design.md`: the four page kinds and the goals.
+- Write US English (center, behavior, modeling), in docs, comments and commit messages.
+- When a docs page moves or is renamed, update every link to it, in this repository and in the other two (gz-maritime, bluerobotics_models, holybro_models), so the three sites stay consistent with each other. A `redirects` entry in `docs/conf.py` for the old path is optional while the project is in active development; it becomes required once the docs are released.
+
 ## Deeper docs
 
 - `WAVES_DESIGN.md` — wave-package requirements, architecture, per-package detail,

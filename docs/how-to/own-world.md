@@ -8,7 +8,7 @@ ros2 launch kai_custom_vehicle sim.launch.xml world:=/path/to/my_world.sdf
 ```
 
 The easiest start is a copy of `open_water.sdf`, or of one of the four
-[site worlds](site-worlds.md), which add a terrain to the same contract:
+[site worlds](../tutorials/worlds/site-worlds.md), which add a terrain to the same contract:
 
 ```bash
 cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
@@ -22,8 +22,8 @@ cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
 | **The gz-maritime buoyancy system** | Floats the collisions vehicles mark | `gz-maritime-buoyancy-system` |
 | A wave source | The moving sea: its state, the `set_parameters` service, and `<tiles_radius>` for how far the sea is drawn | `gz-sim-waves-fft-system` (or `gz-sim-waves-gerstner-system`) |
 | The `water_surface` model | Draws the sea | `<include><uri>model://water_surface</uri></include>` |
-| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](sensors.md#what-the-world-provides) |
-| The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](underwater-camera.md) |
+| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](../tutorials/own-vehicle/sensors.md#what-the-world-provides) |
+| The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](sensors/underwater-camera.md) |
 | `<spherical_coordinates>` | GPS origin and magnetic field location | Portuguese Ledge, Monterey Bay |
 
 Leave out what you don't need. A world without waves, for example, still
@@ -122,4 +122,85 @@ static model under the water:
 
 It doesn't float, because nothing marks its collision.
 
-Next: [Troubleshooting](faq.md).
+Next: [Troubleshooting](troubleshooting.md).
+
+## The BlueBoat and BlueROV2 in your world
+
+The composed model needs two things from the world: **graded buoyancy**
+(water below z = 0, `gz-sim-buoyancy-system` enabled on the vehicle's
+displacement link: `<enable>blueboat::hull_displacement</enable>` for the
+boat, `<enable>bluerov2::buoyancy_displacement</enable>` for the ROV;
+enabling the whole model also works, with warnings about the parts'
+non box collisions) and, for the rendered sensors, `gz-sim-sensors-system`
+with the ogre2 render engine. The simplest start is a copy of the
+vehicle's water world, which holds both plugin blocks
+(`blueboat_water.sdf` / `bluerov2_water.sdf`):
+
+```bash
+cp $(ros2 pkg prefix --share blueboat_gazebo)/worlds/blueboat_water.sdf my_world.sdf
+```
+
+For a current, add gz-maritime's ocean current system. The vehicles' damping
+is gz-maritime's Hydrodynamics, which damps against the water, so they drift
+with it; without the system the water is slack and nothing changes:
+
+```xml
+<plugin filename="gz-maritime-ocean-current-system"
+        name="gz::sim::maritime::OceanCurrent">
+  <speed>0.5</speed>
+  <direction>90</direction>
+</plugin>
+```
+
+`<speed>` is in m/s and `<direction>` is the direction it sets towards, in
+degrees clockwise from north: 90 sets east. Change it while the world runs on
+`/world/<world>/ocean_current/set`:
+
+```bash
+gz topic -t /world/blueboat_water/ocean_current/set -m gz.msgs.Param \
+  -p 'params { key: "direction" value { type: DOUBLE double_value: 0 } }'
+```
+
+A world running gz-maritime's buoyancy system needs no `<enable>` entry:
+the displacement collisions are marked, so the vehicle floats under any
+spawn name ([Marked for any world](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html#marked-for-any-world)).
+
+### Include the default model
+
+Sourcing the workspace puts the package's models directory on
+`GZ_SIM_RESOURCE_PATH`, so `model://blueboat` resolves:
+
+```xml
+<include>
+  <uri>model://blueboat</uri>
+  <name>blueboat</name>
+  <pose>0 0 0.05 0 0 0</pose>
+</include>
+```
+
+### Spawn at runtime
+
+```bash
+ros2 run ros_gz_sim create -world <your_world> -name blueboat -z 0.05 \
+  -file $(ros2 pkg prefix --share blueboat_gazebo)/models/blueboat/model.sdf
+```
+
+### Use the stock launch with your world
+
+```bash
+ros2 launch blueboat_gazebo sim.launch.xml world:=/path/my_world.sdf
+```
+
+spawns the boat (default or a `config_file:=` custom) into it and starts the
+bridge and `robot_state_publisher`.
+
+### With a custom config
+
+Generate the model first and point at it instead of the installed one:
+
+```bash
+ros2 run blueboat_gazebo configure_vehicle.py --config my_vehicle.yaml --out-dir ~/my_models/blueboat
+```
+
+See [Configure an installed vehicle](https://honurobotics.github.io/bluerobotics_models/lyrical/design/binary-install.html).
+

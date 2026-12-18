@@ -7,7 +7,7 @@ glTF faces +Z with +Y up (profile Axes section). One object per part, one
 part per .glb, named for the part (profile Scenes and nodes section).
 
 Model frame, shared by every part (the wreck's datum; the model and its sources are
-described in docs/how-to/sonar-survey.md, "Part 2: Map a shipwreck"):
+described in docs/tutorials/sensors/sonar-survey.md, "Part 2: Map a shipwreck"):
     origin  on the seabed plane, under the keel, at the boiler's forward face
     z = 0   the seabed plane; anything below it is buried
     -Y      forward, toward the bow

@@ -14,7 +14,7 @@
 """
 Map a shipwreck, at a reduced size: the survey examples end to end.
 
-The recipe of docs/how-to/sonar-survey.md on worlds/survey_boat.sdf:
+The recipe of docs/tutorials/sensors/sonar-survey.md on worlds/survey_boat.sdf:
 record_survey.py records while survey_lawnmower.py drives two lines, 10 m
 long and 3 m apart; the recording is stopped as with Ctrl-C, and
 sidescan_mosaic.py, soundings_cloud.py and compare_wreck.py make and score

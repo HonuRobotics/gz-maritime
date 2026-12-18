@@ -164,11 +164,11 @@ each PR carries its own part. Nothing is left for a "docs PR" at the end.
 |---|---|---|
 | `gz_water_optics/README.md` | What the package is, the plugin block, the parameters (Jerlov types, `<visibility>`, explicit coefficients), the topics, the sampler for other systems, its tests | PR 1 |
 | `gz_underwater_camera/README.md` | The sensor block, its parameters, its pipeline diagram, outputs, performance, its tests | PR 2, 3, 4+ |
-| `docs/how-to/underwater-camera.md` (new) | Task guide: give a world its water; set visibility; add an underwater camera to a vehicle; see its image in the GUI and in ROS; change the water while running; lights (PR 4); each effect as it lands. Every snippet taken from a real file in the repo, as the other how-tos do | PR 1, 2, 3, 4+ |
-| `docs/how-to/sensors.md` | A short "An underwater camera" section pointing to the how-to | PR 2 |
+| `docs/how-to/sensors/underwater-camera.md` (new) | Task guide: give a world its water; set visibility; add an underwater camera to a vehicle; see its image in the GUI and in ROS; change the water while running; lights (PR 4); each effect as it lands. Every snippet taken from a real file in the repo, as the other how-tos do | PR 1, 2, 3, 4+ |
+| `docs/tutorials/own-vehicle/sensors.md` | A short "An underwater camera" section pointing to the how-to | PR 2 |
 | `docs/reference/launch-and-world.md` | "Water optics parameters" and "Underwater camera parameters" tables (tag, unit, default, meaning); the Jerlov presets table with each type's visibility; `water_optics/set` and `water_optics_info` in the topics table; the demo worlds in the worlds table | PR 1, 2, 4+ |
-| `docs/design/index.md` | "Underwater cameras": why the water belongs to the world, the model and its equation, the CPU reference and the GPU path, the spike's decision and why, what was taken from other projects. The figures from `docs/_tools/underwater_camera_figures.py` | PR 1, 2, 3 |
-| `docs/how-to/faq.md` | Troubleshooting as it comes up: "the image is black at depth" (no lamps, by design), "everything looks the same colour" (visibility too low), "the GUI and the camera differ" (which path each uses), "the depth camera sees through murky water" (by design, until turbidity) | PR 2, 3, 4 |
+| `docs/explanation/optics.md` | "Underwater cameras": why the water belongs to the world, the model and its equation, the CPU reference and the GPU path, the spike's decision and why, what was taken from other projects. The figures from `docs/_tools/underwater_camera_figures.py` | PR 1, 2, 3 |
+| `docs/how-to/troubleshooting.md` | Troubleshooting as it comes up: "the image is black at depth" (no lamps, by design), "everything looks the same colour" (visibility too low), "the GUI and the camera differ" (which path each uses), "the depth camera sees through murky water" (by design, until turbidity) | PR 2, 3, 4 |
 | Public headers | Doxygen on the recipe, the sampler and the sensor's public API: units, frames, defaults | PR 1, 2 |
 | `AGENTS.md` | A row per new package, as for every other package | PR 1, 2 |
 | This plan | The spike's result (§3), and what changed from the plan in each PR | PR 3, each PR |
@@ -497,7 +497,7 @@ What it settled, beyond this plan:
 - **Ground truth** at 1 Hz by default; any unknown element is warned about.
 - **Figures** now read the real table: the IB, 3C and 7C waters, and a new
   `uw-jerlov-presets.svg`.
-- **Docs**: `gz_water_optics/README.md`, `docs/how-to/underwater-camera.md`,
+- **Docs**: `gz_water_optics/README.md`, `docs/how-to/sensors/underwater-camera.md`,
   the reference's water optics parameters (with the presets table) and
   topics, a design section, the `AGENTS.md` row; a test checks every element
   and preset is in the reference and the README; Sphinx builds with no

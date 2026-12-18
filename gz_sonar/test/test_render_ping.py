@@ -14,7 +14,7 @@
 """
 Render a ping without Gazebo: gz_sonar_render_ping and draw_ping.py.
 
-The recipe of docs/design/render-a-ping.md: the three imaging scenes, the
+The recipe of docs/how-to/sensors/render-a-ping.md: the three imaging scenes, the
 sidescan pass and the profiling pass rendered into one directory, then
 drawn. The scenes are synthetic and the engine is seeded, so the data are
 the same in every run and are checked against the scenes' geometry.
