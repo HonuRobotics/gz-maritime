@@ -6,7 +6,7 @@ A camera under water sees the water as much as what is in it. The plan is in
 [UNDERWATER_CAMERA_PLAN.md](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/UNDERWATER_CAMERA_PLAN.md);
 this section grows as it lands.
 
-```{figure} ../reference/design/images/uw-image-formation.svg
+```{figure} ../design/images/uw-image-formation.svg
 What reaches the camera: the object's light, faded with range; the veil the
 water adds; and the daylight, faded with depth before it lit anything.
 ```
@@ -36,7 +36,7 @@ system derives the coefficients from published optical properties
 (Solonenko and Mobley 2015): β^D = β^B = c = a + b, B∞ = b / c, K_d as
 measured. Explicit coefficients are there for a matched data set.
 
-```{figure} ../reference/design/images/uw-jerlov-presets.svg
+```{figure} ../design/images/uw-jerlov-presets.svg
 The presets.
 ```
 
@@ -63,6 +63,6 @@ model predicts, generated from the same equations by
 `docs/_tools/underwater_camera_figures.py`: a grey target against range,
 the scene against depth, a colour chart by range.
 
-```{figure} ../reference/design/images/uw-expected-range.svg
+```{figure} ../design/images/uw-expected-range.svg
 What a camera must show: a 50 % grey target at each range, in three waters.
 ```

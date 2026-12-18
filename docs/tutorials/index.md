@@ -1,6 +1,6 @@
 # Tutorials
 
-Tutorials work through the things people do with the simulator, end to end: each starts from a stated point, runs what the project ships, and ends with a result you can see.
+Tutorials work through the things people do with the simulator, end to end: each starts from a stated point, runs what the project ships, and ends with a result.
 
 Start here, in order, from a fresh machine to driving a boat on the ocean:
 

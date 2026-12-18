@@ -359,7 +359,7 @@ def export(ob):
 
 
 # --- Acoustic classes: illustrative values on the scale given in ------------
-# --- docs/reference/design/sonar.md, "Acoustic properties of the scene" ---------------
+# --- docs/design/sonar.md, "Acoustic properties of the scene" ---------------
 ACOUSTIC = {   # lambert dB, specular dB or None, specular width rad
     "wood":   (-25, None, None),
     "iron":   (-15, -5, 0.10),
@@ -427,7 +427,7 @@ def write_sdf(parts):
   centerline, at the boiler's forward face, +X toward the bow. Place the model
   with z at the seabed; a negative offset buries it. Every part's .glb shares
   the model frame, so each visual carries only the profile's glTF-to-Gazebo
-  rotation. Acoustic values are illustrative (docs/reference/design/sonar.md, Acoustic properties of the scene).
+  rotation. Acoustic values are illustrative (docs/design/sonar.md, Acoustic properties of the scene).
   The meshes are the exact ground truth geometry; named features are in
   ground_truth/features.yaml, in this same frame.
 -->

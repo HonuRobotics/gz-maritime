@@ -10,7 +10,7 @@ on the vehicle, forward scatter, marine snow, caustics and the port in
 front of the lens come on top. Gazebo renders none of it: an ogre2 camera
 under water sees as if in air.
 
-![How an underwater image forms](docs/reference/design/images/uw-image-formation.svg)
+![How an underwater image forms](docs/design/images/uw-image-formation.svg)
 
 What matters most is the architecture, the way the waves, the wind and the
 current have it. The **water's optics belong to the world**, as a recipe any
@@ -118,7 +118,7 @@ the paper's model, which scatters more than measured open ocean.
 
 ### Test scenes
 
-![Test scenes](docs/reference/design/images/uw-test-scenes.svg)
+![Test scenes](docs/design/images/uw-test-scenes.svg)
 
 | Scene | What it is | Used by |
 |---|---|---|
@@ -137,23 +137,23 @@ a test and a figure show the same thing.
 target's colour to the veil's, red first. The reference camera must match
 these curves within one 8-bit step.
 
-![Expected: grey target against range](docs/reference/design/images/uw-expected-range.svg)
+![Expected: grey target against range](docs/design/images/uw-expected-range.svg)
 
 **Against the camera's depth** (scene B): the veil and a lit target darken,
 red first, as `exp(−K_d · depth)`.
 
-![Expected: against depth](docs/reference/design/images/uw-expected-depth.svg)
+![Expected: against depth](docs/design/images/uw-expected-depth.svg)
 
 **A colour chart, by range and water** (scene A): what the camera must
 show, patch by patch. A frame of the real output is placed beside this for
 review; the test compares the patch means.
 
-![Expected: chart by range](docs/reference/design/images/uw-expected-chart.png)
+![Expected: chart by range](docs/design/images/uw-expected-chart.png)
 
 **A lamp's beam** (scene D, §4.1): the glow the single-scatter model
 predicts, image and centre row. The GPU beam must match its profile.
 
-![Expected: the beam](docs/reference/design/images/uw-expected-beam.png)
+![Expected: the beam](docs/design/images/uw-expected-beam.png)
 
 ## Documentation along the way
 

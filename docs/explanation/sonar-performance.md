@@ -23,7 +23,7 @@ Each ran headless for 30 s, once with the GPU and once with llvmpipe, Mesa's sof
 
 ## Results
 
-```{figure} images/sonar-rtf.svg
+```{figure} ../design/images/sonar-rtf.svg
 :alt: Horizontal bars of the real time factor for each set of sonars, with a GPU and with llvmpipe (CPU only).
 
 The shipwreck world's real time factor for each set of sonars, with a GPU and with llvmpipe. The world runs no faster than real time, so 1.0 is its ceiling.
@@ -37,7 +37,7 @@ The shipwreck world's real time factor for each set of sonars, with a GPU and wi
 
 ## Why the GPU matters little
 
-```{figure} images/sonar-ping-flow.svg
+```{figure} ../design/images/sonar-ping-flow.svg
 :alt: Swimlane chart of one ping on three threads. Simulation thread: gz-sim steps the world. Rendering thread: the Sensors system updates the scene, the sonar plugin asks for a render, gz-rendering draws depth and segmentation and copies them to the CPU, the only step on the GPU. Sonar worker thread: gz_sonar turns the images into hits on one core, the engine computes beams and samples on up to eight cores, and the levels and message are made on one core
 
 One ping. Only the shaded step uses the GPU; the simulation waits for the rendering thread, and the sonar's worker runs alongside it.
@@ -57,6 +57,6 @@ The software involved:
 - Imaging sonar (wide beam) sim is more costly than the profiling and side scan (narrow beam).  A single imaging sonar costs about a fifth of real time, a sidescan about a tenth, a profiler less.
 - A GPU is not required for scenes of this size. Without one, expect about the same real time factor.
 - More CPU cores help more than a faster GPU: most of each ping's work is on the CPU. The engine step of all the sonars together uses at most eight of them; each sonar's worker and the simulation use the others.
-- To make a sonar cheaper, lower its rate, its range window and samples, or `rays_per_beam` (the advanced parameters in the design's [SDF](sonar.md#sdf) section), at a cost in fidelity to check on the scene at hand. Truth labels cost little: the segmentation they come from is drawn anyway.
+- To make a sonar cheaper, lower its rate, its range window and samples, or `rays_per_beam` (the advanced parameters in the design's [SDF](../design/sonar.md#sdf) section), at a cost in fidelity to check on the scene at hand. Truth labels cost little: the segmentation they come from is drawn anyway.
 
 To try llvmpipe in drydock, start `gz sim` with `__GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1`, and for headless rendering also `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json MESA_LOADER_DRIVER_OVERRIDE=kms_swrast`. Ogre's log, `~/.gz/rendering/ogre2.log`, names the renderer it used.

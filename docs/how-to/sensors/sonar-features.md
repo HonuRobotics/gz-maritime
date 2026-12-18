@@ -5,7 +5,7 @@ The simulated sonar offers two things that field trials cannot, both valuable fo
 1. you set how every surface echoes and how hard the image is to read, from easy to difficult to impossible, and
 2. for every echo you can know which object it came from (truth labels).
 
-This page shows both on the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md): how each is set, then the example we ran. The parameters, with a sense of scale for each, are in the [design](../../reference/design/sonar.md#acoustic-properties-of-the-scene).
+This page shows both on the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md): how each is set, then the example we ran. The parameters, with a sense of scale for each, are in the [design](../../design/sonar.md#acoustic-properties-of-the-scene).
 
 ```{figure} ../images/sonar-imaging-scene.svg
 :alt: Side and plan views of the scene: a BlueROV2 2.5 m down with its imaging sonar pitched 15° down, the 120° × 20° beam out to 15 m, and a glass float, steel cylinder, concrete block and tire on the seabed 6.5 to 9.5 m ahead

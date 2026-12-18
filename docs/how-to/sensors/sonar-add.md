@@ -1,6 +1,6 @@
 # Add a sonar to your vehicle
 
-A sonar is a sensor on one of your vehicle's links, driven by one world system and brought into ROS 2 by one bridge. This page adds an imaging sonar, then says what differs for a sidescan and a profiler. Every parameter, with its default and range, is in the [design](../../reference/design/sonar.md#sdf).
+A sonar is a sensor on one of your vehicle's links, driven by one world system and brought into ROS 2 by one bridge. This page adds an imaging sonar, then says what differs for a sidescan and a profiler. Every parameter, with its default and range, is in the [design](../../design/sonar.md#sdf).
 
 ## The sensor
 

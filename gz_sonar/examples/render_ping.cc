@@ -124,7 +124,7 @@ sonar::Water HarborWater()
 }
 
 //////////////////////////////////////////////////
-/// \brief Scenes A, B and C of docs/reference/design/render-a-ping.md, and the
+/// \brief Scenes A, B and C of docs/how-to/sensors/render-a-ping.md, and the
 /// sensor pose for each.
 /// \param[in] _name The scene: A, B or C.
 /// \param[out] _pose The sensor's pose.

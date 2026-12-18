@@ -29,14 +29,12 @@ myst_heading_anchors = 3
 # this line once honu-docs main carries it.
 myst_fence_as_directive = ['mermaid']
 
-# Old paths of pages moved in the documentation refactor (docs/reference/design/documentation/design.md
+# Old paths of pages moved in the documentation refactor (docs/design/documentation/design.md
 # in gz-maritime), so published links keep working. Entries for later moves
 # are optional while the project is in active development.
 redirects = {
-    'design/index': '../explanation/waves.html',
-    'design/render-a-ping': '../reference/design/render-a-ping.html',
-    'design/sonar': '../reference/design/sonar.html',
-    'design/sonar-performance': '../reference/design/sonar-performance.html',
+    'design/render-a-ping': '../how-to/sensors/render-a-ping.html',
+    'design/sonar-performance': '../explanation/sonar-performance.html',
     'getting-started/first-simulation': '../tutorials/first-simulation.html',
     'getting-started/index': '../tutorials/index.html',
     'getting-started/installation': '../tutorials/setup.html',

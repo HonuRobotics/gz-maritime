@@ -34,7 +34,7 @@ open ocean use `IB`, or `IB` with a `<visibility>`.
 | A typical harbour or coast | `3C` | about 4 m |
 | A murky harbour, a river mouth | `7C` | about 1.7 m |
 
-```{figure} ../../reference/design/images/uw-jerlov-presets.svg
+```{figure} ../../design/images/uw-jerlov-presets.svg
 Every type: how fast each colour fades, the colour of the veil, and how far
 you can see.
 ```
@@ -127,7 +127,7 @@ charts at 0.5 to 16 m in front of a camera, to see each water type:
 gz sim underwater_camera_demo.sdf
 ```
 
-```{figure} ../../reference/design/images/uw-expected-chart.png
+```{figure} ../../design/images/uw-expected-chart.png
 What the chart must look like from 3 m deep, by range, in three waters.
 ```
 

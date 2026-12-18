@@ -43,7 +43,16 @@ The structure follows Diátaxis, which ROS 2 and Gazebo are expected to adopt, s
 | Tutorials | learning | Works through something people do with the simulator, end to end, from a stated starting point to a result |
 | How-to guides | goals | Addresses one task or feature, for a reader adapting the simulator to their own vehicle, world or code |
 | Explanation | understanding | Says how something works, why it was built that way, and its limits |
-| Reference | information | Holds exact details to look up, and the design documents |
+| Reference | information | Holds exact details to look up |
+
+The sites use Diátaxis and add two sections of their own, for material that fits none of the four kinds.
+
+| Section | For | What it holds |
+|---|---|---|
+| Design | contributors, human and AI | The design documents and design specs the code is built against |
+| Competitions | competitors | What a competition is and how to prepare for it with the simulator |
+
+In the sidebar they follow the four: Home, Tutorials, How-to guides, Explanation, Reference, Design, Competitions.
 
 Diátaxis defines the four kinds as follows.
 
@@ -63,7 +72,12 @@ Reference:
 
 > Reference guides are technical descriptions of the machinery and how to operate it. Reference material is information-oriented.
 
-The long design documents stay in the site, under Reference, because contributors need them; each has a short Explanation page in front of it.
+Two kinds of document need a home alongside these four.
+
+- A technical note gives the theory of operation of one model or one operation. It is an Explanation page.
+- A design document or design spec records what was agreed and what the code is built against: requirements, theory, interface, implementation and testing. It is written for contributors, human and AI, and fits no single kind, so it has a section of its own, Design, at the top level of each site. Each has a short Explanation page in front of it.
+
+Other projects that follow Diátaxis do the same: theory pages sit in Explanation, and design documents and proposals sit outside the four kinds, in a contributor section or outside the manual.
 
 Two things sit outside the four kinds: the home page, and Competitions.
 
@@ -107,7 +121,7 @@ Many readers browse rather than follow a path, so browsing comes first. The side
 
 ### Dev Env Setup
 
-The project is installed from source, with all the repositories in one workspace, `~/maritime_ws`. The installation is described in one place, the [setup tutorial](../../../tutorials/setup.md), so that it is as repeatable as possible; every other page assumes it, and no page describes a second way to install. There is no consensus yet on a single environment underneath, so the tutorial states minimum requirements and offers the drydock container as one option.
+The project is installed from source, with all the repositories in one workspace, `~/maritime_ws`. The installation is described in one place, the [setup tutorial](../../tutorials/setup.md), so that it is as repeatable as possible; every other page assumes it, and no page describes a second way to install. There is no consensus yet on a single environment underneath, so the tutorial states minimum requirements and offers the drydock container as one option.
 
 
 ### Competitions
@@ -141,6 +155,9 @@ Pages to revise so that they fit their category, found when the tutorial and how
 - Dive in the aquatic centre: short, and could fold into the competition sites tutorial.
 - Tone: a tutorial is written for someone using the simulator, with a stated start and an expected result. Several currently assume a developer.
 - The vehicle sites: the two tuning pages call themselves walkthroughs but are verification procedures for a developer; revise them to read as how-to guides.
+- Render a ping without Gazebo: moved from Design to How-to guides, under Sensors, as the closest match. It is a how-to guide for contributors working on the sonar engine, the only such page, and the site has no place yet for contributor guides.
+- Sonar performance: moved from Design to Explanation as the closest match. It is a set of measurements with recommendations; revise it to read as a technical note, or fold it into the Sonar explanation.
+- Technical notes: the full theory of operation for sonar still sits inside its design document. Decide which theory belongs in Explanation and which stays in the design.
 - How-to guides is a thin section after the moves, and gains pages as these splits are done.
 
 Release notes are out of scope: they belong to the release process, not to this refactor.

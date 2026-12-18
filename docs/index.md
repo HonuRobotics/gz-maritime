@@ -30,7 +30,8 @@ The four main sections are the four kinds of documentation in [Diátaxis](https:
 | [Tutorials](tutorials/index.md): learning | End to end: setup and a first simulation, then sensors, the conditions, worlds and fleets, your own vehicle, and autopilots. |
 | [How-to guides](how-to/index.md): goals | One task or feature each, for adapting the simulator to your own vehicle, world or code. |
 | [Explanation](explanation/index.md): understanding | The models behind the simulation, why they are built this way, and their limits. |
-| [Reference](reference/index.md): information | Launch files, worlds, plugin parameters, services, topics, vehicles, and the design documents. |
+| [Reference](reference/index.md): information | Launch files, worlds, plugin parameters, services, topics, vehicles. |
+| [Design](design/index.md) | The design documents the code is built against, for contributors. |
 | [Competitions](competitions/index.md) | VRX 2027. |
 
 The BlueBoat and BlueROV2 are documented in [bluerobotics_models](https://honurobotics.github.io/bluerobotics_models/lyrical/index.html), and the Holybro X500 in [holybro_models](https://honurobotics.github.io/holybro_models/lyrical/index.html). Setup, tutorials and anything that applies to every vehicle are here.
@@ -46,5 +47,6 @@ Tutorials: learning <tutorials/index>
 How-to guides: goals <how-to/index>
 Explanation: understanding <explanation/index>
 Reference: information <reference/index>
+Design <design/index>
 Competitions <competitions/index>
 ```

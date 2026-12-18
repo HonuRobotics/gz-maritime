@@ -64,7 +64,7 @@ it; a frame that comes while another is processed replaces the one waiting.
 
 ## What it computes
 
-![How an underwater image forms](../docs/reference/design/images/uw-image-formation.svg)
+![How an underwater image forms](../docs/design/images/uw-image-formation.svg)
 
 For each pixel, from the in-air frame's colour J and z-depth:
 
@@ -159,7 +159,7 @@ ros2 run gz_underwater_camera chart_validation.py --real dive.png --real-patches
   --sim 3C=sim.png --sim-patches chart.json --report report.png
 ```
 
-![An example report](../docs/reference/design/images/uw-validation-example.png)
+![An example report](../docs/design/images/uw-validation-example.png)
 
 The example above is **not a validation**: its "real" image is another
 simulation, in 5C water, against 3C (8.5 degrees) and 7C (11.0).
