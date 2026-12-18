@@ -7,7 +7,7 @@ gz-maritime builds from source in a colcon workspace, with Ehukai next to it.
 ```bash
 mkdir -p ~/maritime_ws/src && cd ~/maritime_ws/src
 git clone https://github.com/HonuRobotics/gz-maritime.git
-git clone https://github.com/HonuRobotics/ehukai.git
+git clone -b 0.0.4 https://github.com/HonuRobotics/ehukai.git
 ```
 
 Ehukai is a plain CMake package. In the same workspace, colcon builds it
@@ -23,8 +23,8 @@ rosdep install --from-paths src --ignore-src -y
 
 ```{note}
 If you installed Ehukai somewhere else instead of cloning it, add
-`--skip-keys ehukai`. Ehukai has no rosdep key, and without that flag rosdep
-stops before installing anything.
+`--skip-keys ehukai`. Without that flag rosdep installs Lyrical's
+`ros-lyrical-ehukai`, which is older than the Ehukai gz-maritime needs.
 ```
 
 ## 3. Build

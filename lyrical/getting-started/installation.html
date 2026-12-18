@@ -484,7 +484,7 @@
 <span id="1-clone"></span><h2>1. Clone<a class="headerlink" href="#clone" title="Link to this heading"></a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/maritime_ws/src<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/maritime_ws/src
 git<span class="w"> </span>clone<span class="w"> </span>https://github.com/HonuRobotics/gz-maritime.git
-git<span class="w"> </span>clone<span class="w"> </span>https://github.com/HonuRobotics/ehukai.git
+git<span class="w"> </span>clone<span class="w"> </span>-b<span class="w"> </span><span class="m">0</span>.0.4<span class="w"> </span>https://github.com/HonuRobotics/ehukai.git
 </pre></div>
 </div>
 <p>Ehukai is a plain CMake package. In the same workspace, colcon builds it
@@ -500,8 +500,8 @@ rosdep<span class="w"> </span>install<span class="w"> </span>--from-paths<span c
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>If you installed Ehukai somewhere else instead of cloning it, add
-<code class="docutils literal notranslate"><span class="pre">--skip-keys</span> <span class="pre">ehukai</span></code>. Ehukai has no rosdep key, and without that flag rosdep
-stops before installing anything.</p>
+<code class="docutils literal notranslate"><span class="pre">--skip-keys</span> <span class="pre">ehukai</span></code>. Without that flag rosdep installs Lyrical’s
+<code class="docutils literal notranslate"><span class="pre">ros-lyrical-ehukai</span></code>, which is older than the Ehukai gz-maritime needs.</p>
 </div>
 </section>
 <section id="build">

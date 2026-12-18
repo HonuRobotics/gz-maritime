@@ -504,7 +504,7 @@ ROS 2.</p></li>
 <h2>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading"></a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/maritime_ws/src<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>~/maritime_ws/src
 git<span class="w"> </span>clone<span class="w"> </span>https://github.com/HonuRobotics/gz-maritime.git
-git<span class="w"> </span>clone<span class="w"> </span>https://github.com/HonuRobotics/ehukai.git
+git<span class="w"> </span>clone<span class="w"> </span>-b<span class="w"> </span><span class="m">0</span>.0.4<span class="w"> </span>https://github.com/HonuRobotics/ehukai.git
 <span class="nb">cd</span><span class="w"> </span>~/maritime_ws
 rosdep<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rosdep<span class="w"> </span>install<span class="w"> </span>--from-paths<span class="w"> </span>src<span class="w"> </span>--ignore-src<span class="w"> </span>-y
 colcon<span class="w"> </span>build<span class="w"> </span>--merge-install
