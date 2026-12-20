@@ -17,6 +17,7 @@
 #include "WakeWorker.hh"
 
 #include <chrono>
+#include <memory>
 #include <utility>
 
 namespace gz::sim::wake
@@ -62,14 +63,13 @@ void WakeWorker::Focus(const math::Vector3d &_point)
 }
 
 //////////////////////////////////////////////////
-bool WakeWorker::Latest(std::uint64_t _since, Frame &_out)
+std::shared_ptr<const WakeWorker::Frame> WakeWorker::Latest(
+    std::uint64_t _since)
 {
   const std::lock_guard<std::mutex> lock(this->mutex);
-  if (this->frame.generation <= _since)
-    return false;
-  _out.generation = this->frame.generation;
-  _out.fields = this->frame.fields;
-  return true;
+  if (!this->frame || this->frame->generation <= _since)
+    return nullptr;
+  return this->frame;
 }
 
 //////////////////////////////////////////////////
@@ -84,6 +84,7 @@ bool WakeWorker::Drain(double _seconds)
 void WakeWorker::Run()
 {
   std::vector<Field> fields;
+  std::uint64_t generation = 0;
   while (true)
   {
     double t;
@@ -131,13 +132,15 @@ void WakeWorker::Run()
     }
     this->packed = std::move(now);
 
+    // Copied before the lock, so the renderer never waits for it. The frame
+    // it replaces is freed after the lock, if the renderer let go of it.
+    std::shared_ptr<const Frame> next;
+    if (changed)
+      next = std::make_shared<const Frame>(Frame{++generation, fields});
     {
       const std::lock_guard<std::mutex> lock(this->mutex);
-      if (changed)
-      {
-        this->frame.fields = fields;
-        ++this->frame.generation;
-      }
+      if (next)
+        this->frame.swap(next);
       this->busy = false;
     }
     this->wake.notify_all();

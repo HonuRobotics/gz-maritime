@@ -191,16 +191,19 @@ class WaterVisual::Implementation
   // from up to kMaxWakes textures, one a vehicle near the camera.
   public: static constexpr int kMaxWakes = 4;
   public: wake::WakeSettings wakeSettings;
-  /// \brief Made when the first vehicle that leaves a wake shows up.
+  /// \brief Made when the first vehicle that leaves a wake shows up, by
+  /// PreUpdate, and used by OnSceneUpdate. The pointer is written under
+  /// mutex_; the worker locks itself.
   public: std::unique_ptr<wake::WakeWorker> wakes;
   /// \brief The hulls the `state` pull found, by vehicle: a GUI gets the
   /// first state before this library has registered the component, as it
   /// does the wave recipe, and would never know the vehicles there from the
   /// start. Guarded by mutex_.
   public: std::map<Entity, wake::WakeSourceData> pulledWakes;
-  /// \brief Render thread: the textures, the frame last drawn.
+  /// \brief Render thread: the textures, the generation of the frame last
+  /// drawn.
   public: std::array<std::unique_ptr<HeightMapTexture>, kMaxWakes> wakeMaps;
-  public: wake::WakeWorker::Frame wakeFrame;
+  public: std::uint64_t wakeGeneration{0};
   public: int wakeMapCells{0};
 
   /// \brief Recipe lifted from a `state` snapshot, used to seed a GUI that
@@ -625,7 +628,7 @@ void WaterVisual::Implementation::CreateWakeMaps()
     }
   }
   this->wakeMapCells = n;
-  this->wakeFrame = wake::WakeWorker::Frame();
+  this->wakeGeneration = 0;
 }
 
 //////////////////////////////////////////////////
@@ -647,11 +650,13 @@ void WaterVisual::Implementation::DrawWakes()
       }
     }
   }
-  if (!this->wakes->Latest(this->wakeFrame.generation, this->wakeFrame))
+  const auto frame = this->wakes->Latest(this->wakeGeneration);
+  if (!frame)
     return;
+  this->wakeGeneration = frame->generation;
   auto fsParams = this->material->FragmentShaderParams();
   int count = 0;
-  for (const auto &field : this->wakeFrame.fields)
+  for (const auto &field : frame->fields)
   {
     if (count >= std::min(this->wakeFields, kMaxWakes))
       break;
@@ -814,7 +819,7 @@ void WaterVisual::Implementation::OnRenderTeardown()
   for (auto &map : this->wakeMaps)
     map.reset();
   this->wakeMapCells = 0;
-  this->wakeFrame = wake::WakeWorker::Frame();
+  this->wakeGeneration = 0;
   // Drop our tile-instance handles. The scene owns the actual
   // Visuals; resetting our shared pointers here lets it clean up.
   if (this->scene)
@@ -1141,8 +1146,11 @@ void WaterVisual::Implementation::FeedWakes(
     return;
   if (!this->wakes)
   {
-    this->wakes = std::make_unique<wake::WakeWorker>(
+    auto worker = std::make_unique<wake::WakeWorker>(
         this->wakeSettings, static_cast<std::size_t>(this->wakeFields));
+    // The render thread reads the pointer
+    const std::lock_guard<std::mutex> lock(this->mutex_);
+    this->wakes = std::move(worker);
   }
   this->wakes->Feed(std::chrono::duration<double>(_info.simTime).count(),
                     std::move(sources));
