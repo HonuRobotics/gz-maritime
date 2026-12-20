@@ -10,7 +10,7 @@ on this page is taken from it.
 ```{mermaid}
 flowchart LR
   U["<b>custom_usv.urdf</b><br/>links, joints, mass,<br/>contact shapes, frames"]
-  M["<b>model.sdf</b><br/>the URDF, plus:<br/>marked displacement volume<br/>Thruster × 2: propulsion<br/>Hydrodynamics: damping<br/>IMU, magnetometer, GPS<br/>JointStatePublisher"]
+  M["<b>model.sdf</b><br/>the URDF, plus:<br/>marked displacement volume<br/>Thruster × 2: propulsion<br/>Hydrodynamics: damping<br/>Wake: the wake it leaves<br/>IMU, magnetometer, GPS<br/>JointStatePublisher"]
   U -->|merged into| M
 ```
 
@@ -212,6 +212,29 @@ heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
 link's `<inertial>`. A URDF can't express that element, and a merged include
 can't add it to a link that comes from the URDF. For a small, slow boat it is
 safe to leave out.
+
+## The wake
+
+A boat under way leaves a wake: white water behind its hulls and the V of
+small waves spreading from them. The Wake plugin says which hulls make it:
+
+```{literalinclude} ../../kai_custom_vehicle/models/custom_usv/model.sdf.xacro
+:language: xml
+:start-at: <plugin filename="gz-maritime-wake-system"
+:end-at: </plugin>
+```
+
+Each `<hull>` is an ellipse at the waterline: its centre in the model's
+frame (only x, y, z and the yaw count), its length, its beam and its draft,
+the same sizes the displacement boxes above are built from. A catamaran has
+two; up to four. The water surface draws the wake for every camera and the
+GUI, from the hulls' motion alone: nothing to tune for speed, and a boat
+that stops leaves its wake to settle. The wake does not push on other boats.
+
+The plugin is `gz-maritime-wake-system`, from `gz_wake`. Leave it out and
+the boat leaves no wake; a buoy or a dock should not have one. What the
+water's `<wake>` tunes, and the markup, are in the
+[reference](../reference/launch-and-world.md#wake-markup).
 
 ## Sensors
 

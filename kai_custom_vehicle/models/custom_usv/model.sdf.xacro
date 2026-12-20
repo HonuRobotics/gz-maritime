@@ -257,6 +257,26 @@
       </sensor>
     </xacro:sensor_link>
 
+    <!-- ===================== Wake =====================
+         The wake the boat leaves on the water (gz_wake), drawn by the water
+         surface: each hull at the waterline, which is base_link's origin,
+         its size and its draft. -->
+    <plugin filename="gz-maritime-wake-system"
+            name="gz::sim::maritime::Wake">
+      <hull>
+        <pose>0 ${hull_spacing / 2} 0 0 0 0</pose>
+        <length>${hull_length}</length>
+        <beam>${hull_width}</beam>
+        <draft>${draft}</draft>
+      </hull>
+      <hull>
+        <pose>0 ${-hull_spacing / 2} 0 0 0 0</pose>
+        <length>${hull_length}</length>
+        <beam>${hull_width}</beam>
+        <draft>${draft}</draft>
+      </hull>
+    </plugin>
+
     <xacro:sensor_link sensor_name="navsat" frame="gps_link">
       <sensor name="navsat" type="navsat">
         <frame_id>${name}/gps_link</frame_id>

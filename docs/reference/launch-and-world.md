@@ -158,6 +158,22 @@ rectangle, white where the open sea's full waves reach, black against a
 quay. Buoyancy does not depend on any of that.
 The site models are credited in `kai_gazebo/NOTICE`.
 
+The water draws the wakes of the vehicles that leave one (the wake
+plugin, [below](#wake-markup)): their waves tilt the surface and their
+foam whitens it, for the four vehicles nearest the camera, on either
+wave engine and under any shelter. A `<wake>` in the water's plugin tunes
+them:
+
+| Markup | Meaning |
+|---|---|
+| `<wake><enabled>` | Draw the wakes, default true. |
+| `<wake><foam>` | How white their foam is drawn, 0 to 1, default 0.5. |
+| `<wake><vehicles>` | How many vehicles' wakes are drawn, nearest the camera first, 1 to 4, default 4. |
+| `<wake><foam_time>` | Seconds for their foam to fade to 1/e, default 4. |
+| `<wake><synchronous>` | Every step waits for the wakes, default false. For a simulation much faster than real time, such as a test or a film made a frame at a time, which would otherwise outrun them. |
+
+The wakes are stepped in a thread of their own, off the simulation and
+the render threads; they do not move the water the vehicles float on.
 
 ## The `open_water.sdf` world
 

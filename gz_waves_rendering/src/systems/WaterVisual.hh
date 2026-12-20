@@ -67,6 +67,16 @@ namespace gz::sim::systems
   ///     A `<tiles_radius>` in the world's wave source overrides it, so a
   ///     world sizes its drawn sea without a model of its own.
   ///   - `<tile_mesh_size>` (double [m], 200.0): per-tile mesh extent.
+  ///   - `<wake>`: the wakes of the vehicles that leave one (gz_wake's
+  ///     `Wake` plugin), stepped in a thread of their own and drawn as the
+  ///     slopes and the foam of up to four vehicles' fields, those nearest
+  ///     the camera. `<enabled>` (bool, true); `<foam>` (0 to 1, 0.5): how
+  ///     white their foam is drawn; `<vehicles>` (1 to 4, 4): how many
+  ///     vehicles' wakes; `<foam_time>` (s, 4): how long foam takes to
+  ///     fade to 1/e; `<synchronous>` (bool, false): every step waits for
+  ///     the wakes to be stepped to it, for a simulation much faster than
+  ///     real time (tests, films made a frame at a time), which the worker
+  ///     would otherwise see jump.
   ///
   /// \verbatim
   /// <plugin filename="gz-sim-water-visual-system"

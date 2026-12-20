@@ -17,6 +17,8 @@
 
 #include <gz/rendering/Material.hh>
 #include <gz/rendering/Scene.hh>
+#include <cstring>
+
 #include <gz/rendering/ogre2/Ogre2Material.hh>
 #include <gz/rendering/ogre2/Ogre2Scene.hh>
 
@@ -56,12 +58,14 @@ extern "C"
 {
 
 //////////////////////////////////////////////////
-waves_heightmap_t waves_ogre2_heightmap_create(
-    void *_scene, void *_material, std::size_t _gridSize, const char *_name)
-// Function-try block: Ogre calls (createOrRetrieveTexture, setResolution,
-// getStagingTexture, ...) can throw, and an exception escaping this
-// extern "C" boundary is undefined behaviour. Failing the create (the caller
-// logs and runs without the water heightmap) beats aborting the GUI.
+namespace
+{
+/// \brief Create a float RGBA texture of a size and bind it to a material's
+/// pass as a named texture unit, the sampler uniform of that name in the
+/// vertex or the fragment program bound to the unit.
+waves_heightmap_t CreateBound(
+    void *_scene, void *_material, std::size_t _gridSize, const char *_name,
+    const char *_unit, bool _fragment)
 try
 {
   // `_material` is the gz::rendering Material to bind the heightmap to. A null
@@ -164,7 +168,7 @@ try
     for (unsigned int i = 0; i < pass->getNumTextureUnitStates(); ++i)
     {
       auto *u = pass->getTextureUnitState(i);
-      if (u->getName() == "heightMap")
+      if (u->getName() == _unit)
       {
         texUnit = u;
         break;
@@ -173,22 +177,23 @@ try
     if (!texUnit)
     {
       texUnit = pass->createTextureUnitState();
-      texUnit->setName("heightMap");
+      texUnit->setName(_unit);
     }
     texUnit->setTexture(hm->texture);
     texUnit->setTextureCoordSet(0);
     texUnit->setSamplerblock(hm->samplerblock);
 
-    // On OpenGL: explicitly bind the GLSL `sampler2D heightMap` uniform
-    // to the texture unit index. Without this, Ogre Next's HlmsLowLevel
-    // path can fall back to a slow program-introspection step on first
-    // render to figure out the binding. Mirrors asv_wave_sim's pattern.
+    // On OpenGL: explicitly bind the GLSL sampler uniform to the texture
+    // unit index. Without this, Ogre Next's HlmsLowLevel path can fall back
+    // to a slow program-introspection step on first render to figure out
+    // the binding. Mirrors asv_wave_sim's pattern.
     const int texIndex =
         static_cast<int>(pass->getTextureUnitStateIndex(texUnit));
-    auto ogreParams = pass->getVertexProgramParameters();
+    auto ogreParams = _fragment ? pass->getFragmentProgramParameters() :
+                                  pass->getVertexProgramParameters();
     if (ogreParams)
     {
-      ogreParams->setNamedConstant("heightMap", &texIndex, 1, 1);
+      ogreParams->setNamedConstant(_unit, &texIndex, 1, 1);
     }
   }
   hm->ready = true;
@@ -205,6 +210,76 @@ catch (const std::exception &e)
 {
   gzerr << "[waves_ogre2_heightmap] create threw: " << e.what() << '\n';
   return nullptr;
+}
+}  // namespace
+
+//////////////////////////////////////////////////
+waves_heightmap_t waves_ogre2_heightmap_create(
+    void *_scene, void *_material, std::size_t _gridSize, const char *_name)
+{
+  return CreateBound(_scene, _material, _gridSize, _name, "heightMap", false);
+}
+
+//////////////////////////////////////////////////
+waves_heightmap_t waves_ogre2_texture_create(
+    void *_scene, void *_material, std::size_t _size, const char *_name,
+    const char *_unit, int _fragment)
+{
+  if (!_unit)
+    return nullptr;
+  return CreateBound(_scene, _material, _size, _name, _unit, _fragment != 0);
+}
+
+//////////////////////////////////////////////////
+int waves_ogre2_texture_upload_rgba(
+    waves_heightmap_t _handle, const float *_rgba, int _size)
+// Function-try block: see waves_ogre2_heightmap_create.
+try
+{
+  auto *hm = static_cast<HeightMap *>(_handle);
+  if (!hm || !hm->ready || !hm->texture || !hm->manager || !_rgba)
+    return 0;
+  const int N = static_cast<int>(hm->gridSize);
+  if (_size != N)
+  {
+    gzerr << "[waves_ogre2_texture] size mismatch (" << _size
+          << ", expected " << N << ")" << '\n';
+    return 0;
+  }
+  hm->texture->scheduleTransitionTo(Ogre::GpuResidency::Resident, nullptr);
+  // As the heightmap's upload: a staging texture acquired for this upload
+  // and returned right after
+  Ogre::StagingTexture *staging = hm->manager->getStagingTexture(
+      static_cast<Ogre::uint32>(N), static_cast<Ogre::uint32>(N),
+      1u, 1u, Ogre::PFG_RGBA32_FLOAT);
+  if (!staging)
+    return 0;
+  staging->startMapRegion();
+  const Ogre::TextureBox box =
+      staging->mapRegion(N, N, 1u, 1u, Ogre::PFG_RGBA32_FLOAT);
+  // Texel (u, v) = _rgba[4 (u + v N)]
+  for (int row = 0; row < N; ++row)
+  {
+    std::memcpy(box.at(0, row, 0), _rgba + 4 * static_cast<std::size_t>(row) * N,
+                4 * sizeof(float) * static_cast<std::size_t>(N));
+  }
+  staging->stopMapRegion();
+  staging->upload(box, hm->texture, 0u, nullptr, nullptr);
+  hm->manager->removeStagingTexture(staging);
+  if (!hm->texture->isDataReady())
+    hm->texture->notifyDataIsReady();
+  return 1;
+}
+catch (const Ogre::Exception &e)
+{
+  gzerr << "[waves_ogre2_texture] upload threw: " << e.getDescription()
+        << '\n';
+  return 0;
+}
+catch (const std::exception &e)
+{
+  gzerr << "[waves_ogre2_texture] upload threw: " << e.what() << '\n';
+  return 0;
 }
 
 //////////////////////////////////////////////////
