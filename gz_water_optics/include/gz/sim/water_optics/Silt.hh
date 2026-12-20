@@ -80,7 +80,8 @@ struct SiltBehaviour
 class SiltClouds
 {
   /// \brief Set how the silt behaves. Values that are not positive numbers
-  /// keep the defaults; max is held to 1 to 8.
+  /// keep the defaults, but for the rise, which can be 0; max is held to 1
+  /// to 8.
   /// \param[in] _behaviour The behaviour.
   public: void SetBehaviour(const SiltBehaviour &_behaviour);
 

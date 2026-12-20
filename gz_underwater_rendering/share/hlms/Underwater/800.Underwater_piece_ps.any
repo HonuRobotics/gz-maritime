@@ -356,12 +356,18 @@
 			// the fragment has a closed form (two error functions), with no
 			// march. The murk hides what is behind it and shows the
 			// sediment's own colour, lit by the daylight at the camera's
-			// depth; the lamps do not light it.
+			// depth and faded by the water up to the cloud; the lamps do
+			// not light it. The veil of that water is in front of the
+			// cloud, which does not hide it: without it a far cloud would
+			// be a dark hole in the veil. Each cloud counts as if all at
+			// its middle, and several as their mean, weighted by murk.
 			if( passBuf.uwSiltInfo.w > 0.5 )
 			{
 				float3 uwDirC = ( uwWorld - uwCam ) / max( uwRange, 1e-6 );
 				int uwClouds = int( passBuf.uwSiltInfo.w + 0.5 );
 				float uwMurk = 0.0;
+				float3 uwFade = float3( 0.0, 0.0, 0.0 );
+				float3 uwBehind = float3( 0.0, 0.0, 0.0 );
 				for( int i = 0; i < uwClouds; ++i )
 				{
 					float4 sc = passBuf.uwSilt[i * 2];
@@ -371,14 +377,23 @@
 					float across = exp( -off2 / ( sc.w * sc.w ) );
 					if( across > 1e-4 )
 					{
-						uwMurk += passBuf.uwSilt[i * 2 + 1].x * across * sc.w * 0.8862269 *
-						          ( uwErf( ( uwW - tc ) / sc.w ) - uwErf( -tc / sc.w ) );
+						float murk = passBuf.uwSilt[i * 2 + 1].x * across * sc.w * 0.8862269 *
+						             ( uwErf( ( uwW - tc ) / sc.w ) - uwErf( -tc / sc.w ) );
+						float at = clamp( tc, 0.0, uwW );
+						uwMurk += murk;
+						uwFade += murk * exp( -passBuf.uwAttenuation.xyz * at );
+						uwBehind += murk * exp( -passBuf.uwBackscatter.xyz * at );
 					}
 				}
-				float uwClear = exp( -uwMurk );
-				uwOut = uwOut * uwClear +
-				        passBuf.uwSiltInfo.xyz * exp( -passBuf.uwDiffuse.xyz * uwCamDepth ) *
-				        ( 1.0 - uwClear );
+				if( uwMurk > 1e-6 )
+				{
+					float uwClear = exp( -uwMurk );
+					float3 uwCloud = passBuf.uwSiltInfo.xyz *
+					                 exp( -passBuf.uwDiffuse.xyz * uwCamDepth ) * uwFade / uwMurk +
+					                 passBuf.uwVeil.xyz *
+					                 ( float3( 1.0, 1.0, 1.0 ) - uwBehind / uwMurk );
+					uwOut = uwOut * uwClear + uwCloud * ( 1.0 - uwClear );
+				}
 			}
 			// Marine snow: specks fixed in the world, one per cell where the
 			// cell's hash says so, found by walking the 25 cm cells the view

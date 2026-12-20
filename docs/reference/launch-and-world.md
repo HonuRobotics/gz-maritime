@@ -367,9 +367,10 @@ the clouds; without it they are in the world but not seen.
 | `<start_radius>` | Radius of a fresh puff, m, default 0.25. |
 | `<colour>` | The sediment's colour, `r g b`, 0 to 1, default `0.55 0.48 0.36` (sand). |
 
-A value that is not a positive number keeps its default. The world keeps
-at most 8 clouds: sediment stirred up inside a young cloud joins it, and
-with 8 it takes the place of the thinnest cloud or joins the nearest.
+A value that is not a positive number keeps its default; `<rise>` can also
+be 0, and a colour out of its range keeps sand. The world keeps at most 8
+clouds: sediment stirred up inside a young cloud joins it, and with 8 it
+takes the place of the thinnest cloud or joins the nearest.
 
 What a vehicle says, for its thrusters to stir the seabed up: the same
 library as a model plugin, `gz::sim::maritime::SiltWash`.

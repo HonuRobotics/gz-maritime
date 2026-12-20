@@ -181,8 +181,10 @@ off, set its intensity to 0: it then costs nothing.
   the camera and a fragment has a closed form, two error functions a
   cloud, with no march: a cloud behind a thing does not hide it. The murk
   hides what is behind it and shows the sediment's colour, lit by the
-  daylight at the camera's depth. Not lit by the lamps, and not drawn on
-  particles or on the surface seen from below.
+  daylight at the camera's depth, through the water in front of the cloud:
+  faded by it and under its veil, so a far cloud is lost in the veil. Not
+  lit by the lamps, and not drawn on particles or on the surface seen from
+  below.
 - **Bubbles**: the `bubble_stream` model, a particle emitter with a
   bubble's texture rising from a point; particles are drawn through the
   water by the unlit pieces. Nothing new in the shaders.
@@ -308,7 +310,7 @@ named `torch`, not a lamp: Ogre lights the plate exactly as the lamp does
 water optics to publish each new water, not a fixed time, and skips
 without a GPU.
 
-`effects_test`, rendered: light shafts in open water, ahead and looking up, moving, off at 0 and on flat water, the view between 0.9 and 1.3 times as bright as without; a silt cloud in front of a white plate hiding it and showing the sediment's colour to 0.05, a cloud behind the plate changing nothing, the plate back once the silt has settled; through a cloud that stays as it is put, each channel what its integral says to 0.015 (murk 1 through its middle, 1/2 from inside it, none two radii to the side); caustics' contrast at 8 m against 3 m deep is
+`effects_test`, rendered: light shafts in open water, ahead and looking up, moving, off at 0 and on flat water, the view between 0.9 and 1.3 times as bright as without; a silt cloud in front of a white plate hiding it and showing the sediment's colour to 0.05, a cloud behind the plate changing nothing, the plate back once the silt has settled; through a cloud that stays as it is put, each channel what its integral says to 0.015 (murk 1 through its middle, 1/2 from inside it, none two radii to the side), and in water with 3 m of visibility a cloud 2 m ahead what its formula says, the same cloud 15 m ahead lost in the veil; caustics' contrast at 8 m against 3 m deep is
 `exp(−K_d · 5)` within 10 % (time-averaged), the pattern a second later
 another pattern, none on flat water, none without `<caustics>`; the
 surface drawn above the seabed not darkening it (caustics off, to the

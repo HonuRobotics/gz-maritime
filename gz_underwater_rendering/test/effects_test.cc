@@ -623,7 +623,8 @@ TEST(LightShafts, TheSunIsTheFirstDirectionalLightThatIsOn)
 // channel. A cloud of radius r and sediment A has, straight through its
 // middle, a murk of A / (pi r^2): with A = pi r^2 that is 1, so the plate
 // behind it keeps exp(-1) of its light and the rest is the sediment's
-// colour, lit by the daylight at the camera's depth. A ray that passes
+// colour, lit by the daylight at the camera's depth, through the 2 m of
+// water in front of the cloud: faded by it, and under its veil. A ray that passes
 // two radii and more to the side is as clear as before. With the camera in
 // the middle of a cloud, only the half ahead of it counts: a murk of 1/2.
 TEST(Silt, TheMurkIsTheCloudsIntegral)
@@ -653,12 +654,18 @@ TEST(Silt, TheMurkIsTheCloudsIntegral)
     0.6 * std::exp(-0.5), 0.45 * std::exp(-0.5), 0.2 * std::exp(-0.5)};
   const double amount = GZ_PI * 0.5 * 0.5;
   const auto expect = [&](const std::array<double, 3> &_seen, double _murk,
-                          const std::string &_what)
+                          double _distance, const std::string &_what)
   {
     const double clear = std::exp(-_murk);
+    // Attenuation and backscatter are both 0.02 /m
+    const double water = std::exp(-0.02 * _distance);
+    // The veil, in the daylight at 5 m too
+    const std::array<double, 3> veil{
+      0.1 * std::exp(-0.5), 0.3 * std::exp(-0.5), 0.25 * std::exp(-0.5)};
     for (int ch = 0; ch < 3; ++ch)
     {
-      const double want = plate[ch] * clear + sediment[ch] * (1.0 - clear);
+      const double cloud = sediment[ch] * water + veil[ch] * (1.0 - water);
+      const double want = plate[ch] * clear + cloud * (1.0 - clear);
       std::cout << _what << ", channel " << ch << ": " << _seen[ch]
                 << " (expected " << want << ", the plate alone "
                 << plate[ch] << ")\n";
@@ -670,7 +677,7 @@ TEST(Silt, TheMurkIsTheCloudsIntegral)
   ASSERT_TRUE(send({{"x", 2.0}, {"y", 0.0}, {"z", -5.0}, {"amount", amount}}));
   auto frames = c.Next("/uwsiltfrozen/a", 3);
   ASSERT_EQ(frames.size(), 3u);
-  expect(Rgb(frames[2], 80, 60), 1.0, "through the middle of a cloud");
+  expect(Rgb(frames[2], 80, 60), 1.0, 2.0, "through the middle of a cloud");
   // 0.63 rad to the side, a ray 1.2 m from the cloud's middle
   const auto aside = Rgb(frames[2], 10, 60);
   for (int ch = 0; ch < 3; ++ch)
@@ -682,7 +689,66 @@ TEST(Silt, TheMurkIsTheCloudsIntegral)
   frames = c.Next("/uwsiltfrozen/a", 3);
   ASSERT_EQ(frames.size(), 3u);
   c.server.reset();
-  expect(Rgb(frames[2], 80, 60), 0.5, "from the middle of a cloud");
+  expect(Rgb(frames[2], 80, 60), 0.5, 0.0, "from the middle of a cloud");
+}
+
+//////////////////////////////////////////////////
+// A cloud is seen through the water in front of it. In turbid water, open
+// ahead, a cloud 2 m away shows its sediment, faded and under the veil of
+// those 2 m; the same cloud 15 m away, where 1 % of its light arrives, is
+// lost in the veil: neither a bright blob nor a dark hole.
+TEST(Silt, AFarCloudIsLostInTheVeil)
+{
+  Capture c("silt_turbid.sdf", {"/uwsiltturbid/a"});
+  const auto before = c.Next("/uwsiltturbid/a", 3);
+  if (!c.Rendered())
+    GTEST_SKIP() << "nothing rendered: no GPU?";
+  ASSERT_EQ(before.size(), 3u);
+  const auto open = Rgb(before[2], 80, 60);
+
+  const auto send = [&c](const std::vector<std::pair<std::string, double>> &_v)
+  {
+    msgs::Param msg;
+    for (const auto &[key, value] : _v)
+    {
+      auto &a = (*msg.mutable_params())[key];
+      a.set_type(msgs::Any::DOUBLE);
+      a.set_double_value(value);
+    }
+    return c.Send("/world/uwsiltturbid/silt/emit", msg);
+  };
+  // The sediment and the veil, in the daylight at 5 m
+  const std::array<double, 3> sediment{
+    0.9 * std::exp(-0.5), 0.45 * std::exp(-0.5), 0.2 * std::exp(-0.5)};
+  const std::array<double, 3> veil{
+    0.1 * std::exp(-0.5), 0.3 * std::exp(-0.5), 0.25 * std::exp(-0.5)};
+  // A murk of 3 through the middle of a cloud of 1 m
+  const double clear = std::exp(-3.0);
+  for (const double x : {2.0, 15.0})
+  {
+    ASSERT_TRUE(send({{"clear", 1.0}}));
+    ASSERT_TRUE(send({{"x", x}, {"y", 0.0}, {"z", -5.0},
+                      {"amount", 3.0 * GZ_PI}}));
+    const auto frames = c.Next("/uwsiltturbid/a", 3);
+    ASSERT_EQ(frames.size(), 3u);
+    const auto seen = Rgb(frames[2], 80, 60);
+    const double water = std::exp(-0.3 * x);
+    for (int ch = 0; ch < 3; ++ch)
+    {
+      const double cloud = sediment[ch] * water + veil[ch] * (1.0 - water);
+      const double want = open[ch] * clear + cloud * (1.0 - clear);
+      std::cout << "a cloud " << x << " m away, channel " << ch << ": "
+                << seen[ch] << " (expected " << want << ", open water "
+                << open[ch] << ")\n";
+      EXPECT_NEAR(seen[ch], want, 0.015) << x << " m, channel " << ch;
+      if (x > 10.0)
+        EXPECT_NEAR(seen[ch], open[ch], 0.015) << "seen far away, " << ch;
+    }
+    // Near, the sediment shows: its red is far from the water's
+    if (x < 10.0)
+      EXPECT_GT(seen[0], open[0] + 0.1) << "the near cloud is not seen";
+  }
+  c.server.reset();
 }
 
 //////////////////////////////////////////////////
