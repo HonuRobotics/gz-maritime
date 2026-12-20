@@ -155,3 +155,27 @@ TEST(WakeBuoyancy, APassingBoatRocksAFloatingOne)
   EXPECT_LT(zu, 2e-3);
   EXPECT_LT(ru, 2e-3);
 }
+
+//////////////////////////////////////////////////
+// The wake plugin in a model nested in the vehicle: the wake is that
+// model's, and its hull does not feel it either. The passing boat's it does.
+TEST(WakeBuoyancy, AHullInANestedModelDoesNotFeelItsOwnWake)
+{
+  ASSERT_TRUE(kOwnPartition);
+  const auto nested = Sail("wakes_nested.sdf", 20.0);
+  const auto unfelt = Sail("wakes_unfelt.sdf", 5.0);
+  ASSERT_FALSE(nested.empty());
+  ASSERT_FALSE(unfelt.empty());
+
+  const double before = Mean(nested, 2.0, 4.0);
+  const double without = Mean(unfelt, 2.0, 4.0);
+  std::cout << "nested, afloat at " << before << " m with the wakes, "
+            << without << " m without\n";
+  EXPECT_NEAR(before, without, 5e-4) << "it feels its own wake";
+
+  const auto [z, r] = Ranges(nested, 10.0, 20.0);
+  std::cout << "nested, heave " << z << " m and roll " << r
+            << " rad in the wake\n";
+  EXPECT_GT(z, 0.005) << "the wake did not heave it";
+  EXPECT_GT(r, 0.005) << "the wake did not roll it";
+}

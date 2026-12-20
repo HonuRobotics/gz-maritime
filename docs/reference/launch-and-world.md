@@ -405,7 +405,8 @@ plugin, `gz::sim::maritime::WakeWaves`, from the same library:
 | `<water_level>` | m, default 0: a hull more than half a metre and its draft above or below it makes no wake. |
 
 Each vehicle floats on the waves and on the others' wakes, not on its own,
-whose making is in its drag already. A world on the flat buoyancy
+whose making is in its drag already: a link's own wake is that of the
+nearest model up from it with the wake plugin. A world on the flat buoyancy
 (`gz-maritime-buoyancy-system`, every world in `kai_gazebo`) feels no wake,
 as it feels no wave.
 

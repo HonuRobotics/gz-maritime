@@ -141,7 +141,8 @@ colcon test --packages-select gz_waves_buoyancy
 - `wake_buoyancy_test`: a box afloat 3 m off the track of a hull passing at
   2 m/s heaves 2.2 cm and rolls 0.16 rad with the wake system, lies still
   without it, and floats as high with it as without until the wake comes:
-  its own wake it does not feel.
+  its own wake it does not feel, nor with its hull and its wake plugin in
+  a nested model.
 - `hydrodynamics_waves_test`: two neutral spheres damped by
   `gz_hydrodynamics` under the same wave. The one 0.6 m down swings 0.37 m,
   the one 5 m down 0.12 m, as e^(-k d) predicts. With the still water of

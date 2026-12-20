@@ -23,12 +23,12 @@
 #include <gz/plugin/Register.hh>
 
 #include <gz/sim/Link.hh>
-#include <gz/sim/Util.hh>
 #include <gz/sim/components/Name.hh>
 #include <gz/sim/components/Gravity.hh>
 #include <gz/sim/components/Inertial.hh>
 #include <gz/sim/components/Volume.hh>
 
+#include "gz/sim/components/WakeSource.hh"
 #include "gz/sim/components/WaveCoupling.hh"
 #include "gz/sim/components/Wavefield.hh"
 #include "gz/sim/marked_shapes/MarkedShapes.hh"
@@ -40,6 +40,22 @@
 using namespace gz;
 using namespace sim;
 using namespace maritime;
+
+namespace
+{
+/// \brief The model a link is in that leaves a wake: the nearest one up
+/// from it, as the wake plugin can be in a nested model.
+/// \param[in] _link The link.
+/// \param[in] _ecm The entity component manager.
+/// \return The model, or kNullEntity if none does.
+Entity WakeModel(Entity _link, const EntityComponentManager &_ecm)
+{
+  Entity e = _link;
+  while (e != kNullEntity && !_ecm.Component<components::WakeSource>(e))
+    e = _ecm.ParentEntity(e);
+  return e;
+}
+}  // namespace
 
 class gz::sim::maritime::WaveBuoyancyPrivate
 {
@@ -145,7 +161,8 @@ void WaveBuoyancy::PreUpdate(const UpdateInfo &_info,
       continue;
     }
     Link link(entity);
-    vehicle = topLevelModel(entity, _ecm);
+    if (wakes)
+      vehicle = WakeModel(entity, _ecm);
     const auto linkPose = link.WorldPose(_ecm);
     if (!linkPose)
       continue;
