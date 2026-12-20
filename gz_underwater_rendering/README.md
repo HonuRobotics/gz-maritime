@@ -71,7 +71,8 @@ NVIDIA RTX 3080, a 1920x1080 camera at 30 Hz 4 m deep under FFT waves runs
 at the same real time factor with them as without (2.02 and 2.03,
 unthrottled, 4 ms steps, the same session, toggled twice). Silt: in such a
 scene, alternating four times in one session, the factor is 3.31 with no
-cloud and 3.31 with eight in view (3.29 to 3.33 and 3.30 to 3.32). At
+cloud and 3.31 with eight in view (3.29 to 3.33 and 3.30 to 3.32); eight
+clouds of 1.5 m in view take that GPU 0.13 ms a 1920x1080 frame. At
 Sand Island with two 1920x1080 cameras (30 and 20 Hz), 1.22 with the silt
 system and three bubble streams, 1.18 without.
 
