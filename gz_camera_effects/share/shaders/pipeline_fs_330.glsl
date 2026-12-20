@@ -59,8 +59,8 @@ vec3 Exposed(vec2 _at)
         vec2(aspect, 1.0);
   }
   vec3 light = texture(RT, clamp(from, 0.0, 1.0)).rgb;
-  // Vignetting: the fourth power of the cosine of the angle off the axis,
-  // scaled so the corners lose what the parameter says
+  // Vignetting: a smooth falloff from the middle that reaches 1 - vignette
+  // at the corners, whatever the field of view
   if (fx[1].x > 0.0)
   {
     vec2 c = (_at - 0.5) * vec2(aspect, 1.0);
@@ -89,9 +89,9 @@ void main()
     seen = max(seen, 0.0);
   }
 
-  // Compression, as a starved video link does it: colour kept at a
-  // quarter of the resolution, detail quantized inside 8 pixel blocks, and
-  // few levels of brightness.
+  // Compression, as a starved video link does it: colour kept per block of
+  // 8 pixels, detail quantized inside each block, and few levels of
+  // brightness.
   float squeeze = fx[1].z;
   if (squeeze > 0.0)
   {

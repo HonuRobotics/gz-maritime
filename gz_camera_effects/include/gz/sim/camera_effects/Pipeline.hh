@@ -46,9 +46,8 @@ struct PipelineParams
   /// the last, 0 (a global shutter) to 0.1.
   double readoutTime{0.0};
 
-  /// \brief Compression, 0 (none) to 1 (a starved link): colour at a
-  /// quarter of the resolution, detail quantized in 8 pixel blocks, and
-  /// banding.
+  /// \brief Compression, 0 (none) to 1 (a starved link): colour kept per
+  /// block of 8 pixels, detail quantized inside each block, and banding.
   double compression{0.0};
 };
 
