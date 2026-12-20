@@ -58,6 +58,16 @@ struct WakeSourceData
 
   std::vector<Hull> hulls;
 
+  /// \brief Set every hull's draft, the depth of its hollow, so that the
+  /// hollows hold a vehicle's weight, as the water under a hull does at
+  /// rest (Havelock's model of a ship as a pressure on the water): the same
+  /// depth for every hull, the weight shared by their areas.
+  /// \param[in] _mass The vehicle's mass, kg.
+  /// \param[in] _density The water's, kg/m^3.
+  /// \return False, the hulls unchanged, if either is not positive or
+  /// there is no hull.
+  public: bool Carry(double _mass, double _density);
+
   public: bool operator==(const WakeSourceData &_other) const;
   public: bool operator!=(const WakeSourceData &_other) const
   { return !(*this == _other); }

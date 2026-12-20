@@ -37,6 +37,7 @@ add_library(${PROJECT_NAME} SHARED
   src/Fft2.cc
   src/Wake.cc
   src/WakeField.cc
+  src/WakeHeights.cc
 )
 target_include_directories(${PROJECT_NAME}
   PUBLIC
@@ -58,10 +59,13 @@ endif()
 # The model plugin that marks a vehicle as leaving a wake.
 add_library(gz-maritime-wake-system SHARED
   src/systems/Wake.cc
+  src/systems/WakeWaves.cc
 )
+find_package(Threads REQUIRED)
 target_link_libraries(gz-maritime-wake-system
   PRIVATE
     ${PROJECT_NAME}
+    Threads::Threads
     gz-plugin::register
     gz-common::gz-common)
 

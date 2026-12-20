@@ -68,6 +68,22 @@ bool Hull::operator==(const Hull &_other) const
 }
 
 //////////////////////////////////////////////////
+bool WakeSourceData::Carry(double _mass, double _density)
+{
+  if (!Positive(_mass) || !Positive(_density) || this->hulls.empty())
+    return false;
+  double area = 0.0;
+  for (const auto &h : this->hulls)
+    area += h.length * h.beam;
+  if (!Positive(area))
+    return false;
+  const double depth = _mass / (_density * kHollowVolume * area);
+  for (auto &h : this->hulls)
+    h.draft = depth;
+  return true;
+}
+
+//////////////////////////////////////////////////
 bool WakeSourceData::operator==(const WakeSourceData &_other) const
 {
   return this->hulls == _other.hulls;

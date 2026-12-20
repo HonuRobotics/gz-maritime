@@ -25,6 +25,12 @@
 
 namespace gz::sim::wake
 {
+/// \brief The volume of the hollow a hull holds the water down by, over
+/// its length times its beam times its depth: (pi / 2 - 2 / pi) / 4, the
+/// volume under a cos^2 ellipse of unit depth.
+inline constexpr double kHollowVolume =
+    (3.14159265358979323846 / 2.0 - 2.0 / 3.14159265358979323846) / 4.0;
+
 /// \brief How a wake field is computed.
 struct WakeSettings
 {
@@ -169,6 +175,11 @@ class WakeField
   /// x over the cell's side; cells outside the window are zero.
   /// \param[out] _out 4 N^2 floats.
   public: void Pack(float *_out) const;
+
+  /// \brief The heights as stored, cell (i, j) at i + j N, as Pack lays
+  /// them out.
+  /// \param[out] _out Resized to N^2.
+  public: void Heights(std::vector<float> &_out) const;
 
   /// \brief The steps taken since construction.
   public: long Steps() const;

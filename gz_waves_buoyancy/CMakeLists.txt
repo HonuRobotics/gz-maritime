@@ -27,6 +27,7 @@ find_package(sdformat_vendor REQUIRED)
 find_package(sdformat REQUIRED)
 find_package(gz_waves REQUIRED)
 find_package(gz_marked_shapes REQUIRED)
+find_package(gz_wake REQUIRED)   # the vehicles' wakes, when a world steps them
 
 # --------------------------------------------------------------------------
 # How much of a shape is under a sloping water surface: internal, built into
@@ -54,6 +55,7 @@ target_link_libraries(gz-maritime-wave-buoyancy-system
   PRIVATE
     wave_displacement
     gz_waves::gz_waves
+    gz_wake::gz_wake
     gz-sim::core
     gz-plugin::register
     gz-common::gz-common)
@@ -92,6 +94,18 @@ if(BUILD_TESTING)
     set_tests_properties(wave_buoyancy_test PROPERTIES
       ENVIRONMENT
       "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};GZ_PARTITION=gz_wave_buoyancy_test")
+  endif()
+
+  # A boat afloat rocked by the wake of another, and not by its own: the
+  # wave buoyancy and gz_wake's wake system together.
+  ament_add_gtest(wake_buoyancy_test test/wake_buoyancy_test.cc TIMEOUT 300)
+  if(TARGET wake_buoyancy_test)
+    target_compile_definitions(wake_buoyancy_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_link_libraries(wake_buoyancy_test gz-sim::core gz-common::gz-common)
+    set_tests_properties(wake_buoyancy_test PROPERTIES
+      ENVIRONMENT
+      "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH}")
   endif()
 
   # The water moves with the waves: a damped body is carried by them in a

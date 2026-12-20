@@ -18,6 +18,8 @@
   <depend>gz_waves</depend>
   <!-- The marked collisions, found as the wind and current find theirs. -->
   <depend>gz_marked_shapes</depend>
+  <!-- The vehicles' wakes, felt when a world's wake system steps them. -->
+  <depend>gz_wake</depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
