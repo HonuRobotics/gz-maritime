@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -84,11 +85,11 @@ class WakeWorker
   /// \brief Where the renderer looks from.
   public: void Focus(const math::Vector3d &_point);
 
-  /// \brief The latest frame, if newer than a generation.
+  /// \brief The latest frame, if newer than a generation. Shared, not
+  /// copied: the thread packs the next one apart from it.
   /// \param[in] _since The generation the caller has.
-  /// \param[out] _out The frame, swapped in.
-  /// \return True if there was a newer one.
-  public: bool Latest(std::uint64_t _since, Frame &_out);
+  /// \return The frame, or null if there is no newer one.
+  public: std::shared_ptr<const Frame> Latest(std::uint64_t _since);
 
   /// \brief Wait until everything fed has been stepped to and packed, for
   /// tests. \return False if that took longer than a timeout.
@@ -105,7 +106,7 @@ class WakeWorker
   private: double time{0.0};
   private: std::map<std::uint64_t, Wakes::Source> sources;
   private: math::Vector3d focus;
-  private: Frame frame;
+  private: std::shared_ptr<const Frame> frame;
 
   /// \brief What each field was when last packed, to pack only a change.
   private: std::map<std::uint64_t, std::pair<long, math::Vector2d>> packed;

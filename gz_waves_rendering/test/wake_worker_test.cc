@@ -66,12 +66,12 @@ TEST(WakeWorker, PacksWhatTheCoreSteps)
     ASSERT_TRUE(worker.Drain(10.0));
     reference.Update(t, s, {});
   }
-  WakeWorker::Frame frame;
-  ASSERT_TRUE(worker.Latest(0, frame));
-  ASSERT_EQ(frame.fields.size(), 1u);
+  const auto frame = worker.Latest(0);
+  ASSERT_NE(frame, nullptr);
+  ASSERT_EQ(frame->fields.size(), 1u);
   const auto *field = reference.Field(5u);
   ASSERT_NE(field, nullptr);
-  const auto &f = frame.fields[0];
+  const auto &f = frame->fields[0];
   EXPECT_EQ(f.origin, field->Origin());
   EXPECT_DOUBLE_EQ(f.side, field->Side());
   EXPECT_EQ(f.cells, field->Settings().cells);
@@ -87,12 +87,22 @@ TEST(WakeWorker, PacksWhatTheCoreSteps)
   EXPECT_GT(most, 0.01f) << "nothing was packed";
 
   // Nothing newer since; a pause packs nothing new
-  WakeWorker::Frame again;
-  EXPECT_FALSE(worker.Latest(frame.generation, again));
+  EXPECT_EQ(worker.Latest(frame->generation), nullptr);
   worker.Feed(5.0, {{5u, BlueBoat(0.0, 1.0)}});
   ASSERT_TRUE(worker.Drain(10.0));
-  EXPECT_FALSE(worker.Latest(frame.generation, again))
+  EXPECT_EQ(worker.Latest(frame->generation), nullptr)
       << "a pause packed a new frame";
+
+  // The frame taken is the caller's to read: a newer one leaves it as it is
+  const auto generation = frame->generation;
+  worker.Feed(5.1, {{5u, BlueBoat(0.2, 1.0)}});
+  ASSERT_TRUE(worker.Drain(10.0));
+  const auto newer = worker.Latest(generation);
+  ASSERT_NE(newer, nullptr);
+  EXPECT_EQ(newer->generation, generation + 1);
+  EXPECT_NE(newer->fields[0].rgba, packed) << "the newer frame is the same";
+  EXPECT_EQ(frame->generation, generation);
+  EXPECT_EQ(f.rgba, packed) << "a newer frame changed the one taken";
 }
 
 //////////////////////////////////////////////////
@@ -109,11 +119,11 @@ TEST(WakeWorker, FieldsGoToTheVehiclesNearestTheFocus)
                     {3u, BlueBoat(60.0 + t, 0)}});
     ASSERT_TRUE(worker.Drain(10.0));
   }
-  WakeWorker::Frame frame;
-  ASSERT_TRUE(worker.Latest(0, frame));
-  ASSERT_EQ(frame.fields.size(), 2u);
-  const double c0 = frame.fields[0].origin.X() + frame.fields[0].side / 2;
-  const double c1 = frame.fields[1].origin.X() + frame.fields[1].side / 2;
+  const auto frame = worker.Latest(0);
+  ASSERT_NE(frame, nullptr);
+  ASSERT_EQ(frame->fields.size(), 2u);
+  const double c0 = frame->fields[0].origin.X() + frame->fields[0].side / 2;
+  const double c1 = frame->fields[1].origin.X() + frame->fields[1].side / 2;
   // Each window is centred 3 s of travel ahead of its boat, at 1 m/s
   EXPECT_NEAR(c0, 98.0, 0.5) << "the nearest is not first";
   EXPECT_NEAR(c1, 63.0, 0.5);
@@ -134,9 +144,9 @@ TEST(WakeWorker, KeepsTheLatestAndStops)
                       {3u, BlueBoat(2.0 * t, -9)}, {4u, BlueBoat(2.0 * t, 18)}});
     }
     ASSERT_TRUE(worker.Drain(30.0));
-    WakeWorker::Frame frame;
-    ASSERT_TRUE(worker.Latest(0, frame));
-    EXPECT_EQ(frame.fields.size(), 4u);
+    const auto frame = worker.Latest(0);
+    ASSERT_NE(frame, nullptr);
+    EXPECT_EQ(frame->fields.size(), 4u);
     worker.Feed(100.1, {{1u, BlueBoat(200.2, 0)}});
   }
   EXPECT_LT(std::chrono::duration<double>(
