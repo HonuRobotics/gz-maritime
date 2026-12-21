@@ -13,7 +13,7 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: docker
-    directory: /.github/ci
+    directory: /docker/ci
     schedule:
       interval: weekly
     cooldown:

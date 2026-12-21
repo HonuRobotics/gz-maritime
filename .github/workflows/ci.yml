@@ -137,7 +137,7 @@ jobs:
           DEPS_EPOCH: ${{ steps.epoch.outputs.deps_epoch }}
         with:
           source: .
-          files: .github/ci/docker-bake.hcl
+          files: docker/ci/docker-bake.hcl
           targets: ci
           no-cache: ${{ inputs.cold == true }}
           set: ${{ steps.bake.outputs.set }}
