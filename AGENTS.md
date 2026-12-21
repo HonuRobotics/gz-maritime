@@ -114,11 +114,11 @@ the surface a depth camera sees with the wave field (it has to render too).
 
 ### The CI image
 
-CI builds the workspace in an image, `.github/ci/Dockerfile`, and tests in
+CI builds the workspace in an image, `docker/ci/Dockerfile`, and tests in
 it. To reproduce a CI failure, build the image and test inside it:
 
 ```bash
-docker buildx bake -f .github/ci/docker-bake.hcl ci --load
+docker buildx bake -f docker/ci/docker-bake.hcl ci --load
 docker run --rm ghcr.io/honurobotics/gz-maritime-ci:local bash -c \
   'source install/setup.bash && colcon test --merge-install --packages-select <pkg> && colcon test-result --verbose'
 ```
