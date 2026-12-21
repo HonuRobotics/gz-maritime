@@ -248,82 +248,157 @@ bool CameraPassClient::Drawing() const
 }
 
 //////////////////////////////////////////////////
+int CameraPassClient::PluginCameras() const
+{
+  return this->pluginCameras;
+}
+
+//////////////////////////////////////////////////
 void CameraPassClient::OnSceneUpdate()
 {
   if (!this->named || this->failed)
     return;
-  {
-    const std::lock_guard<std::mutex> lock(this->passMutex);
-    if (this->pass)
-      return;
-  }
-  const std::string &label = this->setup.label;
   rendering::ScenePtr scene = rendering::sceneFromFirstRenderEngine();
   if (!scene || !scene->IsInitialized())
     return;
-  auto camera = std::dynamic_pointer_cast<rendering::Camera>(
-      scene->SensorByName(this->cameraName));
-  if (!camera)
+  const std::string &label = this->setup.label;
+
+  // Gazebo's camera of the sensor
+  if (!this->attached)
   {
-    // The sensors system makes the camera a few frames in; keep looking.
-    if (++this->tries == 300)
+    auto camera = std::dynamic_pointer_cast<rendering::Camera>(
+        scene->SensorByName(this->cameraName));
+    if (camera)
     {
+      if (this->AttachTo(camera.get(), this->cameraName))
+        this->attached = true;
+      if (this->failed)
+        return;
+    }
+    else if (++this->tries == 300)
+    {
+      // The sensors system makes the camera a few frames in; keep looking.
       gzwarn << "[" << label << "] camera [" << this->cameraName
              << "] not found in the scene yet\n";
     }
-    return;
   }
+
+  // The cameras gz_sensors_rosidl_buffer renders the sensor with, which it
+  // names rosidl_buffer#<n>_<the camera's name>; a model spawned or
+  // respawned later brings new ones. Looked for every few updates.
+  if (++this->sinceScan < 10)
+    return;
+  this->sinceScan = 0;
+  const std::string prefix = "rosidl_buffer#";
+  const std::string suffix = "_" + this->cameraName;
+  for (unsigned int i = 0; i < scene->SensorCount(); ++i)
+  {
+    auto sensorPtr = scene->SensorByIndex(i);
+    if (!sensorPtr)
+      continue;
+    const std::string name = sensorPtr->Name();
+    if (name.size() <= prefix.size() + suffix.size() ||
+        name.compare(0, prefix.size(), prefix) != 0 ||
+        name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0)
+    {
+      continue;
+    }
+    // The number between them, and nothing else
+    const std::string number = name.substr(prefix.size(),
+        name.size() - prefix.size() - suffix.size());
+    if (number.find_first_not_of("0123456789") != std::string::npos)
+      continue;
+    if (std::find(this->refused.begin(), this->refused.end(), name) !=
+        this->refused.end())
+    {
+      continue;
+    }
+    {
+      const std::lock_guard<std::mutex> lock(this->passMutex);
+      const bool has = std::any_of(this->targets.begin(),
+          this->targets.end(), [&name](const std::unique_ptr<Target> &_t)
+          {
+            return _t->camera == name;
+          });
+      if (has)
+        continue;
+    }
+    auto camera = std::dynamic_pointer_cast<rendering::Camera>(sensorPtr);
+    if (!camera || !this->AttachTo(camera.get(), name))
+    {
+      this->refused.push_back(name);
+      if (this->failed)
+        return;
+      continue;
+    }
+    ++this->pluginCameras;
+  }
+}
+
+//////////////////////////////////////////////////
+bool CameraPassClient::AttachTo(void *_camera, const std::string &_name)
+{
+  const std::string &label = this->setup.label;
+  rendering::ScenePtr scene = rendering::sceneFromFirstRenderEngine();
   if (scene->Engine()->Name() != "ogre2" ||
       scene->Engine()->GraphicsAPI() != rendering::GraphicsAPI::OPENGL)
   {
     gzerr << "[" << label << "] needs the ogre2 render engine on OpenGL "
           << "(its shaders are GLSL); nothing is drawn\n";
     this->failed = true;
-    return;
+    return false;
   }
   const BridgeApi &api = LoadBridge();
   if (!api.loaded)
   {
     this->failed = true;
-    return;
+    return false;
   }
-  const std::string dir =
-      this->setup.shaderDir.empty() ? ShaderDir() : this->setup.shaderDir;
-  const std::string vsPath = dir + "/" + this->setup.vertexShader;
-  const std::string fsPath = dir + "/" + this->setup.fragmentShader;
-  const std::string vs = ReadFile(vsPath);
-  const std::string fs = ReadFile(fsPath);
-  if (vs.empty() || fs.empty())
+  if (this->vsText.empty() || this->fsText.empty())
   {
-    gzerr << "[" << label << "] shader missing or empty: ["
-          << (vs.empty() ? vsPath : fsPath) << "]\n";
-    this->failed = true;
-    return;
+    const std::string dir =
+        this->setup.shaderDir.empty() ? ShaderDir() : this->setup.shaderDir;
+    const std::string vsPath = dir + "/" + this->setup.vertexShader;
+    const std::string fsPath = dir + "/" + this->setup.fragmentShader;
+    this->vsText = ReadFile(vsPath);
+    this->fsText = ReadFile(fsPath);
+    if (this->vsText.empty() || this->fsText.empty())
+    {
+      gzerr << "[" << label << "] shader missing or empty: ["
+            << (this->vsText.empty() ? vsPath : fsPath) << "]\n";
+      this->failed = true;
+      return false;
+    }
   }
-  camera_pass_t made = api.create(vs.c_str(), fs.c_str(), label.c_str(),
-      this->setup.mapWidth, this->setup.mapHeight,
-      &CameraPassClient::PullThunk, &CameraPassClient::WantedThunk, this);
-  if (!made || !api.attach(made, camera.get(), this->setup.order))
+  auto target = std::make_unique<Target>();
+  target->client = this;
+  target->camera = _name;
+  camera_pass_t made = api.create(this->vsText.c_str(), this->fsText.c_str(),
+      label.c_str(), this->setup.mapWidth, this->setup.mapHeight,
+      &CameraPassClient::PullThunk, &CameraPassClient::WantedThunk,
+      target.get());
+  if (!made || !api.attach(made, static_cast<rendering::Camera *>(_camera),
+                           this->setup.order))
   {
     api.destroy(made);
     gzerr << "[" << label << "] could not add the render pass to ["
-          << this->cameraName << "]\n";
-    this->failed = true;
-    return;
+          << _name << "]\n";
+    return false;
   }
+  target->pass = made;
   {
     const std::lock_guard<std::mutex> lock(this->passMutex);
-    this->pass = made;
+    this->targets.push_back(std::move(target));
   }
-  this->attached = true;
   std::string map;
   if (this->setup.mapWidth > 0)
   {
     map = ", map " + std::to_string(this->setup.mapWidth) + "x" +
         std::to_string(this->setup.mapHeight);
   }
-  gzmsg << "[" << label << "] render pass on [" << this->cameraName << "]"
-        << map << "\n";
+  gzmsg << "[" << label << "] render pass on [" << _name << "]" << map
+        << "\n";
+  return true;
 }
 
 //////////////////////////////////////////////////
@@ -339,29 +414,53 @@ void CameraPassClient::OnTeardown()
 void CameraPassClient::Release()
 {
   const std::lock_guard<std::mutex> lock(this->passMutex);
-  if (this->pass)
+  if (!this->targets.empty())
   {
     const BridgeApi &api = LoadBridge();
-    if (api.loaded)
-      api.destroy(this->pass);
+    for (auto &target : this->targets)
+    {
+      // The bridge cuts its callbacks; the camera, if it still lives, keeps
+      // the pass object, which then draws nothing
+      if (api.loaded && target->pass)
+        api.destroy(target->pass);
+    }
   }
-  this->pass = nullptr;
+  this->targets.clear();
+  this->pluginCameras = 0;
 }
 
 //////////////////////////////////////////////////
 const float *CameraPassClient::PullThunk(void *_context, double _stamp,
     float *_fx)
 {
-  auto *self = static_cast<CameraPassClient *>(_context);
+  auto *target = static_cast<Target *>(_context);
+  CameraPassClient *self = target->client;
   if (self->setup.pull)
     self->setup.pull(_stamp, _fx);
-  return self->setup.map ? self->setup.map(_stamp) : nullptr;
+  if (!self->setup.map)
+    return nullptr;
+  // Drawn once per frame stamp, whatever the cameras; each camera's pass is
+  // given the map it has not had yet
+  if (_stamp != self->mapStamp)
+  {
+    self->mapStamp = _stamp;
+    const float *drawn = self->setup.map(_stamp);
+    if (drawn)
+    {
+      self->lastMap = drawn;
+      ++self->mapGeneration;
+    }
+  }
+  if (!self->lastMap || target->mapSeen == self->mapGeneration)
+    return nullptr;
+  target->mapSeen = self->mapGeneration;
+  return self->lastMap;
 }
 
 //////////////////////////////////////////////////
 int CameraPassClient::WantedThunk(void *_context)
 {
-  auto *self = static_cast<CameraPassClient *>(_context);
+  CameraPassClient *self = static_cast<Target *>(_context)->client;
   const bool wanted = self->setup.wanted && self->setup.wanted();
   self->drawing = wanted;
   return wanted ? 1 : 0;
