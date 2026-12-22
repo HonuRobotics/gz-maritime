@@ -169,17 +169,18 @@ def test_start_poses_are_read_and_bad_ones_refused():
 def spawns(**arguments):
     """Return {name: launch arguments} of the spawns robotx() makes with these arguments."""
     from launch import LaunchContext
-    from launch.actions import GroupAction, IncludeLaunchDescription
+    from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
     from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
 
     def text(value):
         return perform_substitutions(context, normalize_to_list_of_substitutions(value))
 
     context = LaunchContext()
-    defaults = {'course': 'a', 'gazebo_gui': 'false', 'use_composition': 'false',
-                'vehicles': ','.join(launch_file.VEHICLES), 'poses': '', 'config_dir': '',
-                'world': launch_file.WORLD}
-    context.launch_configurations.update({**defaults, **arguments})
+    # The launch's own defaults, then the arguments
+    for action in launch_file.generate_launch_description().entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = text(action.default_value)
+    context.launch_configurations.update(arguments)
     found = {}
     for action in launch_file.robotx(context):
         if not isinstance(action, GroupAction):
@@ -196,7 +197,7 @@ def test_the_launch_spawns_what_it_is_asked_for_where_it_is_asked():
     missing = [m for m in (missing_package(p) for p, _, _ in launch_file.VEHICLES.values()) if m]
     if missing:
         pytest.skip(f'the spawns name the vehicle packages: {missing[0]}')
-    every = spawns()
+    every = spawns(gazebo_gui='false')
     assert sorted(every) == sorted(launch_file.VEHICLES)
     some = spawns(vehicles='bluerov2,x500', poses='bluerov2:-46.5,2.5,-4.5,0.2',
                   config_dir='/tmp/configs/')
