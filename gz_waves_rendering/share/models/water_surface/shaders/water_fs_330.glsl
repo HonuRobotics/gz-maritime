@@ -82,6 +82,10 @@ uniform float uwPortRadius;
 uniform vec4 uwAir;
 uniform float uwRainChance;
 uniform float uwRainTime;
+// The sun's glint on the water: towards the sun (xyz, world, unit) and how
+// strong (w; 0, the default, for none). From the <sunGlint> parameter and
+// the scene's sun.
+uniform vec4 sunGlint;
 
 in block
 {
@@ -322,6 +326,17 @@ void main()
 
   vec4 waterColor = mix(shallowColor, deepColor, facing);
   vec4 color = mix(waterColor, envColor, waterEnvRatio);
+
+  // The sun's glint: the sun mirrored in the facets of the surface. A
+  // sharp core where a facet throws the sun straight at the camera, far
+  // brighter than white, and a soft glow around it; the fine normals break
+  // it into sparkles.
+  if (sunGlint.w > 0.0)
+  {
+    float towards = max(dot(reflect(E, N), sunGlint.xyz), 0.0);
+    color.rgb += vec3(1.0, 0.96, 0.88) * sunGlint.w *
+        (6.0 * pow(towards, 900.0) + 0.25 * pow(towards, 60.0));
+  }
 
   // Foam overlay: blend toward white where the Tessendorf Jacobian
   // identifies a compression zone.

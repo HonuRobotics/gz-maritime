@@ -1002,6 +1002,43 @@ TEST(Air, FogByRangeAndRainStreaks)
 }
 
 //////////////////////////////////////////////////
+// The sun's glint: with <sunGlint> the water under the sun, where the
+// surface mirrors it at the camera, is far brighter than without, and away
+// from it the water is as it was. With the sun turned off there is none.
+TEST(Glint, TheSunMirroredInTheWater)
+{
+  std::array<double, 3> middle{};
+  std::array<double, 3> corner{};
+  const char *worlds[3] = {"glint.sdf", "glint_off.sdf", "glint_nosun.sdf"};
+  const char *topics[3] = {"/uwglint/a", "/uwglintoff/a", "/uwglintnosun/a"};
+  for (int k = 0; k < 3; ++k)
+  {
+    Capture c(worlds[k], {topics[k]});
+    const auto frames = c.Next(topics[k], 5);
+    if (!c.Rendered())
+      GTEST_SKIP() << "nothing rendered: no GPU?";
+    c.server.reset();
+    ASSERT_EQ(frames.size(), 5u);
+    // The brightest of the middle of the image: the fine normals break the
+    // glint into sparkles, so not every pixel there has one
+    for (std::uint32_t v = 50; v < 70; ++v)
+      for (std::uint32_t u = 70; u < 90; ++u)
+        middle[k] = std::max(middle[k], G(frames.back(), u, v));
+    for (std::uint32_t v = 100; v < 118; ++v)
+      for (std::uint32_t u = 2; u < 20; ++u)
+        corner[k] += G(frames.back(), u, v) / (18.0 * 18.0);
+  }
+  std::cout << "glint: the middle " << middle[0] << " (" << middle[1]
+            << " without), a corner " << corner[0] << " (" << corner[1]
+            << " without)\n";
+  EXPECT_GT(middle[0], 0.9) << "no glint under the sun";
+  EXPECT_GT(middle[0], middle[1] + 0.3);
+  EXPECT_NEAR(corner[0], corner[1], 0.02) << "glint far from the sun";
+  std::cout << "glint with the sun off: the middle " << middle[2] << "\n";
+  EXPECT_LT(middle[2], middle[0] - 0.3) << "a glint with the sun off";
+}
+
+//////////////////////////////////////////////////
 // The water's surface is drawn above the seabed and the sun casts shadows:
 // the seabed is as bright as without the surface, which lets the sunlight
 // through.

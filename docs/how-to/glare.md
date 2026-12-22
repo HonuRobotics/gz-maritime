@@ -1,8 +1,9 @@
 # Sun glare in a camera's lens
 
 Looking into the sun is the hard case for a camera on the water: the sun
-itself and its glare inside the lens. A renderer's camera has a perfect
-lens. Give it a real one.
+itself, its glare inside the lens, and its glint off every wave. A
+renderer's camera has a perfect lens and a dull sea. Give it a real lens
+and a sea that shines.
 
 ## Add the glare
 
@@ -27,6 +28,31 @@ With the world's sun in front of the camera you get:
 `<veil>`, `<bloom>` and `<flare>`, each 0 to 1, set how much of each. The
 sun is the world's first directional light that is on; name another with
 `<sun>`. A sun under the horizon gives no glare.
+
+## Glint on the water
+
+The water surface draws the sun's glint with `<sunGlint>` among its shader
+parameters, 0 (the default, none) to 10:
+
+```xml
+<plugin filename="gz-sim-water-visual-system"
+        name="gz::sim::systems::WaterVisual">
+  <shader>
+    ...
+    <parameters>
+      ...
+      <sunGlint>1</sunGlint>
+    </parameters>
+  </shader>
+</plugin>
+```
+
+The sun is the same as the glare's and the underwater light shafts': the
+world's first directional light that is on. A sun under the horizon gives
+no glint. The site worlds' water models leave the parameter out, so they
+have none: copy a water model into your world to turn it on. The glint is
+far brighter than white, so with the glare plugin its bloom spreads it, as
+on a real sensor.
 
 ## Change it while the world runs
 

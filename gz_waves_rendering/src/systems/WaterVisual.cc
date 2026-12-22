@@ -10,6 +10,7 @@
 
 #include "WaterVisual.hh"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -28,6 +29,7 @@
 #include <gz/math/Vector2.hh>
 #include <gz/plugin/Register.hh>
 
+#include <gz/rendering/Light.hh>
 #include <gz/rendering/Material.hh>
 #include <gz/rendering/Mesh.hh>
 #include <gz/rendering/MeshDescriptor.hh>
@@ -53,6 +55,7 @@
 #include "gz/sim/components/AtmosphereOptics.hh"
 #include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/Wavefield.hh"
+#include "gz/sim/water_optics/SunInScene.hh"
 #include "gz/sim/water_optics/Sunlight.hh"
 #include "gz/sim/water_optics/WaterOpticsSampler.hh"
 #include "gz/sim/waves/WaveSimulation.hh"
@@ -190,6 +193,14 @@ class WaterVisual::Implementation
   public: float hdrMultiplier{0.4f};
   public: float fresnelPower{5.0f};
   public: float roughness{0.0f};
+
+  /// \brief How strong the sun's glint on the water is; 0, the default,
+  /// draws none. From the <sunGlint> shader parameter.
+  public: float sunGlint{0.0f};
+
+  /// \brief The glint last uploaded: towards the sun (world, unit) and the
+  /// strength. Render thread.
+  public: std::optional<std::array<float, 4>> glintUploaded;
   public: float foamStrength{0.7f};       ///< Foam blend toward white (grid foam)
   public: float foamThreshold{0.25f};     ///< Foam ramp half-width (grid foam)
   public: float fadeWidth{200.0f};        ///< Edge fade width [m], with fadeEdges
@@ -323,6 +334,7 @@ bool WaterVisual::Implementation::ResolveVisual()
     this->material = this->visual->Material();
     // A new material: its buffers are made again
     this->uwUploaded.reset();
+    this->glintUploaded.reset();
     if (!this->material)
     {
       gzerr << "[WaterVisual] failed to attach material to visual" << '\n';
@@ -623,6 +635,30 @@ void WaterVisual::Implementation::OnSceneUpdate()
       }
       this->uwUploaded = this->underwater;
     }
+    // The sun's glint: where the sun is (as the underwater rendering takes
+    // it), set when it moves. No sun over the horizon, no glint.
+    {
+      std::array<float, 4> glint{0.0f, 0.0f, 1.0f, 0.0f};
+      if (this->sunGlint > 0.0f)
+      {
+        const math::Vector3d to =
+            water_optics::TowardsSun<rendering::DirectionalLight>(this->scene);
+        if (to.IsFinite() && to.Length() > 1e-9 && to.Z() / to.Length() > 1e-3)
+        {
+          const math::Vector3d unit = to.Normalized();
+          glint = {static_cast<float>(unit.X()), static_cast<float>(unit.Y()),
+                   static_cast<float>(unit.Z()), this->sunGlint};
+        }
+      }
+      if (!this->glintUploaded || *this->glintUploaded != glint)
+      {
+        auto fsParams = this->material->FragmentShaderParams();
+        if (!this->glintUploaded)
+          (*fsParams)["sunGlint"].InitializeBuffer(4);
+        (*fsParams)["sunGlint"].UpdateBuffer(glint.data());
+        this->glintUploaded = glint;
+      }
+    }
     // The rain falls with the time: set every frame, while it rains
     if (this->underwater && (*this->underwater)[18] > 0.0f)
     {
@@ -719,6 +755,7 @@ void WaterVisual::Implementation::OnRenderTeardown()
   this->visual.reset();
   this->material.reset();
   this->uwUploaded.reset();
+  this->glintUploaded.reset();
   this->scene.reset();
   // Force re-upload after the scene rebuilds.
   const std::lock_guard<std::mutex> lock(this->mutex_);
@@ -807,6 +844,12 @@ void WaterVisual::Configure(
       this->dataPtr->fresnelPower = p->Get<float>("fresnelPower");
     if (p->HasElement("roughness"))
       this->dataPtr->roughness = p->Get<float>("roughness");
+    if (p->HasElement("sunGlint"))
+    {
+      const float glint = p->Get<float>("sunGlint");
+      this->dataPtr->sunGlint =
+          std::isfinite(glint) ? std::clamp(glint, 0.0f, 10.0f) : 0.0f;
+    }
     if (p->HasElement("foamStrength"))
       this->dataPtr->foamStrength = p->Get<float>("foamStrength");
     if (p->HasElement("foamThreshold"))
@@ -917,7 +960,8 @@ void WaterVisual::PreUpdate(
       u[13] = static_cast<float>(port->Data());
     }
     // The air the surface is seen through from above
-    if (const auto *air = _ecm.Component<components::AtmosphereOptics>(worldEnt))
+    if (const auto *air =
+            _ecm.Component<components::AtmosphereOptics>(worldEnt))
     {
       const auto &a = air->Data();
       for (int c = 0; c < 3; ++c)

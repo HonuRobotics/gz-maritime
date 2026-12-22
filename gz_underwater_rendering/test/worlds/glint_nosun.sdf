@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<!--
+  The sun's glint on the water with the sun turned off (intensity 0): all
+  but flat water (a wave of 1 mm, for
+  the surface to be drawn) under a sun ahead along +x, atan(0.2) up. A
+  camera 2 m over the water looks ahead and down by that angle, so the sun
+  is mirrored in the middle of its image.
+-->
+<sdf version="1.9">
+  <world name="uwglintnosun">
+    <physics name="p" type="ignored"><max_step_size>0.01</max_step_size><real_time_factor>0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="gz-sim-waves-gerstner-system" name="gz::sim::systems::GerstnerWaves">
+      <update_rate>30</update_rate>
+      <wave><model>CWR</model><number>1</number><amplitude>0.001</amplitude><period>4</period><direction>0</direction><steepness>0</steepness></wave>
+    </plugin>
+    <scene><ambient>0.4 0.4 0.4 1</ambient><background>0 0 0 1</background></scene>
+    <light type="directional" name="sun"><direction>-1 0 -0.2</direction><intensity>0</intensity><cast_shadows>false</cast_shadows></light>
+    <model name="water_surface">
+        <static>true</static>
+        <link name="link">
+          <visual name="water">
+            <geometry>
+              <mesh>
+                <uri>model://water_surface/meshes/water.dae</uri>
+              </mesh>
+            </geometry>
+            <plugin filename="gz-sim-water-visual-system"
+                    name="gz::sim::systems::WaterVisual">
+              <shader>
+                <fft_vertex>model://water_surface/shaders/fft_water_vs_330.glsl</fft_vertex>
+                <fragment>model://water_surface/shaders/water_fs_330.glsl</fragment>
+                <parameters>
+                  <rescale>0.5</rescale>
+                  <bumpScale>64 64</bumpScale>
+                  <bumpSpeed>0.01 0.01</bumpSpeed>
+                  <hdrMultiplier>0.4</hdrMultiplier>
+                  <fresnelPower>5.0</fresnelPower>
+                  <shallowColor>0 0.1 0.3 1.0</shallowColor>
+                  <deepColor>0 0.05 0.2 1.0</deepColor>
+                  <sunGlint>1</sunGlint>
+                </parameters>
+              </shader>
+              <textures>
+                <bumpMap>model://water_surface/textures/wave_normals.dds</bumpMap>
+                <cubeMap>model://water_surface/textures/skybox_lowres.dds</cubeMap>
+              </textures>
+            </plugin>
+            <plugin filename="gz-sim-waves-gerstner-gui"
+                    name="gz::sim::systems::GerstnerWavesGui"/>
+            <plugin filename="gz-sim-waves-fft-gui"
+                    name="gz::sim::systems::FftWavesGui"/>
+          </visual>
+        </link>
+      </model>
+    <model name="rig"><static>true</static>
+      <link name="a"><pose>0 0 2 0 0.19739556 0</pose><sensor name="cam" type="camera"><topic>uwglintnosun/a</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.0</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>500</far></clip></camera></sensor></link>
+    </model>
+  </world>
+</sdf>

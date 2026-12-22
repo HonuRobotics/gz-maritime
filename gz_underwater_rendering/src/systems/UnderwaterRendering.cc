@@ -55,6 +55,7 @@
 #include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/WaterOptics.hh"
 #include "gz/sim/components/Wavefield.hh"
+#include "gz/sim/water_optics/SunInScene.hh"
 #include "gz/sim/water_optics/Sunlight.hh"
 #include "gz/sim/water_optics/WaterOpticsSampler.hh"
 
@@ -453,17 +454,11 @@ class UnderwaterRendering
   /// below the horizon.
   private: static water_optics::Sunlight Sun(const rendering::ScenePtr &_scene)
   {
-    for (unsigned int i = 0; _scene && i < _scene->LightCount(); ++i)
-    {
-      const auto light =
-          std::dynamic_pointer_cast<rendering::DirectionalLight>(
-              _scene->LightByIndex(i));
-      if (!light || !(light->Intensity() > 0.0))
-        continue;
-      return water_optics::SunlightInWater(
-          -(light->WorldRotation() * light->Direction()));
-    }
-    return {};
+    const math::Vector3d to =
+        water_optics::TowardsSun<rendering::DirectionalLight>(_scene);
+    if (to == math::Vector3d::Zero)
+      return {};
+    return water_optics::SunlightInWater(to);
   }
 
   /// \brief Say what light shafts this plugin draws, for the water surface
