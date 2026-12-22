@@ -37,7 +37,8 @@ The launch fails at once if a package the transport needs is missing.
 - **The camera effects.** The glare and the lens drops put a render pass
   on every camera the plugin renders a sensor with, and the underwater
   rendering draws the water in every camera, so the images are the same as
-  Gazebo's.
+  Gazebo's. `kai_bringup`'s `test_effects_through_plugin` checks it, frame
+  by frame, for each effect.
 - **Everything else** (IMU, GPS, pressure, DVL, sonar, the hydrophones)
   stays on the bridge: the plugin makes rendered cameras and lidars only.
 
@@ -54,6 +55,25 @@ auto sub = node->create_subscription<sensor_msgs::msg::Image>(
 ```
 
 and reads `msg->data` through `cuda_buffer` (see the plugin's README).
+
+## What it costs
+
+Measured on the RobotX 2026 course with the three vehicles of `robotx_2026.launch.py`
+(the BlueBoat's ZED2 and VLP-16, the BlueROV2's camera and forward sonar, the X500's
+gimbal camera), every camera at 1280x720 and 30 Hz with glare, lens drops and the
+pipeline, one subscriber of every sensor topic; Gazebo Rotary, an i7-12700K and an
+RTX 3080:
+
+| `sensor_transport` | Real time factor, capped | Uncapped | Image latency, median | Frames delivered |
+|---|---|---|---|---|
+| `bridge` | 0.49 | 0.54 | 58 ms | 20 % of the worst camera's |
+| `cpu` | 0.52 | 0.59 | 40 ms | 14 % |
+| `gpu`, a node that reads CUDA | 0.80 | 0.99 | 16 ms | all |
+| `gpu`, a node that does not | 0.56 | 0.70 | 34 ms | 13 % |
+
+The BlueBoat's stereo camera at that size is most of the load; the drone or the
+submarine alone holds real time in the `gpu` mode. The camera effects cost little in
+any mode.
 
 ## Limits
 
