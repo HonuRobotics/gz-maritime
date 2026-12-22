@@ -65,6 +65,10 @@ Needs bluerobotics_models and holybro_models in the workspace.
 | `course` | `a` | The course whose pontoon the vehicles start at: `a` to `d`. |
 | `gazebo_gui` | `true` | Start the Gazebo GUI. |
 | `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
+| `vehicles` | `blueboat,bluerov2,x500` | The vehicles to spawn, comma separated. |
+| `poses` | | Other start poses, `<vehicle>:<x>,<y>,<z>,<yaw>;...`, as at course `a` (moved with `course`); the others keep the pontoon. |
+| `config_dir` | | A directory of `<vehicle>.yaml` and `<vehicle>_accessories.yaml` to read instead of `config/robotx_2026/`. |
+| `world` | `robotx_2026.sdf` | Another file of the course, for measurements. |
 
 ### `kai_custom_vehicle` `sim.launch.xml`
 

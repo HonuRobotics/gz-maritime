@@ -25,6 +25,13 @@ built in the workspace.
 
     ros2 launch kai_bringup robotx_2026.launch.py
     ros2 launch kai_bringup robotx_2026.launch.py course:=c gazebo_gui:=false
+
+vehicles:= takes some of them, poses:= starts them elsewhere, config_dir:=
+reads their configs from another directory and world:= runs another file
+of the course, for measurements:
+
+    ros2 launch kai_bringup robotx_2026.launch.py vehicles:=bluerov2 \
+        poses:='bluerov2:-46.5,2.5,-4.5,0.2'
 """
 
 from launch import LaunchDescription
@@ -56,6 +63,30 @@ VEHICLES = {
 }
 
 
+def wanted_vehicles(text):
+    """Return the vehicles of a comma separated list, in VEHICLES' order; refuse others."""
+    wanted = [v.strip() for v in text.split(',') if v.strip()]
+    unknown = [v for v in wanted if v not in VEHICLES]
+    if unknown or not wanted:
+        raise ValueError(f'vehicles are some of {sorted(VEHICLES)}, not {text!r}')
+    return [v for v in VEHICLES if v in wanted]
+
+
+def start_poses(text):
+    """Return {vehicle: (x, y, z, yaw)} from '<vehicle>:<x>,<y>,<z>,<yaw>;...'."""
+    poses = {}
+    for item in filter(None, (i.strip() for i in text.split(';'))):
+        vehicle, _, values = item.partition(':')
+        try:
+            numbers = tuple(float(v) for v in values.split(','))
+        except ValueError:
+            numbers = ()
+        if vehicle not in VEHICLES or len(numbers) != 4:
+            raise ValueError(f'poses are <vehicle>:<x>,<y>,<z>,<yaw>;..., not {item!r}')
+        poses[vehicle] = numbers
+    return poses
+
+
 def robotx(context):
     """Return the simulation launch and one spawn launch per vehicle."""
     course = LaunchConfiguration('course').perform(context)
@@ -63,17 +94,22 @@ def robotx(context):
         raise ValueError(f'course is one of {sorted(COURSES)}, not {course!r}')
     dx, dy = COURSES[course]
     use_composition = LaunchConfiguration('use_composition')
-    config = [FindPackageShare('kai_bringup'), '/config/robotx_2026/']
+    config_dir = LaunchConfiguration('config_dir').perform(context)
+    config = [config_dir.rstrip('/') + '/'] if config_dir else \
+        [FindPackageShare('kai_bringup'), '/config/robotx_2026/']
+    wanted = wanted_vehicles(LaunchConfiguration('vehicles').perform(context))
+    poses = start_poses(LaunchConfiguration('poses').perform(context))
     actions = [IncludeLaunchDescription(
         AnyLaunchDescriptionSource(
             [FindPackageShare('kai_bringup'), '/launch/simulation.launch.xml']),
         launch_arguments={
-            'world': WORLD,
+            'world': LaunchConfiguration('world'),
             'gazebo_gui': LaunchConfiguration('gazebo_gui'),
             'use_composition': use_composition,
         }.items())]
-    for name, (gazebo_pkg, pose, has_accessories) in VEHICLES.items():
-        x, y, z, yaw = pose
+    for name in wanted:
+        gazebo_pkg, pose, has_accessories = VEHICLES[name]
+        x, y, z, yaw = poses.get(name, pose)
         # Each spawn in its own group, so what one instance derives from
         # its name does not leak into the next.
         actions.append(GroupAction([IncludeLaunchDescription(
@@ -102,5 +138,19 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'use_composition', default_value='true',
             description='Run Gazebo, the bridges and the state publishers in one container'),
+        DeclareLaunchArgument(
+            'vehicles', default_value=','.join(VEHICLES),
+            description=f'The vehicles to spawn, comma separated, some of {sorted(VEHICLES)}'),
+        DeclareLaunchArgument(
+            'poses', default_value='',
+            description='Other start poses, <vehicle>:<x>,<y>,<z>,<yaw>;..., as at course a '
+                        '(moved with course:=); empty keeps the pontoon'),
+        DeclareLaunchArgument(
+            'config_dir', default_value='',
+            description='Directory of the <vehicle>.yaml and <vehicle>_accessories.yaml; '
+                        'empty for config/robotx_2026'),
+        DeclareLaunchArgument(
+            'world', default_value=WORLD,
+            description='The world, a file of the course; the course itself by default'),
         OpaqueFunction(function=robotx),
     ])
