@@ -186,14 +186,15 @@ class CameraPassClient
     CameraPassClient *client{nullptr};
     /// \brief The camera's name in the scene.
     std::string camera;
+    /// \brief Whether it is one of gz_sensors_rosidl_buffer's.
+    bool plugin{false};
     /// \brief The bridge's handle of its pass.
     void *pass{nullptr};
     /// \brief The map generation its pass has; 0 for none.
     std::uint64_t mapSeen{0};
   };
 
-  /// \brief Make a pass and put it on a camera. Render thread, under
-  /// updateMutex.
+  /// \brief Make a pass and put it on a camera. Render thread.
   /// \param[in] _camera The camera.
   /// \param[in] _name Its name in the scene.
   /// \return False if it could not; logged.
@@ -231,10 +232,6 @@ class CameraPassClient
   /// \brief The shaders, read once.
   private: std::string vsText;
   private: std::string fsText;
-
-  /// \brief Scene updates since the scene's cameras were last looked at
-  /// for the plugin's.
-  private: int sinceScan{0};
 
   /// \brief The plugin's cameras the pass could not go on, not tried
   /// again.

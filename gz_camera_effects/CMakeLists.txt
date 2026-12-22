@@ -161,6 +161,17 @@ if(BUILD_TESTING)
     target_link_libraries(glare_test ${PROJECT_NAME}_core)
   endif()
 
+  # A test system that makes cameras as gz_sensors_rosidl_buffer does, for
+  # the pass on them; not installed
+  add_library(twin-cameras-test-system SHARED test/TwinCameras.cc)
+  target_link_libraries(twin-cameras-test-system
+    gz-sim::core
+    gz-plugin::register
+    gz-rendering::gz-rendering
+    gz-common::gz-common
+    gz-transport::core
+    gz-msgs::core)
+
   # The systems in worlds that do not render, and in ones that do (those
   # need a GPU and skip without one)
   ament_add_gtest(camera_effects_test test/camera_effects_test.cc
@@ -172,6 +183,7 @@ if(BUILD_TESTING)
       "TEST_BROKEN_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/broken_shaders\"")
     target_link_libraries(camera_effects_test
       gz-sim::core gz-transport::core gz-msgs::core)
+    add_dependencies(camera_effects_test twin-cameras-test-system)
     set_tests_properties(camera_effects_test PROPERTIES
       ENVIRONMENT
         "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_CAMERA_EFFECTS_SHADER_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/shaders")

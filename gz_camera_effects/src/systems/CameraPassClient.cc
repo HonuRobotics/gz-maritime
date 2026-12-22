@@ -283,12 +283,30 @@ void CameraPassClient::OnSceneUpdate()
     }
   }
 
+  // The plugin's cameras that went (a model removed or respawned) take
+  // their pass with them: let go of its handle
+  {
+    const std::lock_guard<std::mutex> lock(this->passMutex);
+    for (auto it = this->targets.begin(); it != this->targets.end();)
+    {
+      if (!(*it)->plugin || scene->SensorByName((*it)->camera))
+      {
+        ++it;
+        continue;
+      }
+      const BridgeApi &api = LoadBridge();
+      if (api.loaded && (*it)->pass)
+        api.destroy((*it)->pass);
+      gzmsg << "[" << label << "] [" << (*it)->camera << "] went\n";
+      it = this->targets.erase(it);
+      --this->pluginCameras;
+    }
+  }
+
   // The cameras gz_sensors_rosidl_buffer renders the sensor with, which it
   // names rosidl_buffer#<n>_<the camera's name>; a model spawned or
-  // respawned later brings new ones. Looked for every few updates.
-  if (++this->sinceScan < 10)
-    return;
-  this->sinceScan = 0;
+  // respawned later brings new ones. Looked for on every update: a scene
+  // updates at the sensors' rates, and has few sensors to look through.
   const std::string prefix = "rosidl_buffer#";
   const std::string suffix = "_" + this->cameraName;
   for (unsigned int i = 0; i < scene->SensorCount(); ++i)
@@ -373,6 +391,7 @@ bool CameraPassClient::AttachTo(void *_camera, const std::string &_name)
   auto target = std::make_unique<Target>();
   target->client = this;
   target->camera = _name;
+  target->plugin = _name != this->cameraName;
   camera_pass_t made = api.create(this->vsText.c_str(), this->fsText.c_str(),
       label.c_str(), this->setup.mapWidth, this->setup.mapHeight,
       &CameraPassClient::PullThunk, &CameraPassClient::WantedThunk,
