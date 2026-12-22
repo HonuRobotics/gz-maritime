@@ -17,7 +17,9 @@ The simulation part: Gazebo on the ocean, the GUI, and a bridge for
 
 The spawn part for one instance of any vehicle: renders its files for the
 name, spawns it, bridges its topics in its namespace and runs its
-`robot_state_publisher` with its frame prefix. Run once per instance while
+`robot_state_publisher` with its frame prefix. When the vehicle's generator
+writes a `sonar_bridge.yaml` listing sonars, it starts `kai_sonar_bridge`
+with it. Run once per instance while
 the simulation runs.
 
 | Argument | Default | Description |
