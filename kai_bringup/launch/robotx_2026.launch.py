@@ -28,7 +28,9 @@ built in the workspace.
 
 vehicles:= takes some of them, poses:= starts them elsewhere, config_dir:=
 reads their configs from another directory and world:= runs another file
-of the course, for measurements:
+of the course, for measurements. sensor_transport:=cpu or gpu publishes the
+cameras and lidars with gz_sensors_rosidl_buffer instead of ros_gz_bridge;
+cameras:= and camera_plugins:= change every camera, for measurements too:
 
     ros2 launch kai_bringup robotx_2026.launch.py vehicles:=bluerov2 \
         poses:='bluerov2:-46.5,2.5,-4.5,0.2'
@@ -124,6 +126,9 @@ def robotx(context):
                 'world': '',
                 'x': str(x + dx), 'y': str(y + dy), 'z': str(z), 'yaw': str(yaw),
                 'use_composition': use_composition,
+                'sensor_transport': LaunchConfiguration('sensor_transport'),
+                'cameras': LaunchConfiguration('cameras'),
+                'camera_plugins': LaunchConfiguration('camera_plugins'),
             }.items())], scoped=True))
     return actions
 
@@ -138,6 +143,17 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'use_composition', default_value='true',
             description='Run Gazebo, the bridges and the state publishers in one container'),
+        DeclareLaunchArgument(
+            'sensor_transport', default_value='bridge',
+            description='How the cameras and lidars reach ROS 2: bridge, or cpu / gpu '
+                        '(gz_sensors_rosidl_buffer, data in CPU or GPU memory)'),
+        DeclareLaunchArgument(
+            'cameras', default_value='',
+            description="Every camera's size and rate, <width>x<height>@<hz>; empty keeps "
+                        "the vehicles' own"),
+        DeclareLaunchArgument(
+            'camera_plugins', default_value='',
+            description='File of <plugin> elements (camera effects) added to every camera'),
         DeclareLaunchArgument(
             'vehicles', default_value=','.join(VEHICLES),
             description=f'The vehicles to spawn, comma separated, some of {sorted(VEHICLES)}'),

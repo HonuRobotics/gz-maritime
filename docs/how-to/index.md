@@ -30,6 +30,7 @@ Imaging, sidescan and profiling sonars, from watching one to labeled training da
 
 - [Several vehicles on one ocean](several-vehicles.md)
 - [Mount an accessory on a vehicle](accessories.md)
+- [Publish cameras and lidars without the bridge](sensor-transport.md)
 - [Sail the competition sites](site-worlds.md)
 - [Dive in the aquatic centre](aquatic-centre.md)
 - [Use your own world](own-world.md)
@@ -50,6 +51,7 @@ spawn-and-drive
 sensors
 several-vehicles
 accessories
+sensor-transport
 site-worlds
 aquatic-centre
 own-world

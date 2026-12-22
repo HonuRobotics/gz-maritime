@@ -36,6 +36,14 @@ the clock once for every vehicle.
                      the vehicle's frames (see mount_accessories.py), added
                      to the three files whatever the source
 
+  --sensor-transport bridge (default) | cpu | gpu: how the cameras and
+                     lidars reach ROS 2; with cpu or gpu
+                     gz_sensors_rosidl_buffer publishes them (see
+                     sensor_transport.py)
+  --cameras WxH@HZ   every camera's image size and rate, for measurements
+  --camera-plugins FILE  <plugin> elements (camera effects, say) added to
+                     every <sensor type="camera"> of the instance
+
 The launch picks the directory (by default
 $ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. The directory
 belongs to the instance: before a generator runs, its URDFs, model.sdf,
@@ -53,6 +61,7 @@ import subprocess
 import sys
 
 import mount_accessories
+import sensor_transport
 import yaml
 
 TOKEN = '@name@'
@@ -138,6 +147,19 @@ def instantiate(name, out_dir, model, bridge=None, urdf=None):
     return out_dir
 
 
+def require_plugin(transport):
+    """Fail, saying what is missing, unless the transport's packages are installed."""
+    from ament_index_python.packages import get_package_prefix, PackageNotFoundError
+    needed = ['gz_sensors_rosidl_buffer'] + (['cuda_buffer'] if transport == 'gpu' else [])
+    for package in needed:
+        try:
+            get_package_prefix(package)
+        except PackageNotFoundError:
+            fail(f'sensor_transport:={transport} needs {package}, which is not installed'
+                 + ('; the gpu mode needs an NVIDIA GPU and cuda_buffer, use cpu without them'
+                    if package == 'cuda_buffer' else ''))
+
+
 def has_sonar(path):
     """Return whether a vehicle's sonar_bridge.yaml lists sonars for kai_sonar_bridge."""
     if not path.is_file():
@@ -165,6 +187,13 @@ def main(argv=None):
     ap.add_argument('--out-dir', required=True,
                     help='directory to write the instance into; a generator run first '
                          'removes its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml')
+    ap.add_argument('--sensor-transport', default='bridge', choices=sensor_transport.TRANSPORTS,
+                    help='how the cameras and lidars reach ROS 2: ros_gz_bridge, or '
+                         'gz_sensors_rosidl_buffer in CPU or GPU memory')
+    ap.add_argument('--cameras', default='',
+                    help="every camera's size and rate, <width>x<height>@<hz>")
+    ap.add_argument('--camera-plugins', default='',
+                    help='file of <plugin> elements to add to every camera sensor')
     query = ap.add_mutually_exclusive_group()
     query.add_argument('--has-bridge', action='store_true',
                        help='print whether the instance already produced has a bridge config')
@@ -203,6 +232,23 @@ def main(argv=None):
             mounted = mount_accessories.mount_all(args.name, out_dir, args.accessories)
         except mount_accessories.MountError as e:
             fail(str(e))
+    try:
+        plugins = ''
+        if args.camera_plugins:
+            if not pathlib.Path(args.camera_plugins).is_file():
+                fail(f'no such file: {args.camera_plugins}')
+            plugins = pathlib.Path(args.camera_plugins).read_text()
+        if args.cameras or plugins:
+            sensor_transport.edit_cameras(out_dir / 'model.sdf', args.cameras, plugins)
+        if args.sensor_transport != 'bridge':
+            require_plugin(args.sensor_transport)
+        taken = sensor_transport.apply(out_dir / 'model.sdf', out_dir / 'ros_gz_bridge.yaml',
+                                       args.name, args.sensor_transport)
+    except sensor_transport.TransportError as e:
+        fail(str(e))
+    if taken:
+        mounted.append(f'gz_sensors_rosidl_buffer ({args.sensor_transport}) for '
+                       f'{", ".join(taken)}')
     have = [f for f in ('model.sdf', 'ros_gz_bridge.yaml', 'robot.urdf')
             if (out_dir / f).is_file()]
     print(f'wrote {", ".join(have)} for {args.name} to {out_dir}'
