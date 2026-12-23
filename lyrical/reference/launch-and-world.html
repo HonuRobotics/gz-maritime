@@ -633,6 +633,22 @@ Needs bluerobotics_models and holybro_models in the workspace.
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Run Gazebo, the bridges and the state publishers in one container.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">vehicles</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">blueboat,bluerov2,x500</span></code></p></td>
+<td><p>The vehicles to spawn, comma separated.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">poses</span></code></p></td>
+<td><p></p></td>
+<td><p>Other start poses, <code class="docutils literal notranslate"><span class="pre">&lt;vehicle&gt;:&lt;x&gt;,&lt;y&gt;,&lt;z&gt;,&lt;yaw&gt;;...</span></code>, finite numbers, as at course <code class="docutils literal notranslate"><span class="pre">a</span></code> (moved with <code class="docutils literal notranslate"><span class="pre">course</span></code>); the others keep the pontoon. A pose for a vehicle not in <code class="docutils literal notranslate"><span class="pre">vehicles</span></code> is ignored, with a warning.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">config_dir</span></code></p></td>
+<td><p></p></td>
+<td><p>A directory of <code class="docutils literal notranslate"><span class="pre">&lt;vehicle&gt;.yaml</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;vehicle&gt;_accessories.yaml</span></code> to read instead of <code class="docutils literal notranslate"><span class="pre">config/robotx_2026/</span></code>. A vehicle without its <code class="docutils literal notranslate"><span class="pre">&lt;vehicle&gt;.yaml</span></code> stops the launch; one without its accessories file is spawned without them, with a warning.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">world</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">robotx_2026.sdf</span></code></p></td>
+<td><p>Another file of the course, for measurements.</p></td>
+</tr>
 </tbody>
 </table>
 </section>
