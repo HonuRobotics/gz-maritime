@@ -60,5 +60,13 @@ the camera turns.
 - **Not a codec.** Compression is how a starved link looks, frame by
   frame: no bit rate, no delay.
 - **Nothing automatic.** Exposure and white balance are what you set.
+- **Exposure is a gain on the rendered image.** The image is already 8
+  bits when the pipeline gets it: with `-2` a blown sky turns a flat grey
+  and no highlight comes back, and with a large positive value the
+  shadows show steps.
+- **gz-sim's lens flare comes last.** It adds its pass after the pipeline
+  has gone on the camera, so its flare is drawn clean over the noise.
+- **Each camera its own grain.** The noise comes from the sensor's name
+  and the `<seed>`: a stereo pair never shares it.
 - **Cost.** Nothing measured with everything on, for a 1080p camera at
   30 Hz; nothing at all at the defaults, when the pass is off.

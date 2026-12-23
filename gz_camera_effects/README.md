@@ -97,7 +97,7 @@ With `<sensor>` the sensor's scoped name, for example
 | `<white_balance>` | `1 1 1` | 0 to 8 each | Gains on red, green and blue: a balance set for another light gives a cast. |
 | `<noise>` | 0 | 0 to 1 | Sensor noise: grain that grows with the square root of the light, as photon noise does, on a floor of read noise; each channel its own, new every frame. |
 | `<compression>` | 0 | 0 to 1 | How a video link short of bit rate looks: colour kept per block of 8 pixels, detail quantized inside the block, and banding. |
-| `<seed>` | 1 | | Of the noise: the same seed and the same frame times give the same noise. |
+| `<seed>` | 1 | | Of the noise, with the sensor's name: the same camera, seed and frame times give the same noise, and two cameras never draw the same grain, whatever their seeds. |
 | `<enabled>` | true | | Draw it. |
 
 At its defaults the image comes out as rendered and the pass is off.
@@ -118,7 +118,13 @@ Values out of range are clamped.
   own noise and distortion included: the electronics come last. It is on
   only while it has something to do.
 - **Light.** Gains, vignetting and noise work on the renderer's linear
-  light, before the image is encoded.
+  light, before the image is encoded. Compression quantizes the
+  brightness as a link codes it, gamma encoded (2.2), so its steps are
+  even to the eye, from the darks to the brights.
+- **The noise** is hashed from the pixel, the frame's stamp (in ms), the
+  channel and a key of the sensor's scoped name and the seed, each an
+  integer mixed in on its own: no two cameras, frames or channels share
+  it.
 
 ### Topics
 
@@ -130,7 +136,8 @@ Values out of range are clamped.
   warning; the rest applies.
 - **`<sensor>/pipeline/state`**, a `gz.msgs.Param`, every 0.2 s of
   simulation time: the parameters; `yaw_rate`, `pitch_rate` and
-  `roll_rate` as used; `attached` and `drawing`.
+  `roll_rate` as used; `attached` and `drawing`; `plugin_cameras`, how
+  many cameras of gz_sensors_rosidl_buffer have the pass too.
 
 ## A pass of your own
 
@@ -202,6 +209,14 @@ difference above the noise. At its defaults it is off.
 - **Compression is a look**, frame by frame: no bit rate, no delay, no
   motion between frames. Exposure and white balance are what you set:
   nothing automatic.
+- **Exposure is a gain on the image already rendered** in 8 bits: it
+  brings back no highlight the render clipped (a blown sky turns a flat
+  grey at `-2`), and a large gain shows steps in the shadows.
+- **gz-sim's `LensFlare` comes after the pipeline.** The bridge puts the
+  passes in order when one of ours goes on a camera, at the first scene
+  update with it; `LensFlare` finds the camera in one `PostRender` and
+  adds its pass in a later one, at the end. Its flare is drawn clean over
+  the noise and the compression.
 - **Plain cameras, ogre2 on OpenGL only.** The GUI's view is not touched.
 
 ## Tests

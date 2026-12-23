@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -36,6 +37,7 @@
 #include <gz/sim/components/ParentEntity.hh>
 #include <gz/transport/Node.hh>
 
+#include "SetTopic.hh"
 #include "gz/sim/camera_effects/CameraPassClient.hh"
 #include "gz/sim/camera_effects/Pipeline.hh"
 
@@ -43,36 +45,8 @@ using namespace gz;
 using namespace sim;
 using namespace maritime;
 
-namespace
-{
-/// \brief A message value as a number.
-/// \param[in] _value The value.
-/// \param[out] _out The number.
-/// \return False for a type that is not a number or a value not finite.
-bool Number(const msgs::Any &_value, double &_out)
-{
-  switch (_value.type())
-  {
-    case msgs::Any::DOUBLE: _out = _value.double_value(); break;
-    case msgs::Any::INT32: _out = _value.int_value(); break;
-    case msgs::Any::BOOLEAN: _out = _value.bool_value() ? 1.0 : 0.0; break;
-    default: return false;
-  }
-  return std::isfinite(_out);
-}
-
-/// \brief Messages of the set topic, waiting for the next step. The
-/// topic's callback holds it by a shared pointer, so a message that comes
-/// while the system goes away has somewhere to land.
-struct Mailbox
-{
-  /// \brief Guards the messages.
-  std::mutex mutex;
-
-  /// \brief In the order they came; at most 64 wait.
-  std::vector<msgs::Param> messages;
-};
-}  // namespace
+using set_topic::Mailbox;
+using set_topic::Number;
 
 class gz::sim::maritime::CameraPipelinePrivate
 {
@@ -92,6 +66,10 @@ class gz::sim::maritime::CameraPipelinePrivate
   /// \brief The sensor's link, and the noise's seed.
   public: Entity link{kNullEntity};
   public: unsigned int seed{1u};
+
+  /// \brief The noise's key, from the sensor's scoped name and the seed,
+  /// once the sensor is named; guarded by mutex.
+  public: std::uint32_t noiseKey{0u};
 
   /// \brief Whether the plugin is on a camera, and its topics are up.
   public: bool configured{false};
@@ -215,14 +193,20 @@ void CameraPipeline::Configure(const Entity &_entity,
     _fx[4] = static_cast<float>(self->params.vignette);
     _fx[5] = static_cast<float>(self->params.noise);
     _fx[6] = static_cast<float>(self->params.compression);
-    // A number per frame for the noise, from its stamp and the seed: the
-    // same run draws the same noise
-    _fx[7] = static_cast<float>(
-        std::fmod(_stamp * 1000.0 + 7.0 * (self->seed % 1000u), 4096.0));
+    _fx[7] = 0.0f;
     _fx[8] = static_cast<float>(self->skew.across);
     _fx[9] = static_cast<float>(self->skew.down);
     _fx[10] = static_cast<float>(self->skew.turn);
     _fx[11] = 0.0f;
+    // The noise's key and the frame's number, each in two 16-bit halves,
+    // which a float holds exactly: the shader hashes them with the pixel
+    // and the channel as integers. The same camera, seed and frame stamps
+    // draw the same noise.
+    const std::uint32_t frame = camera_effects::NoiseFrame(_stamp);
+    _fx[12] = static_cast<float>(self->noiseKey & 0xffffu);
+    _fx[13] = static_cast<float>(self->noiseKey >> 16);
+    _fx[14] = static_cast<float>(frame & 0xffffu);
+    _fx[15] = static_cast<float>(frame >> 16);
   };
   setup.wanted = [self]()
   {
@@ -250,6 +234,11 @@ void CameraPipeline::PostUpdate(const UpdateInfo &_info,
     return;
   if (!d.advertised)
   {
+    {
+      // Each camera its own grain, whatever its seed
+      const std::lock_guard<std::mutex> lock(d.mutex);
+      d.noiseKey = camera_effects::NoiseKey(d.client.CameraName(), d.seed);
+    }
     std::shared_ptr<Mailbox> box = d.mailbox;
     std::function<void(const msgs::Param &)> onSet =
         [box](const msgs::Param &_msg)
@@ -327,6 +316,8 @@ void CameraPipeline::PostUpdate(const UpdateInfo &_info,
   flag("enabled", enabled);
   flag("attached", d.client.Attached());
   flag("drawing", d.client.Drawing());
+  p["plugin_cameras"].set_type(msgs::Any::INT32);
+  p["plugin_cameras"].set_int_value(d.client.PluginCameras());
   d.statePub.Publish(msg);
   d.lastState = _info.simTime;
   d.published = true;

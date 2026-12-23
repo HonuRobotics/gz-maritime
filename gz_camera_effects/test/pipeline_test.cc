@@ -20,8 +20,11 @@
 
 #include <gtest/gtest.h>
 
+#include <bitset>
 #include <cmath>
+#include <cstdint>
 #include <limits>
+#include <string>
 
 #include "gz/sim/camera_effects/Pipeline.hh"
 
@@ -171,4 +174,36 @@ TEST(Pipeline, WhenThereIsSomethingToDo)
   p = PipelineParams();
   p.compression = 0.1;
   EXPECT_TRUE(PipelineDraws(p, still));
+}
+
+//////////////////////////////////////////////////
+// The noise's key: two cameras never share it, whatever their seeds, and
+// every seed is its own; the same camera and seed give the same key.
+TEST(Pipeline, EachCameraAndSeedItsOwnNoise)
+{
+  const std::string left = "boat::zed::left";
+  const std::string right = "boat::zed::right";
+  EXPECT_EQ(NoiseKey(left, 1u), NoiseKey(left, 1u));
+  EXPECT_NE(NoiseKey(left, 1u), NoiseKey(right, 1u));
+  EXPECT_NE(NoiseKey(left, 1u), NoiseKey(left, 1001u));
+  EXPECT_NE(NoiseKey(left, 1u), NoiseKey(left, 2u));
+  // Not a shift: neighbouring seeds and names spread over the 32 bits
+  int bits = 0;
+  for (std::uint32_t seed = 0u; seed < 64u; ++seed)
+  {
+    bits += static_cast<int>(std::bitset<32>(
+        NoiseKey(left, seed) ^ NoiseKey(left, seed + 1u)).count());
+  }
+  EXPECT_NEAR(bits / 64.0, 16.0, 3.0);
+
+  // lowbias32, as the shader has it
+  EXPECT_EQ(0u, Mix32(0u));
+  EXPECT_NE(Mix32(1u), Mix32(2u));
+
+  // The frame's number: its stamp in ms
+  EXPECT_EQ(0u, NoiseFrame(0.0));
+  EXPECT_EQ(17u, NoiseFrame(0.017));
+  EXPECT_EQ(17u, NoiseFrame(0.0167));
+  EXPECT_EQ(0u, NoiseFrame(-1.0));
+  EXPECT_EQ(0u, NoiseFrame(std::nan("")));
 }

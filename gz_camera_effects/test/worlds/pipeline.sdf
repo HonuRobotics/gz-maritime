@@ -3,8 +3,9 @@
   The camera pipeline, rendered: a wall that glows evenly (grey, no light
   on it) fills the view 5 m ahead, with a black pole 3 m ahead in the
   middle of it and a black bar across its left half, a fifth of the way
-  down the image. Two cameras at the same place look at it: "full", with
-  the plugin at its defaults, and "plain", without it.
+  down the image. Three cameras at the same place look at it: "full", with
+  the plugin at its defaults, "plain", without it, and "twin", with the
+  plugin's noise on and its default seed, at 60 Hz.
 -->
 <sdf version="1.9">
   <world name="pipeline">
@@ -26,6 +27,14 @@
         <topic>/pipeline/full</topic><update_rate>10</update_rate><always_on>1</always_on>
         <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
         <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraPipeline"/>
+      </sensor></link></model>
+    <model name="twin"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/pipeline/twin</topic><update_rate>60</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraPipeline">
+          <noise>0.5</noise>
+        </plugin>
       </sensor></link></model>
     <model name="plain"><static>true</static><pose>0 0 1 0 0 0</pose>
       <link name="link"><sensor name="camera" type="camera">

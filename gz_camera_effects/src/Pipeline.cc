@@ -18,6 +18,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <string>
 
 namespace gz::sim::camera_effects
 {
@@ -84,4 +86,38 @@ bool PipelineDraws(const PipelineParams &_params, const ShutterSkew &_skew)
          std::abs(_skew.across) > 1e-5 || std::abs(_skew.down) > 1e-5 ||
          std::abs(_skew.turn) > 1e-5;
 }
+//////////////////////////////////////////////////
+std::uint32_t Mix32(std::uint32_t _x)
+{
+  _x ^= _x >> 16;
+  _x *= 0x7feb352du;
+  _x ^= _x >> 15;
+  _x *= 0x846ca68bu;
+  _x ^= _x >> 16;
+  return _x;
+}
+
+//////////////////////////////////////////////////
+std::uint32_t NoiseKey(const std::string &_sensorName, std::uint32_t _seed)
+{
+  // FNV-1a of the name: the same on every platform and run
+  std::uint32_t name = 2166136261u;
+  for (const unsigned char c : _sensorName)
+  {
+    name ^= c;
+    name *= 16777619u;
+  }
+  return Mix32(Mix32(name) ^ Mix32(_seed ^ 0x9e3779b9u));
+}
+
+//////////////////////////////////////////////////
+std::uint32_t NoiseFrame(double _stamp)
+{
+  if (!std::isfinite(_stamp) || _stamp < 0.0)
+    return 0u;
+  return static_cast<std::uint32_t>(
+      static_cast<std::uint64_t>(std::llround(_stamp * 1000.0)) &
+      0xffffffffu);
+}
+
 }  // namespace gz::sim::camera_effects

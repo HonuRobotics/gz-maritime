@@ -121,6 +121,14 @@ class Images
     return this->stamps.count(_stamp) > 0;
   }
 
+  /// \brief The last images, at most 32, by stamp.
+  /// \return Them.
+  public: std::map<std::int64_t, std::string> Recent()
+  {
+    const std::lock_guard<std::mutex> lock(this->mutex);
+    return this->recent;
+  }
+
   /// \brief An image came.
   /// \param[in] _msg The image.
   private: void OnImage(const msgs::Image &_msg)
@@ -128,6 +136,9 @@ class Images
     const std::lock_guard<std::mutex> lock(this->mutex);
     this->last = _msg.data();
     this->stamps.insert(Stamp(_msg.header()));
+    this->recent[Stamp(_msg.header())] = _msg.data();
+    if (this->recent.size() > 32u)
+      this->recent.erase(this->recent.begin());
     ++this->count;
   }
 
@@ -139,6 +150,9 @@ class Images
 
   /// \brief The stamps of every image.
   private: std::set<std::int64_t> stamps;
+
+  /// \brief The last images, by stamp.
+  private: std::map<std::int64_t, std::string> recent;
 
   /// \brief How many images came.
   private: std::uint64_t count{0};
@@ -1226,6 +1240,99 @@ TEST(CameraPipeline, GrainGrowsWithTheLightInEachChannel)
   const double correlation = rg / std::sqrt(rr * gg);
   std::cout << "noise: red and green correlate by " << correlation << "\n";
   EXPECT_LT(std::abs(correlation), 0.3) << "grey grain";
+}
+
+//////////////////////////////////////////////////
+// Rendered: each camera, frame and channel draws its own grain. "twin"
+// stands where "full" does, with the same (default) seed, at 60 Hz: with
+// the same grain the two would show the same noise at the same stamp, a
+// stereo pair noise with no disparity; and red 17 ms after green would
+// repeat part of it. The noise is what an image has over "plain"'s, at the
+// same place without the pipeline, of a scene that does not change.
+TEST(CameraPipeline, EachCameraFrameAndChannelItsOwnGrain)
+{
+  Images plainImages("/pipeline/plain");
+  Images fullImages("/pipeline/full");
+  Images twinImages("/pipeline/twin");
+  State state(PipelineTopic("pipeline", "full", "state"));
+  auto server = Start("pipeline.sdf");
+  const auto plain = Frame(*server, plainImages, 3);
+  REQUIRE_RENDERING(plain);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20));
+  ASSERT_TRUE(Set(PipelineTopic("pipeline", "full", "set"), {{"noise", 0.5}}));
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("noise") == 0.5; }, 30));
+  // A few frames of each with the noise on: 4 of full, 24 of twin
+  ASSERT_TRUE(Frame(*server, fullImages, 4));
+
+  // How a channel of one image's noise correlates with a channel of
+  // another's, over the wall; none when either has no noise (a frame from
+  // before it was on)
+  const auto correlation = [&](const std::string &_a, int _ca,
+                               const std::string &_b, int _cb)
+      -> std::optional<double>
+  {
+    double ab = 0.0;
+    double aa = 0.0;
+    double bb = 0.0;
+    for (int v = 40; v < 115; ++v)
+    {
+      for (int u = 5; u < 60; ++u)
+      {
+        const double na = Pixel(_a, u, v)[_ca] - Pixel(*plain, u, v)[_ca];
+        const double nb = Pixel(_b, u, v)[_cb] - Pixel(*plain, u, v)[_cb];
+        ab += na * nb;
+        aa += na * na;
+        bb += nb * nb;
+      }
+    }
+    if (aa < 1e-6 || bb < 1e-6)
+      return std::nullopt;
+    return ab / std::sqrt(aa * bb);
+  };
+
+  // Two cameras, the same stamp
+  const auto full = fullImages.Recent();
+  const auto twin = twinImages.Recent();
+  int shared = 0;
+  for (const auto &[stamp, image] : full)
+  {
+    const auto it = twin.find(stamp);
+    if (it == twin.end())
+      continue;
+    const auto c = correlation(image, 1, it->second, 1);
+    if (!c)
+      continue;
+    ++shared;
+    std::cout << "noise: two cameras at " << stamp << " ns correlate by "
+              << *c << "\n";
+    EXPECT_LT(std::abs(*c), 0.3) << "the same grain on two cameras";
+  }
+  EXPECT_GT(shared, 0) << "no frame of both cameras at the same stamp";
+
+  // One camera, frames 17 ms apart: each channel against the others of the
+  // frame before
+  int pairs = 0;
+  for (auto it = std::next(twin.begin()); it != twin.end(); ++it)
+  {
+    const auto before = std::prev(it);
+    if (it->first - before->first != 17000000)
+      continue;
+    ++pairs;
+    for (int c = 0; c < 3; ++c)
+    {
+      for (int b = 0; b < 3; ++b)
+      {
+        const auto r = correlation(it->second, c, before->second, b);
+        ASSERT_TRUE(r) << "twin draws no noise";
+        EXPECT_LT(std::abs(*r), 0.3)
+            << "channel " << c << " at " << it->first
+            << " ns repeats channel " << b << " of the frame before";
+      }
+    }
+  }
+  EXPECT_GT(pairs, 0) << "no two frames 17 ms apart";
 }
 
 //////////////////////////////////////////////////

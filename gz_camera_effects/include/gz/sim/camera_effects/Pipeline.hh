@@ -17,6 +17,9 @@
 #ifndef GZ_SIM_CAMERA_EFFECTS_PIPELINE_HH_
 #define GZ_SIM_CAMERA_EFFECTS_PIPELINE_HH_
 
+#include <cstdint>
+#include <string>
+
 #include <gz/math/Quaternion.hh>
 #include <gz/math/Vector3.hh>
 
@@ -113,6 +116,26 @@ ShutterSkew RollingShutter(const CameraRates &_rates, double _readoutTime,
 /// \param[in] _skew The rolling shutter's skew now.
 /// \return False when the image would come out as it went in.
 bool PipelineDraws(const PipelineParams &_params, const ShutterSkew &_skew);
+/// \brief A 32-bit integer mixer (lowbias32): every input bit changes
+/// about half of the output bits. The shader's Mix is the same function.
+/// \param[in] _x The value.
+/// \return The mixed value.
+std::uint32_t Mix32(std::uint32_t _x);
+
+/// \brief The key of a camera's sensor noise: from the sensor's scoped
+/// name and the seed, each mixed in on its own, so that two cameras never
+/// draw the same grain, and seeds 1 and 1001 differ.
+/// \param[in] _sensorName The sensor's scoped name.
+/// \param[in] _seed The seed.
+/// \return The key the shader hashes with each pixel, frame and channel.
+std::uint32_t NoiseKey(const std::string &_sensorName, std::uint32_t _seed);
+
+/// \brief The frame's number for the noise: its stamp in milliseconds, in
+/// 32 bits; the grain repeats only every 49 days of simulation.
+/// \param[in] _stamp The frame's stamp, s; not finite or negative gives 0.
+/// \return The number.
+std::uint32_t NoiseFrame(double _stamp);
+
 }  // namespace gz::sim::camera_effects
 
 #endif  // GZ_SIM_CAMERA_EFFECTS_PIPELINE_HH_
