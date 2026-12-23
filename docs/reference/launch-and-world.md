@@ -55,6 +55,7 @@ walks through it.
 | `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
 | `sensor_transport` | `bridge` | How the cameras and lidars reach ROS 2: `bridge` (`ros_gz_bridge`), or `cpu` / `gpu` (gz_sensors_rosidl_buffer, data in CPU or GPU memory); see [Publish cameras and lidars without the bridge](../how-to/sensor-transport.md). |
 | `cameras` | empty | Every camera's size and rate, `<width>x<height>@<hz>`, for measurements; empty keeps the vehicle's. |
+| `camera_plugins` | empty | A file of `<plugin>` elements (camera effects) added to every camera sensor. |
 
 ### `kai_bringup` `robotx_2026.launch.py`
 

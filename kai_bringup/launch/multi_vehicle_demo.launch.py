@@ -99,6 +99,7 @@ def demo(context):
                 'use_composition': use_composition,
                 'sensor_transport': LaunchConfiguration('sensor_transport'),
                 'cameras': LaunchConfiguration('cameras'),
+                'camera_plugins': LaunchConfiguration('camera_plugins'),
             }.items())], scoped=True))
     return actions
 
@@ -122,5 +123,8 @@ def generate_launch_description():
             'cameras', default_value='',
             description="Every camera's size and rate, <width>x<height>@<hz>; empty keeps "
                         "the vehicles' own"),
+        DeclareLaunchArgument(
+            'camera_plugins', default_value='',
+            description='File of <plugin> elements (camera effects) added to every camera'),
         OpaqueFunction(function=demo),
     ])

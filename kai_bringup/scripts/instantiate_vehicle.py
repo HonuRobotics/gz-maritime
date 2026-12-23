@@ -275,13 +275,20 @@ def main(argv=None):
                                        args.name, args.sensor_transport)
     except sensor_transport.TransportError as e:
         fail(str(e))
+    warning = ''
     if taken:
         mounted.append(f'gz_sensors_rosidl_buffer ({args.sensor_transport}) for '
                        f'{", ".join(taken)}')
+        if sensor_transport.renders_on_demand() is False:
+            # Printed, not sent to stderr: the launch reads this from $(command)
+            warning = (f'\nWARNING: sensor_transport:={args.sensor_transport} is slower than '
+                       "the bridge here: gz_sensors_rosidl_buffer was built without gz-sim's "
+                       'on demand rendering (Gazebo Rotary, gazebosim/gz-sim#4405), so Gazebo '
+                       'updates the scene at every step')
     have = [f for f in ('model.sdf', 'ros_gz_bridge.yaml', 'robot.urdf')
             if (out_dir / f).is_file()]
     print(f'wrote {", ".join(have)} for {args.name} to {out_dir}'
-          + (f', carrying {", ".join(mounted)}' if mounted else ''))
+          + (f', carrying {", ".join(mounted)}' if mounted else '') + warning)
 
 
 if __name__ == '__main__':

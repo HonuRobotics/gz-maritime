@@ -152,3 +152,96 @@ def test_the_sensors_of_an_included_vehicle_are_taken(tmp_path):
     assert cam.findtext('camera/image/width') == '640'
     left = yaml.safe_load((tmp_path / 'ros_gz_bridge.yaml').read_text())
     assert [e['gz_topic_name'] for e in left] == ['/boat/imu']
+
+
+@pytest.mark.parametrize('kind', ['wide_angle_camera', 'wideanglecamera', 'boundingbox',
+                                  'boundingbox_camera', 'rgbd', 'gpu_ray'])
+def test_every_name_of_a_type_the_plugin_makes_is_taken(instance, kind):
+    """All of sdformat's names and aliases: with only such a sensor the plugin still goes in."""
+    model = MODEL.replace('type="camera"', f'type="{kind}"')
+    model = model.replace('name="lidar" type="gpu_lidar"', 'name="lidar" type="imu"')
+    (instance / 'model.sdf').write_text(model)
+    taken = sensor_transport.apply(instance / 'model.sdf', instance / 'ros_gz_bridge.yaml',
+                                   'boat', 'cpu')
+    assert taken == ['cam']
+    assert len(plugins(instance / 'model.sdf')) == 1
+
+
+def test_only_a_sensors_own_topics_leave_the_bridge(tmp_path):
+    """An IMU under an RGB-D camera's topic keeps its bridge entry; the camera's go."""
+    (tmp_path / 'model.sdf').write_text("""<?xml version="1.0"?>
+<sdf version="1.12">
+  <model name="boat"><link name="base_link">
+    <sensor name="zed" type="rgbd_camera"><topic>/boat/zed</topic></sensor>
+    <sensor name="zed_imu" type="imu"><topic>/boat/zed/imu</topic></sensor>
+    <sensor name="box" type="boundingbox_camera"><topic>/boat/box</topic></sensor>
+  </link></model>
+</sdf>
+""")
+    camera = ['/boat/zed/image', '/boat/zed/depth_image', '/boat/zed/points',
+              '/boat/zed/camera_info', '/boat/box', '/boat/box_image', '/boat/camera_info']
+    others = ['/boat/zed/imu', '/boat/zed/image_extra', '/boat/box/other']
+    (tmp_path / 'ros_gz_bridge.yaml').write_text(
+        yaml.safe_dump([entry(t, t) for t in camera + others]))
+    sensor_transport.apply(tmp_path / 'model.sdf', tmp_path / 'ros_gz_bridge.yaml', 'boat',
+                           'cpu')
+    left = yaml.safe_load((tmp_path / 'ros_gz_bridge.yaml').read_text())
+    assert [e['gz_topic_name'] for e in left] == others
+
+
+def test_plugins_are_added_to_every_camera():
+    root = ET.fromstring(MODEL.replace('<sensor name="imu"', '<sensor name="cam2" type="camera">'
+                                       '</sensor><sensor name="imu"'))
+    glare = ('<plugin filename="gz-maritime-camera-effects-system" '
+             'name="gz::maritime::CameraGlare"><order>1</order></plugin>')
+    assert sensor_transport.add_camera_plugins(root, glare + glare) == ['cam', 'cam2']
+    for sensor in root.iter('sensor'):
+        found = sensor.findall('plugin')
+        if sensor.get('type') == 'camera':
+            assert [p.get('name') for p in found] == ['gz::maritime::CameraGlare'] * 2
+            assert found[0] is not found[1]
+            assert found[0].findtext('order') == '1'
+        else:
+            assert not found
+    for bad in ('<plugin', '<order>1</order>', ''):
+        with pytest.raises(sensor_transport.TransportError, match='camera plugins'):
+            sensor_transport.add_camera_plugins(root, bad)
+
+
+def test_cameras_are_edited_only_in_the_instance_directory(tmp_path):
+    """A camera in a file included from elsewhere is refused, and nothing is written."""
+    share = tmp_path / 'share'
+    share.mkdir()
+    (share / 'vehicle.sdf').write_text(MODEL)
+    instance = tmp_path / 'instance'
+    instance.mkdir()
+    model = f"""<?xml version="1.0"?>
+<sdf version="1.12">
+  <model name="boat">
+    <include merge="true"><uri>file://{share / 'vehicle.sdf'}</uri></include>
+    <link name="l"><sensor name="front" type="camera"/></link>
+  </model>
+</sdf>
+"""
+    (instance / 'model.sdf').write_text(model)
+    with pytest.raises(sensor_transport.TransportError, match='not in the instance directory'):
+        sensor_transport.edit_cameras(instance / 'model.sdf', '640x480@15')
+    assert (share / 'vehicle.sdf').read_text() == MODEL
+    assert (instance / 'model.sdf').read_text() == model
+    # An included file without cameras is read, not written, and does not stop the edit
+    (share / 'vehicle.sdf').write_text(MODEL.replace('type="camera"', 'type="imu"'))
+    sensor_transport.edit_cameras(instance / 'model.sdf', '640x480@15')
+    front = ET.parse(instance / 'model.sdf').getroot().find('model/link/sensor')
+    assert front.findtext('camera/image/width') == '640'
+
+
+def test_renders_on_demand_reads_the_installed_plugin(tmp_path, monkeypatch):
+    import ament_index_python.packages as packages
+    library = tmp_path / 'lib' / f'lib{sensor_transport.PLUGIN_FILE}.so'
+    library.parent.mkdir()
+    monkeypatch.setattr(packages, 'get_package_prefix', lambda _: str(tmp_path))
+    assert sensor_transport.renders_on_demand() is None
+    library.write_bytes(b'\0gz::sim::v10::events\0')
+    assert sensor_transport.renders_on_demand() is False
+    library.write_bytes(b'\0_ZN2gz3sim3v116events17OnDemandRenderTagE\0')
+    assert sensor_transport.renders_on_demand() is True
