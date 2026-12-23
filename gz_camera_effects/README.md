@@ -153,7 +153,9 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   shader that does not compile leaves the image as it is; the glare on
   cameras made as gz_sensors_rosidl_buffer makes its own
   (`test/TwinCameras.cc`), at once and later, each seeing what Gazebo's
-  camera sees, none on a camera of another name, and one that goes let go.
+  camera sees, none on a camera of another name, and one that goes let go;
+  a pass with a map drawn once (`test/MapPass.cc`) showing the map on those
+  cameras too, made at once and long after.
 
-The pass's map, and the order of two passes on one camera, are tested in
-`gz_lens_drops`, which uses both.
+The pass's map on Gazebo's camera, and the order of two passes on one
+camera, are tested in `gz_lens_drops`, which uses both.

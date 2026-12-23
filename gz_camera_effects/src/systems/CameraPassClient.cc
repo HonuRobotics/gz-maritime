@@ -138,11 +138,13 @@ std::string ShaderDir()
 //////////////////////////////////////////////////
 CameraPassClient::~CameraPassClient()
 {
-  // No more scene updates, then the pass lets go, waiting for a call in
-  // progress: from here nothing on the render thread calls back. The pass
-  // stays with its camera, which goes with the sensor.
+  // No more scene updates, then wait for one in progress, which
+  // Event::Disconnect does not; then the pass lets go, waiting for a call
+  // in progress: from here nothing on the render thread calls back. The
+  // pass stays with its camera, which goes with the sensor.
   this->sceneUpdateConn.reset();
   this->teardownConn.reset();
+  const std::lock_guard<std::mutex> lock(this->sceneMutex);
   this->Release();
 }
 
@@ -256,6 +258,8 @@ int CameraPassClient::PluginCameras() const
 //////////////////////////////////////////////////
 void CameraPassClient::OnSceneUpdate()
 {
+  // Held for the whole update: the destructor waits for it
+  const std::lock_guard<std::mutex> sceneLock(this->sceneMutex);
   if (!this->named || this->failed)
     return;
   rendering::ScenePtr scene = rendering::sceneFromFirstRenderEngine();
@@ -402,6 +406,9 @@ bool CameraPassClient::AttachTo(void *_camera, const std::string &_name)
     api.destroy(made);
     gzerr << "[" << label << "] could not add the render pass to ["
           << _name << "]\n";
+    // Gazebo's camera is not tried again; the plugin's go to refused
+    if (_name == this->cameraName)
+      this->failed = true;
     return false;
   }
   target->pass = made;

@@ -22,7 +22,8 @@
 // with nothing to draw the pass is off, and a shader that does not compile
 // (test/broken_shaders) turns the pass off, not the camera. Rendered
 // (test/worlds/twins.sdf): the pass on cameras named as
-// gz_sensors_rosidl_buffer names its own.
+// gz_sensors_rosidl_buffer names its own; with a map drawn once
+// (test/worlds/twins_map.sdf), the map on them too.
 //
 // The rendered tests need a GPU; without one no image comes and they
 // skip, unless GZ_CAMERA_EFFECTS_EXPECT_GPU is set, when they fail.
@@ -752,6 +753,43 @@ TEST(CameraGlare, OnThePluginsCameras)
   const std::uint64_t before = removedOther.Count();
   ASSERT_TRUE(Frame(*server, removedOther, 3));
   EXPECT_GE(removedOther.Count(), before + 3);
+}
+
+//////////////////////////////////////////////////
+// Rendered: a pass with a map (test/MapPass.cc, test/worlds/twins_map.sdf)
+// on the plugin's cameras. Its map is drawn once, on the first frame, so
+// the cameras get it only from what the client kept: the one made with the
+// sensor's and the one made long after both show the map as Gazebo's
+// camera does.
+TEST(CameraPassMap, OnThePluginsCameras)
+{
+  Images images("/twins_map/mapped");
+  Images plainImages("/twins_map/plain");
+  Images early("/twins_map/early/plugin");
+  Images late("/twins_map/late/plugin");
+  State state(
+      "/world/twins_map/model/mapped/link/link/sensor/camera/map/state");
+  auto server = Start("twins_map.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server, [&]()
+      {
+        return state.Value("attached") == 1.0 && late.Count() > 0 &&
+            state.Value("plugin_cameras") == 2.0;
+      }, 60)) << "attached " << state.Value("attached")
+              << ", plugin_cameras " << state.Value("plugin_cameras");
+
+  const auto mapped = Frame(*server, images, 3);
+  const auto plain = Frame(*server, plainImages, 2);
+  const auto earlyImage = Frame(*server, early, 2);
+  const auto lateImage = Frame(*server, late, 2);
+  ASSERT_TRUE(mapped && plain && earlyImage && lateImage);
+  ASSERT_GT(Changed(*mapped, *plain), 100) << "the map does not show";
+
+  EXPECT_EQ(Changed(*mapped, *earlyImage), 0)
+      << "the plugin's camera made with the sensor's has no map";
+  EXPECT_EQ(Changed(*mapped, *lateImage), 0)
+      << "the plugin's camera made later has no map";
 }
 
 //////////////////////////////////////////////////
