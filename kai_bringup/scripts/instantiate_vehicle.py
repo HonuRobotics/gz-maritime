@@ -38,14 +38,18 @@ the clock once for every vehicle.
 
 The launch picks the directory (by default
 $ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. The directory
-belongs to the instance: before a generator runs, its URDFs, model.sdf and
-ros_gz_bridge.yaml from an earlier run are removed. --has-bridge and
---has-urdf print true or false for an instance already produced, so the
-launch can skip what a vehicle lacks.
+belongs to the instance: before a generator runs, its URDFs, model.sdf,
+ros_gz_bridge.yaml and sonar_bridge.yaml from an earlier run are removed.
+--has-bridge, --has-urdf and --has-sonar print true or false for an
+instance already produced, so the launch can skip what a vehicle lacks:
+--has-sonar is true when the generator wrote a sonar_bridge.yaml that lists
+gz topics for kai_sonar_bridge, under a key that its node, /<name>/sonar_bridge,
+reads: `/**`, as the generators write it, or one that names the node.
 """
 
 import argparse
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
@@ -71,7 +75,8 @@ def pick_urdf(directory):
 def from_generator(command, name, out_dir):
     """Run `command --name name --out-dir out_dir`; return (model, bridge, urdf) paths."""
     # What an earlier run left in a directory used again is not this run's.
-    for stale in [*out_dir.glob('*.urdf'), out_dir / 'model.sdf', out_dir / 'ros_gz_bridge.yaml']:
+    for stale in [*out_dir.glob('*.urdf'), out_dir / 'model.sdf', out_dir / 'ros_gz_bridge.yaml',
+                  out_dir / 'sonar_bridge.yaml']:
         stale.unlink(missing_ok=True)
     cmd = shlex.split(command) + ['--name', name, '--out-dir', str(out_dir)]
     out = subprocess.run(cmd, capture_output=True, text=True)
@@ -135,6 +140,42 @@ def instantiate(name, out_dir, model, bridge=None, urdf=None):
     return out_dir
 
 
+def matches_node(key, node):
+    """
+    Return whether a key of a ROS 2 parameter file applies to a node.
+
+    The key is a node's full name, where `*` stands for one part and `**` for
+    any number; a key without a leading slash is in the root namespace.
+    """
+    key = '/' + str(key).lstrip('/')
+    pattern = ''
+    for part in re.split(r'(\*\*|\*)', key):
+        if part == '**':
+            pattern += '.*'
+        elif part == '*':
+            pattern += '[^/]*'
+        else:
+            pattern += re.escape(part)
+    return re.fullmatch(pattern, node) is not None
+
+
+def has_sonar(path, name):
+    """
+    Return whether a vehicle's sonar_bridge.yaml lists sonars for kai_sonar_bridge.
+
+    Only the keys its node, /<name>/sonar_bridge, reads count: a file keyed
+    `sonar_bridge:` is for a node in the root namespace, and the bridge would
+    start with no topics.
+    """
+    if not path.is_file():
+        return False
+    params = yaml.safe_load(path.read_text()) or {}
+    node_name = f'/{name}/sonar_bridge'
+    return any(((node or {}).get('ros__parameters') or {}).get('gz_topics')
+               for key, node in params.items()
+               if isinstance(node, dict) and matches_node(key, node_name))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--name', required=True,
@@ -152,18 +193,24 @@ def main(argv=None):
                     help='list of accessories to mount on the vehicle (yaml)')
     ap.add_argument('--out-dir', required=True,
                     help='directory to write the instance into; a generator run first '
-                         'removes its *.urdf, model.sdf and ros_gz_bridge.yaml')
+                         'removes its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml')
     query = ap.add_mutually_exclusive_group()
     query.add_argument('--has-bridge', action='store_true',
                        help='print whether the instance already produced has a bridge config')
     query.add_argument('--has-urdf', action='store_true',
                        help='print whether the instance already produced has a URDF')
+    query.add_argument('--has-sonar', action='store_true',
+                       help='print whether the instance already produced has sonars to bridge '
+                            '(a sonar_bridge.yaml listing gz topics)')
     args = ap.parse_args(argv)
 
     if not NAME.match(args.name):
         fail(f'invalid instance name {args.name!r}: letters, digits and underscores, '
              'starting with a letter')
     out_dir = pathlib.Path(args.out_dir)
+    if args.has_sonar:
+        print('true' if has_sonar(out_dir / 'sonar_bridge.yaml', args.name) else 'false')
+        return
     if args.has_bridge or args.has_urdf:
         wanted = 'ros_gz_bridge.yaml' if args.has_bridge else 'robot.urdf'
         print('true' if (out_dir / wanted).is_file() else 'false')
@@ -175,6 +222,8 @@ def main(argv=None):
     if args.generator:
         model, bridge, urdf = from_generator(args.generator, args.name, out_dir)
     else:
+        # Only a generator writes a sonar bridge config
+        (out_dir / 'sonar_bridge.yaml').unlink(missing_ok=True)
         model, bridge, urdf = from_xacro(args.xacro, args.bridge, args.urdf, args.name, out_dir)
     instantiate(args.name, out_dir, model, bridge, urdf)
     mounted = []

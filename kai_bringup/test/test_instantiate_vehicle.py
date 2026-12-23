@@ -103,12 +103,15 @@ def test_model_alone_is_enough(tmp_path):
     assert sorted(p.name for p in out.iterdir()) == ['model.sdf']
 
 
-def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py'):
+def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py', sonar=None,
+                   sonar_key='/**'):
     """
     Write a generator following the contract: `--name N --out-dir D` fills D.
 
     It writes model.sdf, a Gazebo flavoured URDF copy, the URDF named `urdf`
-    (none when it is None) and the bridge config when `bridge` is true.
+    (none when it is None), the bridge config when `bridge` is true, and a
+    sonar_bridge.yaml with these gz topics when `sonar` is a list, under
+    `sonar_key`, `/**` as the real generators write it.
     """
     lines = [
         f'#!{sys.executable}',
@@ -121,6 +124,9 @@ def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py
     if bridge:
         lines.append(f"(out / 'ros_gz_bridge.yaml').write_text("
                      f"{yaml.safe_dump(BRIDGE)!r}.replace('@name@', name))")
+    if sonar is not None:
+        params = {sonar_key: {'ros__parameters': {'gz_topics': sonar}}}
+        lines.append(f"(out / 'sonar_bridge.yaml').write_text({yaml.safe_dump(params)!r})")
     if urdf is not None:
         stem = urdf.removesuffix('.urdf')
         lines.append(f"(out / '{stem}.gazebo.urdf').write_text('gazebo flavour, not for TF')")
@@ -172,6 +178,45 @@ def test_a_directory_used_again_keeps_nothing_the_generator_no_longer_writes(tmp
         out = run('--name', 'second', '--out-dir', str(instance), query)
         assert out.stdout.strip() == 'false', query
     assert sorted(p.name for p in instance.iterdir()) == ['model.sdf']
+
+
+def test_sonars_to_bridge_are_said_and_not_kept_for_the_next_run(tmp_path):
+    """--has-sonar is true when the generator lists sonars; a run that lists none has none."""
+    def has_sonar(name):
+        out = run('--name', name, '--out-dir', str(instance), '--has-sonar')
+        return out.stdout.strip()
+
+    instance = tmp_path / 'v'
+    assert has_sonar('rov') == 'false'
+    sonar = fake_generator(tmp_path, script='sonar.py', sonar=['/rov/sonar'])
+    run('--name', 'rov', '--generator', str(sonar), '--out-dir', str(instance))
+    assert has_sonar('rov') == 'true'
+    empty = fake_generator(tmp_path, script='empty.py', sonar=[])
+    run('--name', 'rov', '--generator', str(empty), '--out-dir', str(instance))
+    assert has_sonar('rov') == 'false'
+    run('--name', 'rov', '--generator', str(sonar), '--out-dir', str(instance))
+    bare = fake_generator(tmp_path, script='bare.py')
+    run('--name', 'rov', '--generator', str(bare), '--out-dir', str(instance))
+    assert has_sonar('rov') == 'false'
+    assert not (instance / 'sonar_bridge.yaml').exists()
+    run('--name', 'rov', '--generator', str(sonar), '--out-dir', str(instance))
+    model, _, _ = source_files(tmp_path)
+    run('--name', 'rov', '--xacro', str(model), '--out-dir', str(instance))
+    assert has_sonar('rov') == 'false'
+
+
+def test_sonars_count_only_under_a_key_the_bridge_reads(tmp_path):
+    """The bridge runs as /<name>/sonar_bridge: a key for another node lists nothing for it."""
+    instance = tmp_path / 'v'
+    for key, expected in [('/**', 'true'), ('/rov/sonar_bridge', 'true'),
+                          ('/**/sonar_bridge', 'true'), ('/*/sonar_bridge', 'true'),
+                          ('sonar_bridge', 'false'), ('/sonar_bridge', 'false'),
+                          ('/boat/sonar_bridge', 'false'), ('/rov/other', 'false')]:
+        script = fake_generator(tmp_path, script='keyed.py', sonar=['/rov/sonar'],
+                                sonar_key=key)
+        run('--name', 'rov', '--generator', str(script), '--out-dir', str(instance))
+        out = run('--name', 'rov', '--out-dir', str(instance), '--has-sonar')
+        assert out.stdout.strip() == expected, key
 
 
 def test_bad_input_is_refused(tmp_path):

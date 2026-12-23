@@ -17,7 +17,9 @@ The simulation part: Gazebo on the ocean, the GUI, and a bridge for
 
 The spawn part for one instance of any vehicle: renders its files for the
 name, spawns it, bridges its topics in its namespace and runs its
-`robot_state_publisher` with its frame prefix. Run once per instance while
+`robot_state_publisher` with its frame prefix. When the vehicle's generator
+writes a `sonar_bridge.yaml` listing sonars, it starts `kai_sonar_bridge`
+with it. Run once per instance while
 the simulation runs.
 
 | Argument | Default | Description |
@@ -31,7 +33,7 @@ the simulation runs.
 | `x`, `y`, `z` | `0` | Spawn position [m]; z = 0 is the waterline. |
 | `roll`, `pitch`, `yaw` | `0` | Spawn orientation [rad]. |
 | `world` | empty | Name of the world to spawn into; empty picks the one running. |
-| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the instance's files are written; `~/.ros/kai_bringup/<name>` by default. It belongs to the instance: with `generator:=`, any `*.urdf`, `model.sdf` and `ros_gz_bridge.yaml` in it are removed first. |
+| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the instance's files are written; `~/.ros/kai_bringup/<name>` by default. It belongs to the instance: with `generator:=`, any `*.urdf`, `model.sdf`, `ros_gz_bridge.yaml` and `sonar_bridge.yaml` in it are removed first. |
 | `use_composition` | `true` | Load the bridge and state publisher into `container_name`. |
 | `container_name` | `ros_gz_container` | The simulation launch's container. |
 
