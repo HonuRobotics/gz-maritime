@@ -863,6 +863,55 @@ TEST_F(SonarSystem, SetRateChangesTheRate)
 }
 
 //////////////////////////////////////////////////
+// A rate set between two pings of the new grid: the first ping is the first
+// one due after the change, not the one after it. With the on-demand events
+// the rendering thread sees the change only in a frame, so one is asked for.
+TEST_F(SonarSystem, ARateChangeKeepsItsFirstPing)
+{
+  constexpr double kNewRate = 15.0;
+  Step(100);
+  // Well inside a period of the new grid, so the first ping after the change
+  // is not due at the very next step.
+  const auto period = Due(1, kNewRate);
+  while (Now() % period < period / 4 || Now() % period > 3 * period / 4)
+    Step(1);
+  Settle(*pings);
+  pings->Clear();
+  msgs::Double rate;
+  rate.set_data(kNewRate);
+  ASSERT_TRUE(node->Request(kTopic + "/set_rate", rate));
+  // A oneway request: give the server's transport thread time to take it
+  // before the next step.
+  std::this_thread::sleep_for(std::chrono::milliseconds(300));
+  const auto changed = Now();
+  std::uint64_t first = 0;
+  while (Due(first, kNewRate) <= changed)
+    ++first;
+  Step(500);
+  Settle(*pings, kNewRate);
+  const auto got = pings->Images();
+  ASSERT_FALSE(got.empty());
+  EXPECT_EQ(first, got.front().ping)
+    << "rate set at " << changed << " ns; the first ping came at "
+    << got.front().stamp << " ns, a period after the one due at "
+    << Due(first, kNewRate) << " ns";
+  // 15 Hz does not fall on the 1 ms steps: each ping is stamped with the
+  // first step at or after its due time, and none is skipped.
+  for (std::size_t i = 0; i < got.size(); ++i)
+  {
+    const auto late = got[i].stamp - Due(got[i].ping, kNewRate);
+    EXPECT_TRUE(late >= 0 && late < 1'000'000)
+      << "ping " << got[i].ping << " stamped " << got[i].stamp << " ns";
+    if (i > 0)
+      EXPECT_EQ(got[i - 1].ping + 1, got[i].ping);
+  }
+
+  rate.set_data(kRate);
+  ASSERT_TRUE(node->Request(kTopic + "/set_rate", rate));
+  Window(*pings, 200);
+}
+
+//////////////////////////////////////////////////
 // A rate too small to schedule is held at the floor, 0.001 Hz: the server
 // keeps stepping, where 1e-11 Hz once overflowed the due times and hung it;
 // and the sonar comes back on the grid when a rate is set again.

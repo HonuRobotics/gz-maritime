@@ -349,16 +349,16 @@ class SonarPrivate
   /// \param[in] _all True to resolve all of them.
   public: void FindVisuals(const EntityComponentManager &_ecm, bool _all);
 
+  /// \brief Whether this step needs a frame: a sonar that pings in it, a
+  /// rate change, or a request that the rendering thread has not taken or
+  /// that waits for a later frame. Only with the on-demand render events;
+  /// otherwise every step renders. Simulation thread, in PreUpdate.
+  /// \return True to ask for a frame
+  public: bool FrameWanted();
+
   /// \brief Rendering thread callbacks.
   public: void OnSceneUpdate();
   public: void OnPreRender();
-
-  /// \brief Whether this step needs a frame: a sonar that pings in it, or
-  /// a request that the rendering thread has not taken. Only with the
-  /// on-demand render events; otherwise every step renders. Simulation
-  /// thread, in PreUpdate.
-  /// \return True to ask for a frame
-  public: bool FrameWanted();
   public: void OnRender();
   public: void OnTeardown();
 
@@ -454,6 +454,10 @@ class SonarPrivate
   /// joined, or -1 while that is not so; for the missing-Sensors warning,
   /// given once.
   public: nanoseconds waitingSince{-1};
+  /// \brief Whether a request taken by the rendering thread waits for a
+  /// frame later than the last one (its stamp is after that frame's time):
+  /// with the on-demand events, FrameWanted asks for that frame.
+  public: std::atomic<bool> laterFrameWanted{false};
   public: bool warnedNoRender{false};
 
   // ---- rendering thread
@@ -915,20 +919,19 @@ bool SonarPrivate::FrameWanted()
   // The same grid as OnRender: a ping is due in the frame of the first step
   // at or after its due time. A rate change or a reset (time going back)
   // starts the grid over, as there.
-  for (auto it = this->nextPings.begin(); it != this->nextPings.end();)
+  // Forget the sonars that are gone.
+  auto forgetGone = [this](auto &_bySonar)
   {
-    if (this->sonars.count(it->first) == 0u)
-      it = this->nextPings.erase(it);
-    else
-      ++it;
-  }
-  for (auto it = this->pinging.begin(); it != this->pinging.end();)
-  {
-    if (this->sonars.count(it->first) == 0u)
-      it = this->pinging.erase(it);
-    else
-      ++it;
-  }
+    for (auto it = _bySonar.begin(); it != _bySonar.end();)
+    {
+      if (this->sonars.count(it->first) == 0u)
+        it = _bySonar.erase(it);
+      else
+        ++it;
+    }
+  };
+  forgetGone(this->nextPings);
+  forgetGone(this->pinging);
   for (const auto &[entity, sonar] : this->sonars)
   {
     const double rate = sonar->Rate();
@@ -942,6 +945,10 @@ bool SonarPrivate::FrameWanted()
     {
       next = FirstPingAt(this->now, rate);
       nextRate = rate;
+      // A frame now, in which the rendering thread moves to the new grid:
+      // without it, it would only see the change in the frame of the first
+      // new ping, and start from the ping after.
+      wanted = true;
     }
     // As OnRender: off or unwatched, no frame for its pings; but a frame
     // when that changes, for the rendering thread to see it.
@@ -960,7 +967,7 @@ bool SonarPrivate::FrameWanted()
     if (pings)
       wanted = true;
   }
-  if (wanted)
+  if (wanted || this->laterFrameWanted)
     return true;
   std::lock_guard<std::mutex> lock(this->mutex);
   return !this->rigRequests.empty() || !this->rigRemovals.empty() ||
@@ -1393,6 +1400,17 @@ void SonarPrivate::OnPreRender()
       ++it;
     }
   }
+
+  // What waits for a later frame than this one; what waits for a rendering
+  // visual retries in the frames asked for anyway, as the pings'.
+  auto later = [t](const auto &_waiting)
+  {
+    return std::any_of(_waiting.begin(), _waiting.end(),
+      [t](const auto &_w) { return _w.stamp > t; });
+  };
+  this->laterFrameWanted = later(this->waitingRigs) ||
+    later(this->waitingMarks) || later(this->waitingRemovals) ||
+    later(this->waitingTables);
 }
 
 //////////////////////////////////////////////////
