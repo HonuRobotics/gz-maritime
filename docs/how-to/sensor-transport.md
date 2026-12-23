@@ -84,6 +84,16 @@ The BlueBoat's stereo camera at that size is most of the load; the drone or the
 submarine alone holds real time in the `gpu` mode. The camera effects cost little in
 any mode.
 
+The frames delivered are limited by the subscriber, one process reading every camera
+in CPU memory with the sensor data QoS (best effort): in every row where it reads CPU
+copies it gets a small share of the frames, and the one that reads CUDA gets them all,
+so that column says more about such a subscriber than about the transport.
+
+On Jetty, which Lyrical ships, there is no on demand rendering and the order is the
+other way round for `cpu`: with the vehicles' own sensors, on a laptop, the bridge runs
+at a real time factor of 1.00 with nobody listening and 0.57 with five subscribers;
+`cpu`, 0.53 and 0.50.
+
 ## Limits
 
 - Without on demand rendering the plugin is slower than the bridge (see
