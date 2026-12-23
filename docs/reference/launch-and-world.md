@@ -71,8 +71,8 @@ Needs bluerobotics_models and holybro_models in the workspace.
 | `gazebo_gui` | `true` | Start the Gazebo GUI. |
 | `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
 | `vehicles` | `blueboat,bluerov2,x500` | The vehicles to spawn, comma separated. |
-| `poses` | | Other start poses, `<vehicle>:<x>,<y>,<z>,<yaw>;...`, as at course `a` (moved with `course`); the others keep the pontoon. |
-| `config_dir` | | A directory of `<vehicle>.yaml` and `<vehicle>_accessories.yaml` to read instead of `config/robotx_2026/`. |
+| `poses` | | Other start poses, `<vehicle>:<x>,<y>,<z>,<yaw>;...`, finite numbers, as at course `a` (moved with `course`); the others keep the pontoon. A pose for a vehicle not in `vehicles` is ignored, with a warning. |
+| `config_dir` | | A directory of `<vehicle>.yaml` and `<vehicle>_accessories.yaml` to read instead of `config/robotx_2026/`. A vehicle without its `<vehicle>.yaml` stops the launch; one without its accessories file is spawned without them, with a warning. |
 | `world` | `robotx_2026.sdf` | Another file of the course, for measurements. |
 | `sensor_transport` | `bridge` | How the cameras and lidars reach ROS 2: `bridge` (`ros_gz_bridge`), or `cpu` / `gpu` (gz_sensors_rosidl_buffer, data in CPU or GPU memory); see [Publish cameras and lidars without the bridge](../how-to/sensor-transport.md). |
 | `cameras` | empty | Every camera's size and rate, `<width>x<height>@<hz>`, for measurements; empty keeps the vehicle's. |
