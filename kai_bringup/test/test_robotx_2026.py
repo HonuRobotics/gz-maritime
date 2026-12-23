@@ -161,7 +161,8 @@ def test_start_poses_are_read_and_bad_ones_refused():
     assert launch_file.start_poses('') == {}
     assert launch_file.start_poses('bluerov2:-46.5,2.5,-4.5,0.2; x500:1,2,3,4') == {
         'bluerov2': (-46.5, 2.5, -4.5, 0.2), 'x500': (1.0, 2.0, 3.0, 4.0)}
-    for bad in ('boat:1,2,3,4', 'x500:1,2,3', 'x500:1,2,3,a', 'x500'):
+    for bad in ('boat:1,2,3,4', 'x500:1,2,3', 'x500:1,2,3,a', 'x500',
+                'blueboat:nan,inf,0,0', 'x500:1,2,-inf,0'):
         with pytest.raises(ValueError, match='poses are'):
             launch_file.start_poses(bad)
 
@@ -192,18 +193,29 @@ def spawns(**arguments):
     return found
 
 
-def test_the_launch_spawns_what_it_is_asked_for_where_it_is_asked():
+def test_the_launch_spawns_what_it_is_asked_for_where_it_is_asked(tmp_path):
     """vehicles:=, poses:= and config_dir:= reach the spawns; the others keep the pontoon."""
     missing = [m for m in (missing_package(p) for p, _, _ in launch_file.VEHICLES.values()) if m]
     if missing:
         pytest.skip(f'the spawns name the vehicle packages: {missing[0]}')
     every = spawns(gazebo_gui='false')
     assert sorted(every) == sorted(launch_file.VEHICLES)
+    for name in ('bluerov2.yaml', 'x500.yaml', 'x500_accessories.yaml'):
+        (tmp_path / name).write_text('{}')
     some = spawns(vehicles='bluerov2,x500', poses='bluerov2:-46.5,2.5,-4.5,0.2',
-                  config_dir='/tmp/configs/')
+                  config_dir=f'{tmp_path}/')
     assert sorted(some) == ['bluerov2', 'x500']
     rov = some['bluerov2']
     assert (rov['x'], rov['y'], rov['z'], rov['yaw']) == ('-46.5', '2.5', '-4.5', '0.2')
-    assert rov['generator'].endswith('--config /tmp/configs/bluerov2.yaml')
-    assert some['x500']['accessories'] == '/tmp/configs/x500_accessories.yaml'
+    assert rov['generator'].endswith(f'--config {tmp_path}/bluerov2.yaml')
+    assert some['x500']['accessories'] == f'{tmp_path}/x500_accessories.yaml'
     assert {k: some['x500'][k] for k in 'xyz'} == {k: every['x500'][k] for k in 'xyz'}
+
+
+def test_a_config_dir_without_a_file(tmp_path):
+    """A vehicle's missing config stops the launch, naming it; missing accessories are skipped."""
+    (tmp_path / 'blueboat.yaml').write_text('{}')
+    configs = launch_file.configs_in(str(tmp_path), ['blueboat'])
+    assert configs == {'blueboat': (str(tmp_path / 'blueboat.yaml'), '')}
+    with pytest.raises(ValueError, match='no x500.yaml'):
+        launch_file.configs_in(str(tmp_path), ['blueboat', 'x500'])

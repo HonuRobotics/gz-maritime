@@ -51,11 +51,13 @@ ros_gz_bridge.yaml and sonar_bridge.yaml from an earlier run are removed.
 --has-bridge, --has-urdf and --has-sonar print true or false for an
 instance already produced, so the launch can skip what a vehicle lacks:
 --has-sonar is true when the generator wrote a sonar_bridge.yaml that lists
-gz topics for kai_sonar_bridge.
+gz topics for kai_sonar_bridge, under a key that its node, /<name>/sonar_bridge,
+reads: `/**`, as the generators write it, or one that names the node.
 """
 
 import argparse
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
@@ -160,13 +162,40 @@ def require_plugin(transport):
                     if package == 'cuda_buffer' else ''))
 
 
-def has_sonar(path):
-    """Return whether a vehicle's sonar_bridge.yaml lists sonars for kai_sonar_bridge."""
+def matches_node(key, node):
+    """
+    Return whether a key of a ROS 2 parameter file applies to a node.
+
+    The key is a node's full name, where `*` stands for one part and `**` for
+    any number; a key without a leading slash is in the root namespace.
+    """
+    key = '/' + str(key).lstrip('/')
+    pattern = ''
+    for part in re.split(r'(\*\*|\*)', key):
+        if part == '**':
+            pattern += '.*'
+        elif part == '*':
+            pattern += '[^/]*'
+        else:
+            pattern += re.escape(part)
+    return re.fullmatch(pattern, node) is not None
+
+
+def has_sonar(path, name):
+    """
+    Return whether a vehicle's sonar_bridge.yaml lists sonars for kai_sonar_bridge.
+
+    Only the keys its node, /<name>/sonar_bridge, reads count: a file keyed
+    `sonar_bridge:` is for a node in the root namespace, and the bridge would
+    start with no topics.
+    """
     if not path.is_file():
         return False
     params = yaml.safe_load(path.read_text()) or {}
+    node_name = f'/{name}/sonar_bridge'
     return any(((node or {}).get('ros__parameters') or {}).get('gz_topics')
-               for node in params.values() if isinstance(node, dict))
+               for key, node in params.items()
+               if isinstance(node, dict) and matches_node(key, node_name))
 
 
 def main(argv=None):
@@ -209,7 +238,7 @@ def main(argv=None):
              'starting with a letter')
     out_dir = pathlib.Path(args.out_dir)
     if args.has_sonar:
-        print('true' if has_sonar(out_dir / 'sonar_bridge.yaml') else 'false')
+        print('true' if has_sonar(out_dir / 'sonar_bridge.yaml', args.name) else 'false')
         return
     if args.has_bridge or args.has_urdf:
         wanted = 'ros_gz_bridge.yaml' if args.has_bridge else 'robot.urdf'
@@ -246,13 +275,20 @@ def main(argv=None):
                                        args.name, args.sensor_transport)
     except sensor_transport.TransportError as e:
         fail(str(e))
+    warning = ''
     if taken:
         mounted.append(f'gz_sensors_rosidl_buffer ({args.sensor_transport}) for '
                        f'{", ".join(taken)}')
+        if sensor_transport.renders_on_demand() is False:
+            # Printed, not sent to stderr: the launch reads this from $(command)
+            warning = (f'\nWARNING: sensor_transport:={args.sensor_transport} is slower than '
+                       "the bridge here: gz_sensors_rosidl_buffer was built without gz-sim's "
+                       'on demand rendering (Gazebo Rotary, gazebosim/gz-sim#4405), so Gazebo '
+                       'updates the scene at every step')
     have = [f for f in ('model.sdf', 'ros_gz_bridge.yaml', 'robot.urdf')
             if (out_dir / f).is_file()]
     print(f'wrote {", ".join(have)} for {args.name} to {out_dir}'
-          + (f', carrying {", ".join(mounted)}' if mounted else ''))
+          + (f', carrying {", ".join(mounted)}' if mounted else '') + warning)
 
 
 if __name__ == '__main__':

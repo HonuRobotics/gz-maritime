@@ -31,7 +31,7 @@ Put it in a `<link>`; the sensor looks along its own x axis, so the pose points 
 
 The sonar draws its view on the Sensors system's rendering thread, and the sonar system owns the water; a world with no sonar pays nothing for it.
 
-The `kai_gazebo` worlds do not load the sonar system yet: add the plugin above to the world. `kai_bringup`'s `spawn_vehicle.launch.xml` starts the bridge when the vehicle's generator writes a `sonar_bridge.yaml` that lists sonars, as the BlueROV2 and BlueBoat generators do; for any other vehicle, run the bridge below.
+The `kai_gazebo` worlds do not load the sonar system yet: add the plugin above to the world. `kai_bringup`'s `spawn_vehicle.launch.xml` starts the bridge when the vehicle's generator writes a `sonar_bridge.yaml` that lists sonars, as the BlueROV2 and BlueBoat generators do; for any other vehicle, run the bridge below. A generator of your own keys that file with `/**`, since the bridge runs in the vehicle's namespace, as `/<name>/sonar_bridge`; a file keyed `sonar_bridge:` is for a node in the root namespace, and the launch does not start the bridge for it.
 
 ## The bridge
 

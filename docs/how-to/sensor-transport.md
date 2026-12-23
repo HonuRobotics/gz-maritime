@@ -26,6 +26,15 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat sensor_transport:=cp
 
 The launch fails at once if a package the transport needs is missing.
 
+```{warning}
+`cpu` and `gpu` are faster than the bridge only on a Gazebo with on demand
+rendering (Gazebo Rotary, gazebosim/gz-sim#4405). Without it, as on Jetty,
+which ROS 2 Lyrical ships, the plugin makes Gazebo update the scene at every
+step: with the three RobotX vehicles and nobody listening, `cpu` runs at a
+real time factor of about 0.5, against 1.0 with the bridge. The spawn then
+prints a warning.
+```
+
 ## What stays the same
 
 - **Topics, types and frames.** The plugin names a sensor's topics as
@@ -77,9 +86,11 @@ any mode.
 
 ## Limits
 
-- Gazebo Rotary (gz-sim with on demand rendering, gazebosim/gz-sim#4405)
-  is needed for the `cpu` mode to cost less than the bridge: without it the
-  plugin makes Gazebo update the scene at every step.
+- Without on demand rendering the plugin is slower than the bridge (see
+  the warning above).
+- `cameras` and `camera_plugins` edit only the files in the instance's
+  directory: a camera in a file the model includes from elsewhere stops the
+  spawn rather than change that file.
 - Viewing a camera in Gazebo's GUI image display goes through
   gz-transport: Gazebo then renders that camera a second time.
 - The sonar, the DVL and the reference underwater camera

@@ -43,12 +43,32 @@ PLUGIN_NAME = 'gz_sensors_rosidl_buffer::RosidlBufferSensors'
 GZ_NS = 'http://gazebosim.org/schema'
 ET.register_namespace('gz', GZ_NS)
 
-# The SDF sensor types the plugin makes (its <sdf_sensors>).
-CAMERAS = {'camera', 'rgbd_camera', 'rgbd', 'depth_camera', 'depth', 'wideanglecamera',
-           'thermal_camera', 'thermal', 'segmentation_camera', 'segmentation',
-           'boundingbox_camera'}
-LIDARS = {'gpu_lidar', 'gpu_ray'}
+# The SDF sensor types the plugin makes (its <sdf_sensors>), with sdformat's
+# aliases, each with the kind of topics it publishes.
+KINDS = {
+    'camera': 'camera', 'wideanglecamera': 'camera', 'wide_angle_camera': 'camera',
+    'thermal_camera': 'camera', 'thermal': 'camera',
+    'depth_camera': 'depth', 'depth': 'depth',
+    'rgbd_camera': 'rgbd', 'rgbd': 'rgbd',
+    'segmentation_camera': 'segmentation', 'segmentation': 'segmentation',
+    'boundingbox_camera': 'boundingbox', 'boundingbox': 'boundingbox',
+    'gpu_lidar': 'lidar', 'gpu_ray': 'lidar',
+}
+CAMERAS = {t for t, kind in KINDS.items() if kind != 'lidar'}
+LIDARS = {t for t, kind in KINDS.items() if kind == 'lidar'}
 TAKEN = CAMERAS | LIDARS
+# A sensor's topics as suffixes of its base topic T, as gz-sensors names them
+# (the table of the plugin's README); '' is T itself.
+SUFFIXES = {
+    'camera': ('',),
+    'depth': ('', '/points'),
+    'rgbd': ('/image', '/depth_image', '/points', '/camera_info'),
+    'segmentation': ('/colored_map', '/labels_map', '/camera_info'),
+    'boundingbox': ('', '_image'),
+    'lidar': ('', '/points'),
+}
+# The kinds whose CameraInfo is next to T: T's last part replaced by camera_info.
+INFO_NEXT_TO_TOPIC = {'camera', 'depth', 'boundingbox'}
 
 
 class TransportError(Exception):
@@ -75,19 +95,25 @@ def sensor_topics(sensor):
 
 
 def owns(sensor, link, gz_topic):
-    """Return whether a gz topic is one of a sensor's, as gz-sensors names them."""
+    """
+    Return whether a gz topic is one of a sensor's, as gz-sensors names them.
+
+    Only the sensor's own topics count, not every topic under its topic: an
+    IMU on <camera>/imu is not the camera's.
+    """
     topic, info = sensor_topics(sensor)
     gz = ros_name(gz_topic)
-    if topic and topic != '__default__':
-        base = ros_name(topic)
-        if gz == base or gz.startswith(base + '/') or gz == base + '_image':
-            return True
-        # A camera's CameraInfo is next to its image
-        if gz == ros_name(posixpath.dirname(base) + '/camera_info'):
-            return True
-    elif f'/link/{link}/sensor/{sensor.get("name")}/' in gz + '/':
+    if info and gz == ros_name(info):
         return True
-    return bool(info) and gz == ros_name(info)
+    if not topic or topic == '__default__':
+        # Gazebo's default topics are under the sensor's scoped name
+        return f'/link/{link}/sensor/{sensor.get("name")}/' in gz + '/'
+    kind = KINDS[sensor.get('type')]
+    base = ros_name(topic)
+    names = {ros_name(base + suffix) for suffix in SUFFIXES[kind]}
+    if not info and kind in INFO_NEXT_TO_TOPIC:
+        names.add(ros_name(posixpath.dirname(base) + '/camera_info'))
+    return gz in names
 
 
 def model_files(model_path):
@@ -122,15 +148,30 @@ def write(path, tree):
 
 
 def edit_cameras(model_path, size_rate='', plugins_xml=''):
-    """Set every camera's size and rate and add plugins to them, in the instance's files."""
+    """
+    Set every camera's size and rate and add plugins to them, in the instance's files.
+
+    Only files in the instance's directory, that of model_path, are edited: a
+    camera in a file it includes from elsewhere (a package's share, a source
+    tree) is refused rather than changed there.
+    """
+    instance_dir = Path(model_path).resolve().parent
+    changed = []
     for path, tree in model_files(model_path):
-        changed = False
+        edited = False
         if size_rate:
-            changed |= set_cameras(tree.getroot(), size_rate) > 0
+            edited |= set_cameras(tree.getroot(), size_rate) > 0
         if plugins_xml:
-            changed |= bool(add_camera_plugins(tree.getroot(), plugins_xml))
-        if changed:
-            write(path, tree)
+            edited |= bool(add_camera_plugins(tree.getroot(), plugins_xml))
+        if not edited:
+            continue
+        if not path.is_relative_to(instance_dir):
+            raise TransportError(
+                f'{path} has cameras, but it is not in the instance directory '
+                f"{instance_dir}: cameras and camera_plugins only edit the instance's files")
+        changed.append((path, tree))
+    for path, tree in changed:
+        write(path, tree)
 
 
 def taken_sensors(model):
@@ -192,6 +233,25 @@ def add_camera_plugins(model, plugins_xml):
             sensor.append(ET.fromstring(ET.tostring(plugin)))
         changed.append(sensor.get('name'))
     return changed
+
+
+def renders_on_demand():
+    """
+    Return whether the installed plugin was built with gz-sim's on demand rendering.
+
+    Without it (gazebosim/gz-sim#4405, Gazebo Rotary) the plugin makes Gazebo
+    update the scene at every step, and cpu or gpu are slower than the bridge.
+    None when the plugin is not found.
+    """
+    from ament_index_python.packages import get_package_prefix, PackageNotFoundError
+    try:
+        prefix = Path(get_package_prefix('gz_sensors_rosidl_buffer'))
+    except PackageNotFoundError:
+        return None
+    library = prefix / 'lib' / f'lib{PLUGIN_FILE}.so'
+    if not library.is_file():
+        return None
+    return b'OnDemandRenderTag' in library.read_bytes()
 
 
 def apply(model_path, bridge_path, name, transport, storage='cuda'):
