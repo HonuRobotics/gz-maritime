@@ -103,13 +103,15 @@ def test_model_alone_is_enough(tmp_path):
     assert sorted(p.name for p in out.iterdir()) == ['model.sdf']
 
 
-def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py', sonar=None):
+def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py', sonar=None,
+                   sonar_key='/**'):
     """
     Write a generator following the contract: `--name N --out-dir D` fills D.
 
     It writes model.sdf, a Gazebo flavoured URDF copy, the URDF named `urdf`
     (none when it is None), the bridge config when `bridge` is true, and a
-    sonar_bridge.yaml with these gz topics when `sonar` is a list.
+    sonar_bridge.yaml with these gz topics when `sonar` is a list, under
+    `sonar_key`, `/**` as the real generators write it.
     """
     lines = [
         f'#!{sys.executable}',
@@ -123,7 +125,7 @@ def fake_generator(directory, urdf='boat.urdf', bridge=True, script='generate.py
         lines.append(f"(out / 'ros_gz_bridge.yaml').write_text("
                      f"{yaml.safe_dump(BRIDGE)!r}.replace('@name@', name))")
     if sonar is not None:
-        params = {'sonar_bridge': {'ros__parameters': {'gz_topics': sonar}}}
+        params = {sonar_key: {'ros__parameters': {'gz_topics': sonar}}}
         lines.append(f"(out / 'sonar_bridge.yaml').write_text({yaml.safe_dump(params)!r})")
     if urdf is not None:
         stem = urdf.removesuffix('.urdf')
@@ -201,6 +203,20 @@ def test_sonars_to_bridge_are_said_and_not_kept_for_the_next_run(tmp_path):
     model, _, _ = source_files(tmp_path)
     run('--name', 'rov', '--xacro', str(model), '--out-dir', str(instance))
     assert has_sonar('rov') == 'false'
+
+
+def test_sonars_count_only_under_a_key_the_bridge_reads(tmp_path):
+    """The bridge runs as /<name>/sonar_bridge: a key for another node lists nothing for it."""
+    instance = tmp_path / 'v'
+    for key, expected in [('/**', 'true'), ('/rov/sonar_bridge', 'true'),
+                          ('/**/sonar_bridge', 'true'), ('/*/sonar_bridge', 'true'),
+                          ('sonar_bridge', 'false'), ('/sonar_bridge', 'false'),
+                          ('/boat/sonar_bridge', 'false'), ('/rov/other', 'false')]:
+        script = fake_generator(tmp_path, script='keyed.py', sonar=['/rov/sonar'],
+                                sonar_key=key)
+        run('--name', 'rov', '--generator', str(script), '--out-dir', str(instance))
+        out = run('--name', 'rov', '--out-dir', str(instance), '--has-sonar')
+        assert out.stdout.strip() == expected, key
 
 
 def test_bad_input_is_refused(tmp_path):
