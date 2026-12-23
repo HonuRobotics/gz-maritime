@@ -266,7 +266,7 @@ struct Rig
   /// changes (its set_rate service), next is recomputed on the new grid.
   double rate{0.0};
   nanoseconds lastStamp{-1};
-  /// \brief What the sonar did at its last due time, to say when it changes.
+  /// \brief What the sonar did at its last frame, to say when it changes.
   enum class State {kNew, kPinging, kUnwatched, kOff};
   State state{State::kNew};
 };
@@ -352,6 +352,13 @@ class SonarPrivate
   /// \brief Rendering thread callbacks.
   public: void OnSceneUpdate();
   public: void OnPreRender();
+
+  /// \brief Whether this step needs a frame: a sonar that pings in it, or
+  /// a request that the rendering thread has not taken. Only with the
+  /// on-demand render events; otherwise every step renders. Simulation
+  /// thread, in PreUpdate.
+  /// \return True to ask for a frame
+  public: bool FrameWanted();
   public: void OnRender();
   public: void OnTeardown();
 
@@ -407,6 +414,13 @@ class SonarPrivate
   public: std::vector<Entity> removedSensors;
   public: std::vector<Entity> newVisuals;
   public: std::map<Entity, std::shared_ptr<SonarSensor>> sonars;
+  /// \brief Each sonar's next ping on its rate grid, and that rate, as the
+  /// rendering thread counts them (Rig::next): the frames to ask for.
+  public: std::map<Entity, std::pair<std::uint64_t, double>> nextPings;
+  /// \brief Whether each sonar pinged (on, and watched or always pinging)
+  /// at the last step: a change asks for a frame, in which the rendering
+  /// thread sees it and says so.
+  public: std::map<Entity, bool> pinging;
   public: std::chrono::nanoseconds now{0};
   /// \brief Counts rig requests and removals; see StampedRemoval.
   public: std::uint64_t order{0};
@@ -529,9 +543,10 @@ void Sonar::Configure(const Entity &_entity,
   d.table = table;
   d.renderTable = table;
 
-  // Only the scene update and teardown now. The render events make the
-  // rendering thread run every step, so they are joined from the scene
-  // update, on the rendering thread, once a sonar exists.
+  // Only the scene update and teardown now. The render events are joined
+  // from the scene update, on the rendering thread, once a sonar exists:
+  // the on-demand ones where gz-sim has them, or PreRender and Render,
+  // which make the rendering thread run every step.
   d.sceneUpdateConn = _eventMgr.Connect<events::SceneUpdate>(
     [&d]() { d.OnSceneUpdate(); });
   d.teardownConn = _eventMgr.Connect<events::RenderTeardown>(
@@ -577,7 +592,7 @@ void Sonar::PreUpdate(const UpdateInfo &_info, EntityComponentManager &_ecm)
   // With no stock rendering sensor in the world, the Sensors system has no
   // reason to render until asked: at the start, and again whenever a sonar
   // appears after the events were left because the last one had gone.
-  if (d.haveSonars && !d.renderJoined)
+  if ((d.haveSonars && !d.renderJoined) || d.FrameWanted())
     d.events->Emit<events::ForceRender>();
 }
 
@@ -893,6 +908,69 @@ void SonarPrivate::FindVisuals(const EntityComponentManager &_ecm, bool _all)
 }
 
 //////////////////////////////////////////////////
+bool SonarPrivate::FrameWanted()
+{
+#ifdef GZ_SONAR_HAVE_ON_DEMAND_RENDER
+  bool wanted = false;
+  // The same grid as OnRender: a ping is due in the frame of the first step
+  // at or after its due time. A rate change or a reset (time going back)
+  // starts the grid over, as there.
+  for (auto it = this->nextPings.begin(); it != this->nextPings.end();)
+  {
+    if (this->sonars.count(it->first) == 0u)
+      it = this->nextPings.erase(it);
+    else
+      ++it;
+  }
+  for (auto it = this->pinging.begin(); it != this->pinging.end();)
+  {
+    if (this->sonars.count(it->first) == 0u)
+      it = this->pinging.erase(it);
+    else
+      ++it;
+  }
+  for (const auto &[entity, sonar] : this->sonars)
+  {
+    const double rate = sonar->Rate();
+    if (rate <= 0.0)
+      continue;
+    auto [it, added] = this->nextPings.try_emplace(entity,
+      FirstPingAt(this->now, rate), rate);
+    auto &[next, nextRate] = it->second;
+    if (!added && (rate != nextRate ||
+                   (next > 0 && DueTime(next - 1, rate) > this->now)))
+    {
+      next = FirstPingAt(this->now, rate);
+      nextRate = rate;
+    }
+    // As OnRender: off or unwatched, no frame for its pings; but a frame
+    // when that changes, for the rendering thread to see it.
+    const bool pings = sonar->IsActive() &&
+      (sonar->AlwaysPing() || sonar->HasConnections());
+    auto [state, first] = this->pinging.try_emplace(entity, pings);
+    if (!first && state->second != pings)
+    {
+      state->second = pings;
+      wanted = true;
+    }
+    if (DueTime(next, rate) > this->now)
+      continue;
+    while (DueTime(next, rate) <= this->now)
+      ++next;
+    if (pings)
+      wanted = true;
+  }
+  if (wanted)
+    return true;
+  std::lock_guard<std::mutex> lock(this->mutex);
+  return !this->rigRequests.empty() || !this->rigRemovals.empty() ||
+    !this->markRequests.empty() || !this->tableRequests.empty();
+#else
+  return false;
+#endif
+}
+
+//////////////////////////////////////////////////
 void SonarPrivate::OnSceneUpdate()
 {
   if (this->renderConn)
@@ -914,10 +992,21 @@ void SonarPrivate::OnSceneUpdate()
     return;
   // Joined here, on the rendering thread, so the emits that run on this
   // thread never race the connection.
+#ifdef GZ_SONAR_HAVE_ON_DEMAND_RENDER
+  // The on-demand events: PreUpdate asks for the frames the sonars need
+  // (SonarPrivate::FrameWanted), and the Sensors system renders no other
+  // frame for them.
+  this->preRenderConn = this->events->Connect<events::OnDemandPreRender>(
+    [this]() { this->OnPreRender(); });
+  this->renderConn = this->events->Connect<events::OnDemandRender>(
+    [this]() { this->OnRender(); });
+#else
+  // While connected, the Sensors system renders on every step.
   this->preRenderConn = this->events->Connect<events::PreRender>(
     [this]() { this->OnPreRender(); });
   this->renderConn = this->events->Connect<events::Render>(
     [this]() { this->OnRender(); });
+#endif
   this->renderJoined = true;
   gzdbg << "Sonar: joined the render events\n";
 }
@@ -1323,9 +1412,6 @@ void SonarPrivate::OnRender()
       rig.next = FirstPingAt(t, rate);
       rig.rate = rate;
     }
-    const auto due = DueTime(rig.next, rate);
-    if (t < due)
-      continue;
     // Off (its enable service) or nobody listening: skip this ping's render
     // and model, but keep to the rate grid so ping numbers stay tied to time.
     // HasConnections is gz-transport's word; a sonar with <always_ping> does
@@ -1335,6 +1421,7 @@ void SonarPrivate::OnRender()
     const Rig::State state = !sonar.IsActive() ? Rig::State::kOff :
       sonar.AlwaysPing() || sonar.HasConnections() ? Rig::State::kPinging :
       Rig::State::kUnwatched;
+    const bool wasPinging = rig.state == Rig::State::kPinging;
     if (state != rig.state)
     {
       rig.state = state;
@@ -1343,6 +1430,23 @@ void SonarPrivate::OnRender()
                 state == Rig::State::kOff ? "off, not pinging" :
                 "no subscriber, not pinging") << "\n";
     }
+    // With the on-demand render events, steps go by without a frame: the
+    // pings due in them are skipped as frames at every step would have
+    // skipped them. Not pinging until now, every ping due before this frame
+    // went by; pinging, all but the last one due, which is this frame's.
+    // With a frame at every step this skips nothing.
+    if (!wasPinging)
+    {
+      while (DueTime(rig.next, rate) < t)
+        ++rig.next;
+    }
+    else
+    {
+      while (DueTime(rig.next + 1, rate) <= t)
+        ++rig.next;
+    }
+    if (t < DueTime(rig.next, rate))
+      continue;
     if (state != Rig::State::kPinging)
     {
       while (DueTime(rig.next, rate) <= t)

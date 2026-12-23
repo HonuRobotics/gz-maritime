@@ -60,6 +60,7 @@
 #include <gz/sim/Server.hh>
 #include <gz/sim/ServerConfig.hh>
 #include <gz/sim/System.hh>
+#include <gz/sim/rendering/Events.hh>
 #include <gz/transport/Node.hh>
 #include <spdlog/sinks/base_sink.h>
 
@@ -304,8 +305,15 @@ const char *const kNoSensorsWarning = "no frame rendered";
 
 /// \brief Sim time as the server's last step saw it, read from inside the
 /// server so the test never has to keep its own count across a reset.
-class Clock : public sim::System, public sim::ISystemPostUpdate
+class Clock : public sim::System, public sim::ISystemPostUpdate,
+  public sim::ISystemReset
 {
+  // Documentation inherited. Nothing to do; without it a world reset drops
+  // the system (gz-sim cannot make an in-memory system again), and `now`
+  // stops.
+  public: void Reset(const sim::UpdateInfo &,
+    sim::EntityComponentManager &) override {}
+
   // Documentation inherited
   public: void PostUpdate(const sim::UpdateInfo &_info,
     const sim::EntityComponentManager &) override
@@ -315,6 +323,34 @@ class Clock : public sim::System, public sim::ISystemPostUpdate
   }
 
   public: std::atomic<std::int64_t> now{0};
+};
+
+//////////////////////////////////////////////////
+/// \brief Counts the frames that the Sensors system renders, without
+/// asking for any: on the on-demand event, which does not make it render
+/// every step.
+class Frames : public sim::System, public sim::ISystemConfigure,
+  public sim::ISystemReset
+{
+  // Documentation inherited. Nothing to do, see Clock.
+  public: void Reset(const sim::UpdateInfo &,
+    sim::EntityComponentManager &) override {}
+
+  // Documentation inherited
+  public: void Configure(const sim::Entity &,
+    const std::shared_ptr<const sdf::Element> &,
+    sim::EntityComponentManager &, sim::EventManager &_eventMgr) override
+  {
+#ifdef GZ_SONAR_HAVE_ON_DEMAND_RENDER
+    this->conn = _eventMgr.Connect<sim::events::OnDemandPostRender>(
+      [this]() { ++this->count; });
+#else
+    (void)_eventMgr;
+#endif
+  }
+
+  public: std::atomic<std::uint64_t> count{0};
+  private: common::ConnectionPtr conn;
 };
 
 //////////////////////////////////////////////////
@@ -415,6 +451,8 @@ class SonarSystem : public ::testing::Test
     server = std::make_unique<sim::Server>(config);
     clock = std::make_shared<Clock>();
     server->AddSystem(clock);
+    frames = std::make_shared<Frames>();
+    server->AddSystem(frames);
 
     // Rendering starts on its own thread; step until the first ping.
     const auto end = std::chrono::steady_clock::now() + kLimit;
@@ -454,6 +492,7 @@ class SonarSystem : public ::testing::Test
   {
     server.reset();
     clock.reset();
+    frames.reset();
     spawned.reset();
     pings.reset();
     node.reset();
@@ -614,6 +653,7 @@ class SonarSystem : public ::testing::Test
 
   protected: static std::unique_ptr<sim::Server> server;
   protected: static std::shared_ptr<Clock> clock;
+  protected: static std::shared_ptr<Frames> frames;
   protected: static std::unique_ptr<Pings> pings;
   protected: static std::unique_ptr<Pings> spawned;
   protected: static std::unique_ptr<transport::Node> node;
@@ -623,6 +663,7 @@ class SonarSystem : public ::testing::Test
 
 std::unique_ptr<sim::Server> SonarSystem::server;
 std::shared_ptr<Clock> SonarSystem::clock;
+std::shared_ptr<Frames> SonarSystem::frames;
 std::unique_ptr<Pings> SonarSystem::pings;
 std::unique_ptr<Pings> SonarSystem::spawned;
 std::unique_ptr<transport::Node> SonarSystem::node;
@@ -655,6 +696,25 @@ TEST_F(SonarSystem, PingsOnTheRateGrid)
   const auto got = Window(*pings, 2000);
   EXPECT_EQ(50u, got.size());
   EXPECT_EQ("", OnGrid(got, kRate));
+}
+
+//////////////////////////////////////////////////
+// The system asks for the frames that its sonar pings in, so the Sensors
+// system does not render on every step for it: 2 s of 1 ms steps with a
+// 25 Hz sonar render about 50 frames, not 2000.
+TEST_F(SonarSystem, RendersOnlyTheFramesItPingsIn)
+{
+#ifndef GZ_SONAR_HAVE_ON_DEMAND_RENDER
+  GTEST_SKIP() << "gz-sim has no on-demand render events";
+#endif
+  Settle(*pings);
+  const auto before = frames->count.load();
+  Step(2000);
+  Settle(*pings);
+  const auto rendered = frames->count.load() - before;
+  EXPECT_GE(rendered, 45u);
+  EXPECT_LT(rendered, 200u)
+    << "the sonar makes the Sensors system render on every step";
 }
 
 //////////////////////////////////////////////////
