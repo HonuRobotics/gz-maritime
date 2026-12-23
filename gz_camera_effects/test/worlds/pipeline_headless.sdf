@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!--
+  The camera pipeline's system without rendering: no sensors system, so
+  nothing draws, but the topics work and the camera's turning is read.
+
+  * still: a camera that does not move, with a rolling shutter.
+  * spinner: a camera on a link turning about the world's z at 1 rad/s,
+    with a rolling shutter of 20 ms.
+  * global: the same turning camera with no rolling shutter: its turning
+    is not asked for.
+-->
+<sdf version="1.9">
+  <world name="pipeline_headless">
+    <gravity>0 0 0</gravity>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <model name="still"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+        <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraPipeline">
+          <readout_time>0.02</readout_time>
+        </plugin>
+      </sensor></link></model>
+    <model name="spinner"><pose>0 5 1 0 0 0</pose>
+      <joint name="hold" type="fixed"><parent>world</parent><child>base</child></joint>
+      <link name="base"><inertial><mass>1</mass></inertial></link>
+      <link name="link"><inertial><mass>0.1</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz></inertia></inertial>
+        <sensor name="camera" type="camera">
+          <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+          <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraPipeline">
+            <readout_time>0.02</readout_time>
+          </plugin>
+        </sensor></link>
+      <joint name="spin" type="revolute"><parent>base</parent><child>link</child><axis><xyz>0 0 1</xyz></axis></joint>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>spin</joint_name><initial_velocity>1.0</initial_velocity>
+      </plugin>
+    </model>
+    <model name="global"><pose>0 10 1 0 0 0</pose>
+      <joint name="hold" type="fixed"><parent>world</parent><child>base</child></joint>
+      <link name="base"><inertial><mass>1</mass></inertial></link>
+      <link name="link"><inertial><mass>0.1</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz></inertia></inertial>
+        <sensor name="camera" type="camera">
+          <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image></camera>
+          <plugin filename="gz-maritime-camera-effects-system" name="gz::sim::maritime::CameraPipeline"/>
+        </sensor></link>
+      <joint name="spin" type="revolute"><parent>base</parent><child>link</child><axis><xyz>0 0 1</xyz></axis></joint>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>spin</joint_name><initial_velocity>1.0</initial_velocity>
+      </plugin>
+    </model>
+  </world>
+</sdf>

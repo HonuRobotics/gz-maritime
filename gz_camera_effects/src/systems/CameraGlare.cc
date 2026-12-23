@@ -35,6 +35,7 @@
 #include <gz/transport/Node.hh>
 #include <sdf/Light.hh>
 
+#include "SetTopic.hh"
 #include "gz/sim/camera_effects/CameraPassClient.hh"
 #include "gz/sim/camera_effects/Glare.hh"
 
@@ -42,36 +43,8 @@ using namespace gz;
 using namespace sim;
 using namespace maritime;
 
-namespace
-{
-/// \brief A message value as a number.
-/// \param[in] _value The value.
-/// \param[out] _out The number.
-/// \return False for a type that is not a number or a value not finite.
-bool Number(const msgs::Any &_value, double &_out)
-{
-  switch (_value.type())
-  {
-    case msgs::Any::DOUBLE: _out = _value.double_value(); break;
-    case msgs::Any::INT32: _out = _value.int_value(); break;
-    case msgs::Any::BOOLEAN: _out = _value.bool_value() ? 1.0 : 0.0; break;
-    default: return false;
-  }
-  return std::isfinite(_out);
-}
-
-/// \brief Messages of the set topic, waiting for the next step. The
-/// topic's callback holds it by a shared pointer, so a message that comes
-/// while the system goes away has somewhere to land.
-struct Mailbox
-{
-  /// \brief Guards the messages.
-  std::mutex mutex;
-
-  /// \brief In the order they came; at most 64 wait.
-  std::vector<msgs::Param> messages;
-};
-}  // namespace
+using set_topic::Mailbox;
+using set_topic::Number;
 
 class gz::sim::maritime::CameraGlarePrivate
 {

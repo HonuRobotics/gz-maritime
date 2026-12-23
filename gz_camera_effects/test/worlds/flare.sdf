@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!--
+  gz-sim's own lens flare, on a camera that a pass of ours joins later: a
+  dark world with a sun ahead along +x, atan(0.2) up.
+
+  * flared: a camera looking at the sun, with gz-sim's LensFlare. The test
+    adds a glare to it while the world runs, which goes in front of the
+    flare.
+  * reference: the same view, without the flare.
+-->
+<sdf version="1.9">
+  <world name="flare">
+    <physics name="p" type="ignored"><max_step_size>0.001</max_step_size><real_time_factor>0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <scene><ambient>0.1 0.1 0.1 1</ambient><background>0 0 0 1</background><grid>false</grid></scene>
+    <light type="directional" name="sun">
+      <direction>-1 0 -0.2</direction>
+      <diffuse>1 1 1 1</diffuse>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <model name="ground"><static>true</static><link name="l"><visual name="v">
+      <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+      <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse><specular>0 0 0 1</specular></material>
+    </visual></link></model>
+    <model name="flared"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/flare/flared</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+        <plugin filename="gz-sim-lens-flare-system" name="gz::sim::systems::LensFlare">
+          <scale>1</scale>
+          <color>3 3 3</color>
+        </plugin>
+      </sensor></link></model>
+    <model name="reference"><static>true</static><pose>0 0 1 0 0 0</pose>
+      <link name="link"><sensor name="reference" type="camera">
+        <topic>/flare/reference</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+      </sensor></link></model>
+  </world>
+</sdf>

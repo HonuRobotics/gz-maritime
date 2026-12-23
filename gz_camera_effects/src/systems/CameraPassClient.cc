@@ -138,6 +138,12 @@ std::string ShaderDir()
 //////////////////////////////////////////////////
 CameraPassClient::~CameraPassClient()
 {
+  // A scene update that starts from here, one already past its connection
+  // when it is cut, does nothing.
+  {
+    const std::lock_guard<std::mutex> lock(this->sceneMutex);
+    this->closing = true;
+  }
   // No more scene updates, then wait for one in progress, which
   // Event::Disconnect does not; then the pass lets go, waiting for a call
   // in progress: from here nothing on the render thread calls back. The
@@ -260,7 +266,7 @@ void CameraPassClient::OnSceneUpdate()
 {
   // Held for the whole update: the destructor waits for it
   const std::lock_guard<std::mutex> sceneLock(this->sceneMutex);
-  if (!this->named || this->failed)
+  if (this->closing || !this->named || this->failed)
     return;
   rendering::ScenePtr scene = rendering::sceneFromFirstRenderEngine();
   if (!scene || !scene->IsInitialized())
