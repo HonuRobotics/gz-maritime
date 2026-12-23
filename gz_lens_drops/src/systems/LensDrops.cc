@@ -443,6 +443,7 @@ void LensDrops::PostUpdate(const UpdateInfo &_info,
   }
   SetBool(msg, "attached", this->dataPtr->client.Attached());
   SetBool(msg, "drawing", this->dataPtr->client.Drawing());
+  SetInt(msg, "plugin_cameras", this->dataPtr->client.PluginCameras());
   this->dataPtr->statePub.Publish(msg);
 
   this->dataPtr->lastState = _info.simTime;

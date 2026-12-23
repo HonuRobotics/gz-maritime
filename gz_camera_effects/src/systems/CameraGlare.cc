@@ -338,6 +338,8 @@ void CameraGlare::PostUpdate(const UpdateInfo &_info,
   flag("enabled", enabled);
   flag("attached", d.client.Attached());
   flag("drawing", d.client.Drawing());
+  p["plugin_cameras"].set_type(msgs::Any::INT32);
+  p["plugin_cameras"].set_int_value(d.client.PluginCameras());
   d.statePub.Publish(msg);
   d.lastState = _info.simTime;
   d.published = true;
