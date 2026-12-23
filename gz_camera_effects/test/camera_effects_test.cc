@@ -20,7 +20,10 @@
 // spawned at run time. Rendered (test/worlds/glare.sdf): the sun shows
 // where the system says it is, a disabled pass leaves the image as it is,
 // with nothing to draw the pass is off, and a shader that does not compile
-// (test/broken_shaders) turns the pass off, not the camera.
+// (test/broken_shaders) turns the pass off, not the camera. Rendered
+// (test/worlds/twins.sdf): the pass on cameras named as
+// gz_sensors_rosidl_buffer names its own; with a map drawn once
+// (test/worlds/twins_map.sdf), the map on them too.
 //
 // The rendered tests need a GPU; without one no image comes and they
 // skip, unless GZ_CAMERA_EFFECTS_EXPECT_GPU is set, when they fail.
@@ -1318,6 +1321,106 @@ TEST(CameraPipeline, TheElectronicsComeAfterTheGlare)
   std::cout << "order: the dimmed camera has " << median << " of the "
             << "light, over " << ratios.size() << " pixels\n";
   EXPECT_NEAR(median, 0.25, 0.04);
+}
+
+//////////////////////////////////////////////////
+// Rendered: the glare goes on the cameras gz_sensors_rosidl_buffer renders
+// the sensor with, found by their names, rosidl_buffer#<n>_<sensor>
+// (test/worlds/twins.sdf, whose test system makes such cameras as the
+// plugin does): one made with the sensor's, one made after the pass went
+// on Gazebo's camera. Each sees what Gazebo's camera sees, glare included;
+// a camera with another name has no glare. One that goes has its pass let
+// go, and the rest render on.
+TEST(CameraGlare, OnThePluginsCameras)
+{
+  Images images("/twins/into");
+  Images plainImages("/twins/plain");
+  Images early("/twins/early/plugin");
+  Images earlyOther("/twins/early/other");
+  Images late("/twins/late/plugin");
+  Images removedOther("/twins/removed/other");
+  State state(Topic("twins", "into", "state"));
+  auto server = Start("twins.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server,
+      [&]() { return state.Value("attached") == 1.0; }, 20))
+      << "the render pass never went on Gazebo's camera";
+
+  // The removed one went, and the late one came: two left
+  ASSERT_TRUE(StepUntil(*server, [&]()
+      { return late.Count() > 0 && state.Value("plugin_cameras") == 2.0; },
+      60)) << "plugin_cameras " << state.Value("plugin_cameras");
+
+  const auto glared = Frame(*server, images, 3);
+  const auto plain = Frame(*server, plainImages, 2);
+  const auto earlyImage = Frame(*server, early, 2);
+  const auto otherImage = Frame(*server, earlyOther, 2);
+  const auto lateImage = Frame(*server, late, 2);
+  ASSERT_TRUE(glared && plain && earlyImage && otherImage && lateImage);
+  ASSERT_GT(Changed(*glared, *plain), 100) << "no glare to look for";
+
+  // Bytes that differ at all
+  const auto differ = [](const std::string &_a, const std::string &_b)
+  {
+    if (_a.size() != _b.size())
+      return static_cast<int>(std::max(_a.size(), _b.size()));
+    int n{0};
+    for (std::size_t i = 0; i < _a.size(); ++i)
+      n += _a[i] != _b[i] ? 1 : 0;
+    return n;
+  };
+  std::cout << "bytes that differ from Gazebo's image: early "
+            << differ(*glared, *earlyImage) << ", late "
+            << differ(*glared, *lateImage) << "\n";
+  EXPECT_EQ(Changed(*glared, *earlyImage), 0)
+      << "the plugin's camera made with the sensor's has no glare";
+  EXPECT_EQ(Changed(*glared, *lateImage), 0)
+      << "the plugin's camera made later has no glare";
+  EXPECT_EQ(Changed(*plain, *otherImage), 0)
+      << "a camera with another name has the glare";
+
+  // With the plugin's camera gone, the other of its pair renders on
+  const std::uint64_t before = removedOther.Count();
+  ASSERT_TRUE(Frame(*server, removedOther, 3));
+  EXPECT_GE(removedOther.Count(), before + 3);
+}
+
+//////////////////////////////////////////////////
+// Rendered: a pass with a map (test/MapPass.cc, test/worlds/twins_map.sdf)
+// on the plugin's cameras. Its map is drawn once, on the first frame, so
+// the cameras get it only from what the client kept: the one made with the
+// sensor's and the one made long after both show the map as Gazebo's
+// camera does.
+TEST(CameraPassMap, OnThePluginsCameras)
+{
+  Images images("/twins_map/mapped");
+  Images plainImages("/twins_map/plain");
+  Images early("/twins_map/early/plugin");
+  Images late("/twins_map/late/plugin");
+  State state(
+      "/world/twins_map/model/mapped/link/link/sensor/camera/map/state");
+  auto server = Start("twins_map.sdf");
+  const auto first = Frame(*server, images, 3);
+  REQUIRE_RENDERING(first);
+  ASSERT_TRUE(StepUntil(*server, [&]()
+      {
+        return state.Value("attached") == 1.0 && late.Count() > 0 &&
+            state.Value("plugin_cameras") == 2.0;
+      }, 60)) << "attached " << state.Value("attached")
+              << ", plugin_cameras " << state.Value("plugin_cameras");
+
+  const auto mapped = Frame(*server, images, 3);
+  const auto plain = Frame(*server, plainImages, 2);
+  const auto earlyImage = Frame(*server, early, 2);
+  const auto lateImage = Frame(*server, late, 2);
+  ASSERT_TRUE(mapped && plain && earlyImage && lateImage);
+  ASSERT_GT(Changed(*mapped, *plain), 100) << "the map does not show";
+
+  EXPECT_EQ(Changed(*mapped, *earlyImage), 0)
+      << "the plugin's camera made with the sensor's has no map";
+  EXPECT_EQ(Changed(*mapped, *lateImage), 0)
+      << "the plugin's camera made later has no map";
 }
 
 //////////////////////////////////////////////////

@@ -144,3 +144,78 @@ def test_an_instance_carries_what_its_configs_ask_for(vehicle, tmp_path):
     joints = {joint.findtext('child'): joint.findtext('parent')
               for joint in models[0].find('model').findall('joint')}
     assert {name: joints.get(name) for name in mounts} == mounts
+
+
+def test_some_vehicles_are_taken_in_the_launch_order():
+    """vehicles:= keeps the launch's order and refuses a vehicle it does not have."""
+    assert launch_file.wanted_vehicles('x500, bluerov2') == ['bluerov2', 'x500']
+    assert launch_file.wanted_vehicles(','.join(launch_file.VEHICLES)) == \
+        list(launch_file.VEHICLES)
+    for bad in ('', 'boat', 'bluerov2,boat'):
+        with pytest.raises(ValueError, match='vehicles are some of'):
+            launch_file.wanted_vehicles(bad)
+
+
+def test_start_poses_are_read_and_bad_ones_refused():
+    """poses:= gives four numbers per vehicle; anything else stops the launch."""
+    assert launch_file.start_poses('') == {}
+    assert launch_file.start_poses('bluerov2:-46.5,2.5,-4.5,0.2; x500:1,2,3,4') == {
+        'bluerov2': (-46.5, 2.5, -4.5, 0.2), 'x500': (1.0, 2.0, 3.0, 4.0)}
+    for bad in ('boat:1,2,3,4', 'x500:1,2,3', 'x500:1,2,3,a', 'x500',
+                'blueboat:nan,inf,0,0', 'x500:1,2,-inf,0'):
+        with pytest.raises(ValueError, match='poses are'):
+            launch_file.start_poses(bad)
+
+
+def spawns(**arguments):
+    """Return {name: launch arguments} of the spawns robotx() makes with these arguments."""
+    from launch import LaunchContext
+    from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+    from launch.utilities import normalize_to_list_of_substitutions, perform_substitutions
+
+    def text(value):
+        return perform_substitutions(context, normalize_to_list_of_substitutions(value))
+
+    context = LaunchContext()
+    # The launch's own defaults, then the arguments
+    for action in launch_file.generate_launch_description().entities:
+        if isinstance(action, DeclareLaunchArgument):
+            context.launch_configurations[action.name] = text(action.default_value)
+    context.launch_configurations.update(arguments)
+    found = {}
+    for action in launch_file.robotx(context):
+        if not isinstance(action, GroupAction):
+            continue
+        [include] = [a for a in action.get_sub_entities()
+                     if isinstance(a, IncludeLaunchDescription)]
+        args = {text(k): text(v) for k, v in include.launch_arguments}
+        found[args['name']] = args
+    return found
+
+
+def test_the_launch_spawns_what_it_is_asked_for_where_it_is_asked(tmp_path):
+    """vehicles:=, poses:= and config_dir:= reach the spawns; the others keep the pontoon."""
+    missing = [m for m in (missing_package(p) for p, _, _ in launch_file.VEHICLES.values()) if m]
+    if missing:
+        pytest.skip(f'the spawns name the vehicle packages: {missing[0]}')
+    every = spawns(gazebo_gui='false')
+    assert sorted(every) == sorted(launch_file.VEHICLES)
+    for name in ('bluerov2.yaml', 'x500.yaml', 'x500_accessories.yaml'):
+        (tmp_path / name).write_text('{}')
+    some = spawns(vehicles='bluerov2,x500', poses='bluerov2:-46.5,2.5,-4.5,0.2',
+                  config_dir=f'{tmp_path}/')
+    assert sorted(some) == ['bluerov2', 'x500']
+    rov = some['bluerov2']
+    assert (rov['x'], rov['y'], rov['z'], rov['yaw']) == ('-46.5', '2.5', '-4.5', '0.2')
+    assert rov['generator'].endswith(f'--config {tmp_path}/bluerov2.yaml')
+    assert some['x500']['accessories'] == f'{tmp_path}/x500_accessories.yaml'
+    assert {k: some['x500'][k] for k in 'xyz'} == {k: every['x500'][k] for k in 'xyz'}
+
+
+def test_a_config_dir_without_a_file(tmp_path):
+    """A vehicle's missing config stops the launch, naming it; missing accessories are skipped."""
+    (tmp_path / 'blueboat.yaml').write_text('{}')
+    configs = launch_file.configs_in(str(tmp_path), ['blueboat'])
+    assert configs == {'blueboat': (str(tmp_path / 'blueboat.yaml'), '')}
+    with pytest.raises(ValueError, match='no x500.yaml'):
+        launch_file.configs_in(str(tmp_path), ['blueboat', 'x500'])

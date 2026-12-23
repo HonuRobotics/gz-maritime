@@ -51,7 +51,7 @@
   <arg name="container_name" default="ros_gz_container"
        description="The container the simulation launch created"/>
   <arg name="instance_dir" default="$(env ROS_HOME $(env HOME)/.ros)/kai_bringup/$(var name)"
-       description="Where the files of this instance are written; with generator:=, its *.urdf, model.sdf and ros_gz_bridge.yaml are replaced"/>
+       description="Where the files of this instance are written; with generator:=, its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml are replaced"/>
 
   <!-- The instance files, produced now for the name into instance_dir. -->
   <let name="instantiate"
@@ -60,6 +60,7 @@
   <log_info message="$(command '$(var instantiate) --generator &quot;$(var generator)&quot; --xacro &quot;$(var xacro)&quot; --bridge &quot;$(var bridge)&quot; --urdf &quot;$(var urdf)&quot; --accessories &quot;$(var accessories)&quot;')"/>
   <let name="has_bridge" value="$(command '$(var instantiate) --has-bridge')"/>
   <let name="has_urdf" value="$(command '$(var instantiate) --has-urdf')"/>
+  <let name="has_sonar" value="$(command '$(var instantiate) --has-sonar')"/>
 
   <!-- The model, under the instance name, at the pose. create waits for the
        server and, given no world, spawns into the one running. -->
@@ -78,6 +79,12 @@
                    use_composition="$(var use_composition)"/>
   </group>
 
+  <!-- kai_sonar_bridge for the vehicle's sonars (their messages are beyond
+       ros_gz_bridge), when its generator listed any in sonar_bridge.yaml. -->
+  <group if="$(var has_sonar)">
+    <node pkg="kai_sonar_bridge" exec="sonar_bridge" name="sonar_bridge" namespace="$(var name)"
+          output="screen" args="--ros-args --params-file $(var vehicle_dir)/sonar_bridge.yaml"/>
+  </group>
   <!-- robot_state_publisher in the instance namespace, reading
        /<name>/joint_states and prefixing every frame with <name>/. -->
   <group if="$(var has_urdf)">

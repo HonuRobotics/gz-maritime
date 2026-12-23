@@ -167,6 +167,34 @@ if(BUILD_TESTING)
     target_link_libraries(pipeline_test ${PROJECT_NAME}_core)
   endif()
 
+  # A test system that makes cameras as gz_sensors_rosidl_buffer does, for
+  # the pass on them; not installed
+  add_library(twin-cameras-test-system SHARED test/TwinCameras.cc)
+  target_link_libraries(twin-cameras-test-system
+    gz-sim::core
+    gz-plugin::register
+    gz-rendering::gz-rendering
+    gz-common::gz-common
+    gz-transport::core
+    gz-msgs::core)
+
+  # A test system with a pass that has a map, drawn once, and its shaders
+  # in one folder; not installed
+  set(_map_pass_shaders ${CMAKE_CURRENT_BINARY_DIR}/test_shaders)
+  configure_file(share/shaders/camera_pass_vs_330.glsl
+    ${_map_pass_shaders}/camera_pass_vs_330.glsl COPYONLY)
+  configure_file(test/shaders/map_pass_fs_330.glsl
+    ${_map_pass_shaders}/map_pass_fs_330.glsl COPYONLY)
+  add_library(map-pass-test-system SHARED test/MapPass.cc)
+  target_compile_definitions(map-pass-test-system PRIVATE
+    "MAP_PASS_SHADER_DIR=\"${_map_pass_shaders}\"")
+  target_link_libraries(map-pass-test-system
+    ${PROJECT_NAME}
+    gz-sim::core
+    gz-plugin::register
+    gz-transport::core
+    gz-msgs::core)
+
   # The systems in worlds that do not render, and in ones that do (those
   # need a GPU and skip without one)
   ament_add_gtest(camera_effects_test test/camera_effects_test.cc
@@ -178,6 +206,8 @@ if(BUILD_TESTING)
       "TEST_BROKEN_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/broken_shaders\"")
     target_link_libraries(camera_effects_test
       gz-sim::core gz-transport::core gz-msgs::core)
+    add_dependencies(camera_effects_test twin-cameras-test-system
+      map-pass-test-system)
     set_tests_properties(camera_effects_test PROPERTIES
       ENVIRONMENT
         "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_CAMERA_EFFECTS_SHADER_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/shaders")

@@ -18,9 +18,12 @@
 #define GZ_SIM_CAMERA_EFFECTS_CAMERAPASSCLIENT_HH_
 
 #include <atomic>
+#include <cstdint>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #include <gz/common/Event.hh>
 #include <gz/sim/Entity.hh>
@@ -40,9 +43,14 @@ namespace gz::sim::maritime
 /// to PreRender, which would make the sensors update the scene on every
 /// step.
 ///
+/// The pass also goes on every camera gz_sensors_rosidl_buffer renders the
+/// same sensor with (`rosidl_buffer#<n>_<camera name>`), so that the images
+/// it publishes in ROS 2 have the effect too: one pass per camera, fed by the
+/// same callbacks.
+///
 /// Declare it after everything its callbacks use, so it is destroyed
-/// first: its destructor waits for a callback in progress, and none comes
-/// after.
+/// first: its destructor waits for a callback or a scene update in
+/// progress, and none comes after.
 class CameraPassClient
 {
   /// \brief Where a pass goes among its camera's passes, whatever the
@@ -68,7 +76,8 @@ class CameraPassClient
 
   /// \brief Draws the pass's map for a frame, given its simulation time,
   /// s. It returns mapWidth * mapHeight * 2 floats, row 0 at the top,
-  /// valid until the next call, or null if the map did not change.
+  /// valid until the next call that returns one, or null if the map did not
+  /// change. Called once per frame stamp, whatever the cameras.
   public: using Map = std::function<const float *(double)>;
 
   /// \brief Whether the next frame needs the pass.
@@ -150,7 +159,7 @@ class CameraPassClient
   public: double Aspect() const;
   public: double Hfov() const;
 
-  /// \brief Whether the pass is on the camera.
+  /// \brief Whether the pass is on Gazebo's camera.
   /// \return True once attached; false again after the renderer went.
   public: bool Attached() const;
 
@@ -158,14 +167,39 @@ class CameraPassClient
   /// \return True if it was.
   public: bool Drawing() const;
 
+  /// \brief The cameras of gz_sensors_rosidl_buffer the pass is on.
+  /// \return How many.
+  public: int PluginCameras() const;
+
   /// \brief On each scene update, until the pass is on the camera.
   private: void OnSceneUpdate();
 
   /// \brief The renderer is going.
   private: void OnTeardown();
 
-  /// \brief Let go of the pass.
+  /// \brief Let go of the passes.
   private: void Release();
+
+  /// \brief A camera with the pass, and what its pass last saw.
+  private: struct Target
+  {
+    /// \brief The client, for the bridge's callbacks.
+    CameraPassClient *client{nullptr};
+    /// \brief The camera's name in the scene.
+    std::string camera;
+    /// \brief Whether it is one of gz_sensors_rosidl_buffer's.
+    bool plugin{false};
+    /// \brief The bridge's handle of its pass.
+    void *pass{nullptr};
+    /// \brief The map generation its pass has; 0 for none.
+    std::uint64_t mapSeen{0};
+  };
+
+  /// \brief Make a pass and put it on a camera. Render thread.
+  /// \param[in] _camera The camera.
+  /// \param[in] _name Its name in the scene.
+  /// \return False if it could not; logged.
+  private: bool AttachTo(void *_camera, const std::string &_name);
 
   /// \brief The bridge's callbacks.
   private: static const float *PullThunk(void *_context, double _stamp,
@@ -185,22 +219,42 @@ class CameraPassClient
   /// \brief True once named; then cameraName and base never change.
   private: std::atomic<bool> named{false};
 
-  /// \brief The handle of the pass, and what guards it.
+  /// \brief Held by a scene update from start to end, and by the
+  /// destructor, so that it waits for one in progress.
+  private: std::mutex sceneMutex;
+
+  /// \brief The cameras with the pass (Gazebo's, the plugin's), and what
+  /// guards them.
   private: std::mutex passMutex;
-  private: void *pass{nullptr};
+  private: std::vector<std::unique_ptr<Target>> targets;
+
+  /// \brief The map of the last frame drawn: its stamp, the data the map
+  /// callback last gave and how many it gave. Render thread only.
+  private: double mapStamp{-1.0};
+  private: const float *lastMap{nullptr};
+  private: std::uint64_t mapGeneration{0};
+
+  /// \brief The shaders, read once.
+  private: std::string vsText;
+  private: std::string fsText;
+
+  /// \brief The plugin's cameras the pass could not go on, not tried
+  /// again.
+  private: std::vector<std::string> refused;
+
+  /// \brief How many of the plugin's cameras have the pass.
+  private: std::atomic<int> pluginCameras{0};
 
   /// \brief State for the system's report.
   private: std::atomic<bool> attached{false};
   private: std::atomic<bool> drawing{false};
   private: std::atomic<bool> failed{false};
 
-  /// \brief Scene updates looked at without finding the camera.
+  /// \brief Scene updates looked at without finding Gazebo's camera.
   private: int tries{0};
 
-  /// \brief Held through a scene update, so that the destructor waits
-  /// for one in progress, which may be attaching the pass; set once the
-  /// destructor has begun, so that one coming after does nothing.
-  private: std::mutex updateMutex;
+  /// \brief Set, under sceneMutex, once the destructor has begun, so that
+  /// a scene update coming after does nothing.
   private: bool closing{false};
 
   /// \brief Connections; the destructor cuts them first.

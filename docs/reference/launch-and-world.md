@@ -17,7 +17,9 @@ The simulation part: Gazebo on the ocean, the GUI, and a bridge for
 
 The spawn part for one instance of any vehicle: renders its files for the
 name, spawns it, bridges its topics in its namespace and runs its
-`robot_state_publisher` with its frame prefix. Run once per instance while
+`robot_state_publisher` with its frame prefix. When the vehicle's generator
+writes a `sonar_bridge.yaml` listing sonars, it starts `kai_sonar_bridge`
+with it. Run once per instance while
 the simulation runs.
 
 | Argument | Default | Description |
@@ -31,7 +33,7 @@ the simulation runs.
 | `x`, `y`, `z` | `0` | Spawn position [m]; z = 0 is the waterline. |
 | `roll`, `pitch`, `yaw` | `0` | Spawn orientation [rad]. |
 | `world` | empty | Name of the world to spawn into; empty picks the one running. |
-| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the instance's files are written; `~/.ros/kai_bringup/<name>` by default. It belongs to the instance: with `generator:=`, any `*.urdf`, `model.sdf` and `ros_gz_bridge.yaml` in it are removed first. |
+| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the instance's files are written; `~/.ros/kai_bringup/<name>` by default. It belongs to the instance: with `generator:=`, any `*.urdf`, `model.sdf`, `ros_gz_bridge.yaml` and `sonar_bridge.yaml` in it are removed first. |
 | `use_composition` | `true` | Load the bridge and state publisher into `container_name`. |
 | `container_name` | `ros_gz_container` | The simulation launch's container. |
 
@@ -63,6 +65,10 @@ Needs bluerobotics_models and holybro_models in the workspace.
 | `course` | `a` | The course whose pontoon the vehicles start at: `a` to `d`. |
 | `gazebo_gui` | `true` | Start the Gazebo GUI. |
 | `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
+| `vehicles` | `blueboat,bluerov2,x500` | The vehicles to spawn, comma separated. |
+| `poses` | | Other start poses, `<vehicle>:<x>,<y>,<z>,<yaw>;...`, finite numbers, as at course `a` (moved with `course`); the others keep the pontoon. A pose for a vehicle not in `vehicles` is ignored, with a warning. |
+| `config_dir` | | A directory of `<vehicle>.yaml` and `<vehicle>_accessories.yaml` to read instead of `config/robotx_2026/`. A vehicle without its `<vehicle>.yaml` stops the launch; one without its accessories file is spawned without them, with a warning. |
+| `world` | `robotx_2026.sdf` | Another file of the course, for measurements. |
 
 ### `kai_custom_vehicle` `sim.launch.xml`
 

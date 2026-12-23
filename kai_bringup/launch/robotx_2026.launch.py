@@ -25,12 +25,23 @@ built in the workspace.
 
     ros2 launch kai_bringup robotx_2026.launch.py
     ros2 launch kai_bringup robotx_2026.launch.py course:=c gazebo_gui:=false
+
+vehicles:= takes some of them, poses:= starts them elsewhere, config_dir:=
+reads their configs from another directory and world:= runs another file
+of the course, for measurements:
+
+    ros2 launch kai_bringup robotx_2026.launch.py vehicles:=bluerov2 \
+        poses:='bluerov2:-46.5,2.5,-4.5,0.2'
 """
+
+import math
+import os
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.actions import OpaqueFunction
 from launch.launch_description_sources import AnyLaunchDescriptionSource
+from launch.logging import get_logger
 from launch.substitutions import LaunchConfiguration
 from launch_ros.substitutions import FindPackagePrefix, FindPackageShare
 
@@ -56,6 +67,54 @@ VEHICLES = {
 }
 
 
+def wanted_vehicles(text):
+    """Return the vehicles of a comma separated list, in VEHICLES' order; refuse others."""
+    wanted = [v.strip() for v in text.split(',') if v.strip()]
+    unknown = [v for v in wanted if v not in VEHICLES]
+    if unknown or not wanted:
+        raise ValueError(f'vehicles are some of {sorted(VEHICLES)}, not {text!r}')
+    return [v for v in VEHICLES if v in wanted]
+
+
+def start_poses(text):
+    """Return {vehicle: (x, y, z, yaw)} from '<vehicle>:<x>,<y>,<z>,<yaw>;...', finite numbers."""
+    poses = {}
+    for item in filter(None, (i.strip() for i in text.split(';'))):
+        vehicle, _, values = item.partition(':')
+        try:
+            numbers = tuple(float(v) for v in values.split(','))
+        except ValueError:
+            numbers = ()
+        if vehicle not in VEHICLES or len(numbers) != 4 or \
+                not all(math.isfinite(n) for n in numbers):
+            raise ValueError(f'poses are <vehicle>:<x>,<y>,<z>,<yaw>;..., not {item!r}')
+        poses[vehicle] = numbers
+    return poses
+
+
+def configs_in(config_dir, wanted):
+    """
+    Return {vehicle: (its config, its accessories or '')} from a directory.
+
+    A vehicle without its <vehicle>.yaml stops the launch; one without its
+    <vehicle>_accessories.yaml is spawned without them, with a warning.
+    """
+    found = {}
+    for name in wanted:
+        config = os.path.join(config_dir, f'{name}.yaml')
+        if not os.path.isfile(config):
+            raise ValueError(f'config_dir has no {name}.yaml for {name}: {config}')
+        accessories = ''
+        if VEHICLES[name][2]:
+            accessories = os.path.join(config_dir, f'{name}_accessories.yaml')
+            if not os.path.isfile(accessories):
+                get_logger('robotx_2026').warning(
+                    f'config_dir has no {name}_accessories.yaml: {name} has no accessories')
+                accessories = ''
+        found[name] = (config, accessories)
+    return found
+
+
 def robotx(context):
     """Return the simulation launch and one spawn launch per vehicle."""
     course = LaunchConfiguration('course').perform(context)
@@ -63,17 +122,30 @@ def robotx(context):
         raise ValueError(f'course is one of {sorted(COURSES)}, not {course!r}')
     dx, dy = COURSES[course]
     use_composition = LaunchConfiguration('use_composition')
-    config = [FindPackageShare('kai_bringup'), '/config/robotx_2026/']
+    config_dir = LaunchConfiguration('config_dir').perform(context)
+    share = [FindPackageShare('kai_bringup'), '/config/robotx_2026/']
+    wanted = wanted_vehicles(LaunchConfiguration('vehicles').perform(context))
+    poses = start_poses(LaunchConfiguration('poses').perform(context))
+    for name in sorted(set(poses) - set(wanted)):
+        get_logger('robotx_2026').warning(
+            f'poses has one for {name}, which vehicles does not spawn; ignored')
+    configs = configs_in(config_dir, wanted) if config_dir else {}
     actions = [IncludeLaunchDescription(
         AnyLaunchDescriptionSource(
             [FindPackageShare('kai_bringup'), '/launch/simulation.launch.xml']),
         launch_arguments={
-            'world': WORLD,
+            'world': LaunchConfiguration('world'),
             'gazebo_gui': LaunchConfiguration('gazebo_gui'),
             'use_composition': use_composition,
         }.items())]
-    for name, (gazebo_pkg, pose, has_accessories) in VEHICLES.items():
-        x, y, z, yaw = pose
+    for name in wanted:
+        gazebo_pkg, pose, has_accessories = VEHICLES[name]
+        x, y, z, yaw = poses.get(name, pose)
+        if config_dir:
+            config, accessories = [configs[name][0]], configs[name][1]
+        else:
+            config = [*share, f'{name}.yaml']
+            accessories = [*share, f'{name}_accessories.yaml'] if has_accessories else ''
         # Each spawn in its own group, so what one instance derives from
         # its name does not leak into the next.
         actions.append(GroupAction([IncludeLaunchDescription(
@@ -83,8 +155,8 @@ def robotx(context):
                 'name': name,
                 'generator': [FindPackagePrefix(gazebo_pkg),
                               f'/lib/{gazebo_pkg}/configure_vehicle.py --config ',
-                              *config, f'{name}.yaml'],
-                'accessories': [*config, f'{name}_accessories.yaml'] if has_accessories else '',
+                              *config],
+                'accessories': accessories,
                 'world': '',
                 'x': str(x + dx), 'y': str(y + dy), 'z': str(z), 'yaw': str(yaw),
                 'use_composition': use_composition,
@@ -102,5 +174,20 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'use_composition', default_value='true',
             description='Run Gazebo, the bridges and the state publishers in one container'),
+        DeclareLaunchArgument(
+            'vehicles', default_value=','.join(VEHICLES),
+            description=f'The vehicles to spawn, comma separated, some of {sorted(VEHICLES)}'),
+        DeclareLaunchArgument(
+            'poses', default_value='',
+            description='Other start poses, <vehicle>:<x>,<y>,<z>,<yaw>;..., as at course a '
+                        '(moved with course:=); empty keeps the pontoon'),
+        DeclareLaunchArgument(
+            'config_dir', default_value='',
+            description='Directory of the <vehicle>.yaml and <vehicle>_accessories.yaml; '
+                        'empty for config/robotx_2026. A vehicle without its accessories file '
+                        'is spawned without them'),
+        DeclareLaunchArgument(
+            'world', default_value=WORLD,
+            description='The world, a file of the course; the course itself by default'),
         OpaqueFunction(function=robotx),
     ])

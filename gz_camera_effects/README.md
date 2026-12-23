@@ -72,7 +72,8 @@ With `<sensor>` the sensor's scoped name, for example
   (0 to 1 across and down when inside); `sun_angle`, rad off the camera's
   axis, -1 with no sun; `sun_in_frame`; `sun_brightness`; `attached`, true
   once the pass is on the camera; `drawing`, whether it was on for the
-  last frame.
+  last frame; `plugin_cameras`, how many cameras of gz_sensors_rosidl_buffer
+  have the pass too (see below).
 
 ## Pipeline
 
@@ -164,6 +165,19 @@ front of them. The camera only adds a pass at the end, so the bridge takes
 them out and puts them back in order; gz-rendering's lens flare forgets
 its scene when taken out, and the bridge gives it back.
 
+## The cameras of gz_sensors_rosidl_buffer
+
+[gz_sensors_rosidl_buffer](https://github.com/HonuRobotics/gz_sensors_rosidl_buffer)
+publishes a sensor's images in ROS 2 from render cameras of its own, in
+the same scene as Gazebo's, named `rosidl_buffer#<n>_<sensor>`, where
+`<sensor>` is the name of Gazebo's camera of it. The client looks for them
+on every scene update and puts a pass of its own on each, fed by the same
+callbacks as the pass on Gazebo's camera: the plugin's images have the
+effect too, a camera spawned or respawned later included. `map` is called
+once per frame, whatever the cameras, and each pass gets the map it has
+not had yet. When one of those cameras goes, its pass goes with it. The
+state topics report `plugin_cameras`, how many have the pass.
+
 ## Cost
 
 On an NVIDIA RTX 3080, a 1920x1080 camera at 30 Hz over FFT waves,
@@ -213,7 +227,12 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   sun is, a veil far from it, and the image unchanged with the pass
   disabled or with nothing to draw; a sun behind the camera not showing;
   the bloom next to a bright panel, with the panel's own level kept; a
-  shader that does not compile leaves the image as it is.
+  shader that does not compile leaves the image as it is; the glare on
+  cameras made as gz_sensors_rosidl_buffer makes its own
+  (`test/TwinCameras.cc`), at once and later, each seeing what Gazebo's
+  camera sees, none on a camera of another name, and one that goes let go;
+  a pass with a map drawn once (`test/MapPass.cc`) showing the map on those
+  cameras too, made at once and long after.
 - **The pipeline**, in the same test. Without rendering: the set topic,
   held to its ranges; a camera on a link turning at 1 rad/s yaws at
   1 rad/s, and rates on the topic add to the link's. Rendered: nothing
@@ -230,5 +249,5 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
 - **The camera's own passes**: gz-sim's lens flare on a camera keeps
   working when a glare added at run time goes in front of it.
 
-The pass's map, and the order of two passes on one camera, are tested in
-`gz_lens_drops`, which uses both.
+The pass's map on Gazebo's camera, and the order of two passes on one
+camera, are tested in `gz_lens_drops`, which uses both.
