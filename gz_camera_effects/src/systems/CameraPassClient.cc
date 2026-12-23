@@ -402,6 +402,9 @@ bool CameraPassClient::AttachTo(void *_camera, const std::string &_name)
     api.destroy(made);
     gzerr << "[" << label << "] could not add the render pass to ["
           << _name << "]\n";
+    // Gazebo's camera is not tried again; the plugin's go to refused
+    if (_name == this->cameraName)
+      this->failed = true;
     return false;
   }
   target->pass = made;
