@@ -22,6 +22,9 @@ if(BUILD_TESTING)
     TIMEOUT 120)
   ament_add_pytest_test(test_sensor_transport test/test_sensor_transport.py
     TIMEOUT 60)
+  # The camera effects through gz_sensors_rosidl_buffer; skips itself without it.
+  ament_add_pytest_test(test_effects_through_plugin test/test_effects_through_plugin.py
+    TIMEOUT 600)
   # Generating the instances needs the vehicle packages; those tests skip
   # themselves without them.
   ament_add_pytest_test(test_robotx_2026 test/test_robotx_2026.py

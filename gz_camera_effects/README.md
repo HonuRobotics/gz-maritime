@@ -69,7 +69,8 @@ With `<sensor>` the sensor's scoped name, for example
   (0 to 1 across and down when inside); `sun_angle`, rad off the camera's
   axis, -1 with no sun; `sun_in_frame`; `sun_brightness`; `attached`, true
   once the pass is on the camera; `drawing`, whether it was on for the
-  last frame.
+  last frame; `plugin_cameras`, how many cameras of gz_sensors_rosidl_buffer
+  have the pass too (see below).
 
 ## A pass of your own
 
@@ -98,6 +99,19 @@ The callbacks run on the render thread. Declare the client last in the
 plugin's data, so it is destroyed first: its destructor waits for a
 callback in progress, and none comes after. `CameraGlare.cc` is the
 smallest example; `gz_lens_drops` uses a map.
+
+## The cameras of gz_sensors_rosidl_buffer
+
+[gz_sensors_rosidl_buffer](https://github.com/HonuRobotics/gz_sensors_rosidl_buffer)
+publishes a sensor's images in ROS 2 from render cameras of its own, in
+the same scene as Gazebo's, named `rosidl_buffer#<n>_<sensor>`, where
+`<sensor>` is the name of Gazebo's camera of it. The client looks for them
+on every scene update and puts a pass of its own on each, fed by the same
+callbacks as the pass on Gazebo's camera: the plugin's images have the
+effect too, a camera spawned or respawned later included. `map` is called
+once per frame, whatever the cameras, and each pass gets the map it has
+not had yet. When one of those cameras goes, its pass goes with it. The
+state topics report `plugin_cameras`, how many have the pass.
 
 ## Cost
 
@@ -136,7 +150,12 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   sun is, a veil far from it, and the image unchanged with the pass
   disabled or with nothing to draw; a sun behind the camera not showing;
   the bloom next to a bright panel, with the panel's own level kept; a
-  shader that does not compile leaves the image as it is.
+  shader that does not compile leaves the image as it is; the glare on
+  cameras made as gz_sensors_rosidl_buffer makes its own
+  (`test/TwinCameras.cc`), at once and later, each seeing what Gazebo's
+  camera sees, none on a camera of another name, and one that goes let go;
+  a pass with a map drawn once (`test/MapPass.cc`) showing the map on those
+  cameras too, made at once and long after.
 
-The pass's map, and the order of two passes on one camera, are tested in
-`gz_lens_drops`, which uses both.
+The pass's map on Gazebo's camera, and the order of two passes on one
+camera, are tested in `gz_lens_drops`, which uses both.

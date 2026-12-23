@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!--
+  A pass with a map on gz_sensors_rosidl_buffer's cameras, without the
+  plugin: the scene of twins.sdf.
+
+  * mapped: a camera with test/MapPass.cc's pass, which adds the map's
+    first number, 0.5, to the image; its map is drawn once, on the first
+    frame.
+  * plain: the same view, without it.
+  * TwinCameras (test/TwinCameras.cc), two of them, each making two
+    cameras that copy mapped's, one named as the plugin names its cameras
+    (rosidl_buffer#<index>_mapped::link::camera), the other not:
+    * early (index 0): made as soon as mapped's camera is there;
+    * late (index 1): made 30 render events later, long after the map was
+      drawn.
+-->
+<sdf version="1.9">
+  <world name="twins_map">
+    <physics name="p" type="ignored"><max_step_size>0.001</max_step_size><real_time_factor>0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="twin-cameras-test-system" name="gz::sim::maritime::test::TwinCameras">
+      <sensor>mapped::link::camera</sensor><index>0</index><topic>/twins_map/early</topic>
+    </plugin>
+    <plugin filename="twin-cameras-test-system" name="gz::sim::maritime::test::TwinCameras">
+      <sensor>mapped::link::camera</sensor><index>1</index><topic>/twins_map/late</topic><after>30</after>
+    </plugin>
+    <scene><ambient>0.1 0.1 0.1 1</ambient><background>0 0 0 1</background><grid>false</grid></scene>
+    <light type="directional" name="sun">
+      <direction>-1 0 -0.2</direction>
+      <diffuse>1 1 1 1</diffuse>
+      <cast_shadows>false</cast_shadows>
+    </light>
+    <model name="ground"><static>true</static><link name="l"><visual name="v">
+      <geometry><plane><normal>0 0 1</normal><size>200 200</size></plane></geometry>
+      <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse><specular>0 0 0 1</specular></material>
+    </visual></link></model>
+    <model name="mapped"><static>true</static><pose>0 0 1 0 0 0.25</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/twins_map/mapped</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+        <plugin filename="map-pass-test-system" name="gz::sim::maritime::test::MapPass"/>
+      </sensor></link></model>
+    <model name="plain"><static>true</static><pose>0 0 1 0 0 0.25</pose>
+      <link name="link"><sensor name="camera" type="camera">
+        <topic>/twins_map/plain</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.2</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>100</far></clip></camera>
+      </sensor></link></model>
+  </world>
+</sdf>
