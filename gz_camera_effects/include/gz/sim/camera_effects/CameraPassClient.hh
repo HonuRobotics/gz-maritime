@@ -49,8 +49,8 @@ namespace gz::sim::maritime
 /// same callbacks.
 ///
 /// Declare it after everything its callbacks use, so it is destroyed
-/// first: its destructor waits for a callback in progress, and none comes
-/// after.
+/// first: its destructor waits for a callback or a scene update in
+/// progress, and none comes after.
 class CameraPassClient
 {
   /// \brief Where a pass goes among its camera's passes, whatever the
@@ -217,6 +217,10 @@ class CameraPassClient
 
   /// \brief True once named; then cameraName and base never change.
   private: std::atomic<bool> named{false};
+
+  /// \brief Held by a scene update from start to end, and by the
+  /// destructor, so that it waits for one in progress.
+  private: std::mutex sceneMutex;
 
   /// \brief The cameras with the pass (Gazebo's, the plugin's), and what
   /// guards them.
