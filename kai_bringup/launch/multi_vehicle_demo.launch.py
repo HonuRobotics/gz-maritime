@@ -97,6 +97,9 @@ def demo(context):
                 'world': '',
                 'x': str(x), 'y': str(y), 'z': str(z), 'yaw': str(yaw),
                 'use_composition': use_composition,
+                'sensor_transport': LaunchConfiguration('sensor_transport'),
+                'cameras': LaunchConfiguration('cameras'),
+                'camera_plugins': LaunchConfiguration('camera_plugins'),
             }.items())], scoped=True))
     return actions
 
@@ -112,5 +115,16 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'use_composition', default_value='true',
             description='Run Gazebo, the bridges and the state publishers in one container'),
+        DeclareLaunchArgument(
+            'sensor_transport', default_value='bridge',
+            description='How the cameras and lidars reach ROS 2: bridge, or cpu / gpu '
+                        '(gz_sensors_rosidl_buffer, data in CPU or GPU memory)'),
+        DeclareLaunchArgument(
+            'cameras', default_value='',
+            description="Every camera's size and rate, <width>x<height>@<hz>; empty keeps "
+                        "the vehicles' own"),
+        DeclareLaunchArgument(
+            'camera_plugins', default_value='',
+            description='File of <plugin> elements (camera effects) added to every camera'),
         OpaqueFunction(function=demo),
     ])

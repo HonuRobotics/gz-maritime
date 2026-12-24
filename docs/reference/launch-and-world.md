@@ -30,6 +30,9 @@ the simulation runs.
 | `urdf` | | URDF, xacro or plain, for `robot_state_publisher`. Optional. |
 | `generator` | | Instead of `xacro`: a command run as `<command> --name <name> --out-dir <dir>` that writes `model.sdf`, `ros_gz_bridge.yaml` and a URDF there. |
 | `accessories` | empty | List of models to mount on the vehicle's frames; see [Mount an accessory](../how-to/accessories.md). |
+| `sensor_transport` | `bridge` | How the cameras and lidars reach ROS 2: `bridge` (`ros_gz_bridge`), or `cpu` / `gpu` (gz_sensors_rosidl_buffer, data in CPU or GPU memory); see [Publish cameras and lidars without the bridge](../how-to/sensor-transport.md). |
+| `cameras` | empty | Every camera's size and rate, `<width>x<height>@<hz>`, for measurements; empty keeps the vehicle's. |
+| `camera_plugins` | empty | A file of `<plugin>` elements (camera effects) added to every camera sensor. |
 | `x`, `y`, `z` | `0` | Spawn position [m]; z = 0 is the waterline. |
 | `roll`, `pitch`, `yaw` | `0` | Spawn orientation [rad]. |
 | `world` | empty | Name of the world to spawn into; empty picks the one running. |
@@ -50,6 +53,9 @@ walks through it.
 | `world` | `sydney_regatta.sdf` | World file, as for the simulation launch, among those the demo has poses for: `sydney_regatta.sdf` (at the start point) or `open_water.sdf` (around the origin). |
 | `gazebo_gui` | `true` | Start the Gazebo GUI. |
 | `use_composition` | `true` | Run Gazebo, the bridges and the state publishers in one container. |
+| `sensor_transport` | `bridge` | How the cameras and lidars reach ROS 2: `bridge` (`ros_gz_bridge`), or `cpu` / `gpu` (gz_sensors_rosidl_buffer, data in CPU or GPU memory); see [Publish cameras and lidars without the bridge](../how-to/sensor-transport.md). |
+| `cameras` | empty | Every camera's size and rate, `<width>x<height>@<hz>`, for measurements; empty keeps the vehicle's. |
+| `camera_plugins` | empty | A file of `<plugin>` elements (camera effects) added to every camera sensor. |
 
 ### `kai_bringup` `robotx_2026.launch.py`
 
@@ -69,6 +75,9 @@ Needs bluerobotics_models and holybro_models in the workspace.
 | `poses` | | Other start poses, `<vehicle>:<x>,<y>,<z>,<yaw>;...`, finite numbers, as at course `a` (moved with `course`); the others keep the pontoon. A pose for a vehicle not in `vehicles` is ignored, with a warning. |
 | `config_dir` | | A directory of `<vehicle>.yaml` and `<vehicle>_accessories.yaml` to read instead of `config/robotx_2026/`. A vehicle without its `<vehicle>.yaml` stops the launch; one without its accessories file is spawned without them, with a warning. |
 | `world` | `robotx_2026.sdf` | Another file of the course, for measurements. |
+| `sensor_transport` | `bridge` | How the cameras and lidars reach ROS 2: `bridge` (`ros_gz_bridge`), or `cpu` / `gpu` (gz_sensors_rosidl_buffer, data in CPU or GPU memory); see [Publish cameras and lidars without the bridge](../how-to/sensor-transport.md). |
+| `cameras` | empty | Every camera's size and rate, `<width>x<height>@<hz>`, for measurements; empty keeps the vehicle's. |
+| `camera_plugins` | empty | A file of `<plugin>` elements (camera effects) added to every camera sensor. |
 
 ### `kai_custom_vehicle` `sim.launch.xml`
 
@@ -109,6 +118,8 @@ ros2 run kai_bringup instantiate_vehicle.py --name NAME --out-dir DIR --generato
 
 It writes `model.sdf` and, when given, `ros_gz_bridge.yaml` (without
 `/clock`) and `robot.urdf` for the instance `NAME` into `DIR`.
+`--sensor-transport cpu|gpu`, `--cameras WxH@HZ` and `--camera-plugins FILE`
+do what the spawn launch's arguments of those names do.
 
 ### `instance_rviz.py`
 

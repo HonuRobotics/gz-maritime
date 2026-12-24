@@ -38,6 +38,12 @@
   <arg name="urdf" default="" description="URDF, xacro or plain, for robot_state_publisher (with xacro:=)"/>
   <arg name="accessories" default=""
        description="List of accessories to mount on the vehicle (yaml); see mount_accessories.py"/>
+  <arg name="sensor_transport" default="bridge"
+       description="How the cameras and lidars reach ROS 2: bridge (ros_gz_bridge), cpu or gpu (gz_sensors_rosidl_buffer, data in CPU or GPU memory)"/>
+  <arg name="cameras" default=""
+       description="Every camera's size and rate, &lt;width&gt;x&lt;height&gt;@&lt;hz&gt;; empty keeps the vehicle's"/>
+  <arg name="camera_plugins" default=""
+       description="File of &lt;plugin&gt; elements (camera effects) added to every camera sensor; empty adds none"/>
   <arg name="x" default="0" description="Spawn position x (m)"/>
   <arg name="y" default="0" description="Spawn position y (m)"/>
   <arg name="z" default="0" description="Spawn position z (m)"/>
@@ -57,7 +63,7 @@
   <let name="instantiate"
        value="$(find-pkg-prefix kai_bringup)/lib/kai_bringup/instantiate_vehicle.py --name $(var name) --out-dir $(var instance_dir)"/>
   <let name="vehicle_dir" value="$(var instance_dir)"/>
-  <log_info message="$(command '$(var instantiate) --generator &quot;$(var generator)&quot; --xacro &quot;$(var xacro)&quot; --bridge &quot;$(var bridge)&quot; --urdf &quot;$(var urdf)&quot; --accessories &quot;$(var accessories)&quot;')"/>
+  <log_info message="$(command '$(var instantiate) --generator &quot;$(var generator)&quot; --xacro &quot;$(var xacro)&quot; --bridge &quot;$(var bridge)&quot; --urdf &quot;$(var urdf)&quot; --accessories &quot;$(var accessories)&quot; --sensor-transport $(var sensor_transport) --cameras &quot;$(var cameras)&quot; --camera-plugins &quot;$(var camera_plugins)&quot;')"/>
   <let name="has_bridge" value="$(command '$(var instantiate) --has-bridge')"/>
   <let name="has_urdf" value="$(command '$(var instantiate) --has-urdf')"/>
   <let name="has_sonar" value="$(command '$(var instantiate) --has-sonar')"/>
