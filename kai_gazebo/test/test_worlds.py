@@ -129,6 +129,13 @@ def test_world_runs_headless(world):
         assert bad not in out.stdout + out.stderr, f'{world}: {bad} in the server output'
 
 
+def test_robotx_makes_up_late_steps():
+    """The competition world, cameras on every vehicle, makes up up to 0.1 s of late steps."""
+    root = ET.parse(WORLDS / 'robotx_2026.sdf').getroot()
+    catch_up = root.find('world/{http://gazebosim.org/schema}policies/real_time_catch_up')
+    assert catch_up is not None and float(catch_up.text) == 0.1
+
+
 @pytest.mark.parametrize('site', ('sydney_regatta', 'benderson_park', 'sand_island', 'la_spezia'))
 def test_site_water_is_sheltered(site):
     """The water draws gz_waves_rendering's mesh, sheltered by its map, fading at its edge."""

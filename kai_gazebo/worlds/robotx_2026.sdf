@@ -29,8 +29,16 @@
   marina_bay.sdf: the world contract of open_water.sdf, the waterline at
   z = 0, fresh water, sea state 0 to 2.
 -->
-<sdf version="1.12">
+<sdf version="1.12" xmlns:gz="http://gazebosim.org/schema">
   <world name="default">
+
+    <!-- A step that waits for a rendered frame ends late, and the steps after
+         it run back to back to make up for it, up to 0.1 s behind, rather
+         than losing that time (gz-sim's real time catch up policy; a
+         gz-sim without it ignores it) -->
+    <gz:policies>
+      <real_time_catch_up>0.1</real_time_catch_up>
+    </gz:policies>
 
     <!-- Physics -->
     <physics name="default_physics" type="dart">
