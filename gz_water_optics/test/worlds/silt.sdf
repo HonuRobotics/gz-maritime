@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<!--
+  Silt: a world with the silt system (settling in 5 s) and three thrusters
+  held in place, their propellers turning at full speed over a seabed 7 m
+  down: "low" 0.4 m above it, "high" 4 m above it, and "reversed" 0.4 m
+  above it but turning the other way, so its wash goes up. The low one's
+  <axis> is 0 0 -3: a direction, not a unit vector.
+-->
+<sdf version="1.9">
+  <world name="silt">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <gravity>0 0 0</gravity>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::Silt">
+      <settle_time>5</settle_time>
+      <colour>0.4 0.3 0.2</colour>
+    </plugin>
+    <model name="low">
+      <pose>0 0 -6.6 0 0 0</pose>
+      <joint name="hold" type="fixed"><parent>world</parent><child>body</child></joint>
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+      <link name="prop"><inertial><mass>0.1</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz></inertia></inertial></link>
+      <joint name="spin" type="revolute"><parent>body</parent><child>prop</child><axis><xyz>0 0 1</xyz></axis></joint>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>spin</joint_name><initial_velocity>50</initial_velocity>
+      </plugin>
+      <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::SiltWash">
+        <seabed_z>-7</seabed_z>
+        <nozzle><link>prop</link><joint>spin</joint><axis>0 0 -3</axis><full_speed>50</full_speed></nozzle>
+      </plugin>
+    </model>
+    <model name="high">
+      <pose>20 0 -3 0 0 0</pose>
+      <joint name="hold" type="fixed"><parent>world</parent><child>body</child></joint>
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+      <link name="prop"><inertial><mass>0.1</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz></inertia></inertial></link>
+      <joint name="spin" type="revolute"><parent>body</parent><child>prop</child><axis><xyz>0 0 1</xyz></axis></joint>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>spin</joint_name><initial_velocity>50</initial_velocity>
+      </plugin>
+      <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::SiltWash">
+        <seabed_z>-7</seabed_z>
+        <nozzle><link>prop</link><joint>spin</joint><axis>0 0 -1</axis><full_speed>50</full_speed></nozzle>
+      </plugin>
+    </model>
+    <model name="reversed">
+      <pose>40 0 -6.6 0 0 0</pose>
+      <joint name="hold" type="fixed"><parent>world</parent><child>body</child></joint>
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+      <link name="prop"><inertial><mass>0.1</mass><inertia><ixx>0.001</ixx><iyy>0.001</iyy><izz>0.001</izz></inertia></inertial></link>
+      <joint name="spin" type="revolute"><parent>body</parent><child>prop</child><axis><xyz>0 0 1</xyz></axis></joint>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>spin</joint_name><initial_velocity>-50</initial_velocity>
+      </plugin>
+      <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::SiltWash">
+        <seabed_z>-7</seabed_z>
+        <nozzle><link>prop</link><joint>spin</joint><axis>0 0 -1</axis><full_speed>50</full_speed></nozzle>
+      </plugin>
+    </model>
+  </world>
+</sdf>

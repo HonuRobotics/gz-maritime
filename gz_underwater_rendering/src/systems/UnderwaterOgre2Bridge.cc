@@ -208,6 +208,9 @@ struct Water
   float shafts{0};
   float sun[3]{0, 0, 1};
   float phases[4]{0, 0, 0, 0};
+  int siltCount{0};
+  float silt[UW_MAX_SILT][5]{};
+  float siltColour[3]{0, 0, 0};
   double time{0};
   int quality{1};
   bool active{false};
@@ -222,9 +225,10 @@ constexpr int kMaxLamps = 4;
 constexpr int kLampFloat4 = 5;
 
 /// \brief Bytes the underwater block adds: the water (8 float4), the beam
-/// (2), the effects (2), the sun (1) and the lamps.
+/// (2), the effects (2), the sun (1), the silt (1 and 2 a cloud) and the
+/// lamps.
 constexpr Ogre::uint32 kBlockBytes =
-    (13u + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
+    (14u + 2u * UW_MAX_SILT + kMaxLamps * kLampFloat4) * 4u * sizeof(float);
 
 /// \brief Henyey-Greenstein asymmetry of the water's scattering, and the
 /// beam's ray march.
@@ -946,6 +950,17 @@ class UnderwaterListener : public ChainedListener
     put4(w.phases[0], w.phases[1], w.phases[2], w.phases[3]);
     // Where the sunlight comes from under the water, for the shafts.
     put4(w.sun[0], w.sun[1], w.sun[2], kUwShaftSteps[w.quality]);
+    // The silt: its colour as the daylight lights it, how many clouds,
+    // and each cloud. The block's size does not depend on the count.
+    put4(w.siltColour[0] * w.daylight, w.siltColour[1] * w.daylight,
+         w.siltColour[2] * w.daylight, static_cast<float>(w.siltCount));
+    for (int i = 0; i < UW_MAX_SILT; ++i)
+    {
+      const bool on = i < w.siltCount;
+      put4(on ? w.silt[i][0] : 0.0f, on ? w.silt[i][1] : 0.0f,
+           on ? w.silt[i][2] : 0.0f, on ? w.silt[i][3] : 1.0f);
+      put4(on ? w.silt[i][4] : 0.0f, 0.0f, 0.0f, 0.0f);
+    }
     // The lamps, in view space, as Ogre's own light buffer has them.
     Ogre::Matrix4 view = Ogre::Matrix4::IDENTITY;
     if (camera)
@@ -1220,6 +1235,9 @@ void SetWater(const UwWater *_v)
     w.sun[c] = _v->sun[c];
   for (int c = 0; c < 4; ++c)
     w.phases[c] = _v->phases[c];
+  w.siltCount = std::clamp(_v->siltCount, 0, UW_MAX_SILT);
+  std::memcpy(w.silt, _v->silt, sizeof(w.silt));
+  std::memcpy(w.siltColour, _v->siltColour, sizeof(w.siltColour));
   w.time = _v->time;
   s.listener.surface.Set(_v->surface, _v->surfaceContext);
 }

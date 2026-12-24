@@ -49,6 +49,7 @@
 
 #include "UnderwaterOgre2Bridge.hh"
 #include "WorldMark.hh"
+#include "gz/sim/components/Silt.hh"
 #include "gz/sim/components/UnderwaterRendering.hh"
 #include "gz/sim/components/WaterOptics.hh"
 #include "gz/sim/components/Wavefield.hh"
@@ -201,6 +202,24 @@ class UnderwaterRendering
     // Still to be scaled by the sun, which the render thread knows
     v.shafts = static_cast<float>(o.lightShafts * focus);
     v.sun[2] = 1.0f;
+    // The silt in the water, as the silt system left it
+    if (const auto *silt = _ecm.Component<components::Silt>(world))
+    {
+      const auto &s = silt->Data();
+      v.siltCount = static_cast<int>(
+          std::min<std::size_t>(s.puffs.size(), UW_MAX_SILT));
+      for (int i = 0; i < v.siltCount; ++i)
+      {
+        const auto &p = s.puffs[i];
+        v.silt[i][0] = static_cast<float>(p.centre.X());
+        v.silt[i][1] = static_cast<float>(p.centre.Y());
+        v.silt[i][2] = static_cast<float>(p.centre.Z());
+        v.silt[i][3] = static_cast<float>(p.radius);
+        v.silt[i][4] = static_cast<float>(p.Density());
+      }
+      for (int c = 0; c < 3; ++c)
+        v.siltColour[c] = static_cast<float>(s.colour[c]);
+    }
     v.time = t;
     // The surface over each camera, asked by the renderer for each pass:
     // depth is below the wave there, as the reference camera measures it,

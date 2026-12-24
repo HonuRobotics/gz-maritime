@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+  Silt: a camera 5 m deep in all but clear, flat water looks at a white
+  plate 4 m ahead. The world has the silt system (settling in 3 s, no
+  rise), and nothing stirs it up but the test.
+-->
+<sdf version="1.9">
+  <world name="uwsilt">
+    <physics name="p" type="ignored"><max_step_size>0.01</max_step_size><real_time_factor>0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="gz-maritime-water-optics-system" name="gz::sim::maritime::WaterOptics">
+      <attenuation>0.02 0.02 0.02</attenuation><backscatter>0.02 0.02 0.02</backscatter><veil>0.1 0.3 0.25</veil>
+      <diffuse_attenuation>0.01 0.01 0.01</diffuse_attenuation>
+    </plugin>
+    <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::Silt">
+      <settle_time>3</settle_time><rise>0</rise>
+    </plugin>
+    <scene><ambient>0.6 0.6 0.6 1</ambient><background>0 0 0 1</background></scene>
+    <light type="directional" name="sun"><direction>1 0 -0.2</direction><diffuse>0.8 0.8 0.8 1</diffuse><cast_shadows>false</cast_shadows></light>
+    <model name="plate"><static>true</static><pose>4 0 -5 0 0 0</pose><link name="l"><visual name="v"><geometry><box><size>0.1 6 6</size></box></geometry><material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse><specular>0 0 0 1</specular></material></visual></link></model>
+    <model name="rig"><static>true</static>
+      <link name="a"><pose>0 0 -5 0 0 0</pose><sensor name="cam" type="camera"><topic>uwsilt/a</topic><update_rate>10</update_rate><always_on>1</always_on>
+        <camera><horizontal_fov>1.4</horizontal_fov><image><width>160</width><height>120</height></image><clip><near>0.1</near><far>60</far></clip></camera></sensor></link>
+    </model>
+    <include><uri>model://underwater_optics</uri></include>
+  </world>
+</sdf>

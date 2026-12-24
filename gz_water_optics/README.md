@@ -151,6 +151,53 @@ either a sea of a given height shows; and `SetDrawnShafts` and
 `GetDrawnShafts`, by which the renderer tells the water surface's shader
 the light shafts it draws.
 
+## Silt
+
+Clouds of sediment stirred up from the seabed, which blind a camera and
+then settle. A library of its own, `gz-maritime-silt-system`, with two
+plugins.
+
+`gz::sim::maritime::Silt`, a world plugin, owns the clouds: the `Silt`
+component on the world entity (at most 8 clouds and the sediment's
+colour), which `gz_underwater_rendering` draws. A cloud is a Gaussian ball
+of murk, extinction `density exp(-d² / radius²)`; it spreads as a
+diffusing cloud does (radius² grows by `4 <spread>` a second, its sediment
+kept), rises a little while fresh, and settles (its sediment falls to 1/e
+in `<settle_time>`); below 0.005 /m at its centre it is gone. The clouds
+do not depend on the step: every change is the exact integral over the
+step. The component is written at most 30 times a simulated second, and
+not at all while nothing changes.
+
+```xml
+<plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::Silt">
+  <settle_time>30</settle_time>
+</plugin>
+```
+
+`gz::sim::maritime::SiltWash`, a model plugin, makes a vehicle's
+thrusters stir the seabed up: for each `<nozzle>` it writes what the wash
+stirs up as a `SiltEmission` component on the nozzle's link, which the
+world plugin turns into clouds. The world names no vehicle. The seabed is
+a flat plane at `<seabed_z>`; the wash is the nozzle's `<axis>`, turned
+round when the joint turns the other way.
+
+```xml
+<plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::SiltWash">
+  <seabed_z>-6</seabed_z>
+  <nozzle><link>thruster5</link><joint>thruster5_joint</joint></nozzle>
+  <nozzle><link>thruster6</link><joint>thruster6_joint</joint></nozzle>
+</plugin>
+```
+
+`/world/<world>/silt/emit` stirs sediment up at a point by hand, and
+`/world/<world>/silt/state` counts the clouds; the
+[reference](../docs/reference/launch-and-world.md) has every element and
+key. A nozzle whose link or joint the model does not have is reported
+once, and stirs nothing. Limits: a flat seabed; the clouds do not drift
+with the ocean current; the lamps do not light them; only the GPU path,
+`gz_underwater_rendering`, draws them, not the reference camera of
+`gz_underwater_camera`.
+
 ## Tests
 
 ```bash
@@ -173,6 +220,22 @@ colcon test --packages-select gz_water_optics
   paused, and on a change only at a rate of 0; clear water without the
   system, and with a bad world file until a good message; depth below a
   Gerstner wave.
+- `silt_core_test`: a cloud's density; nonsense refused; spreading, rising
+  and settling against their closed forms; the same 10 s in steps from
+  0.1 ms to 10 s and in uneven steps leaving the same cloud; sediment
+  joining the young cloud it lands in, within three quarters of its radius
+  and not beyond, making it younger by the share it adds; never more than
+  8 clouds, through
+  an hour of puffs, with no sediment thrown away; thin clouds going; bad
+  behaviour keeping its defaults; a wash on the seabed, case by case; the
+  component's text form, and silt that differs in any one thing not equal.
+- `silt_test`, in running worlds: a propeller turning 0.4 m over the
+  seabed, 7 m down, stirs up a cloud under it, its `<axis>` a direction and
+  not a unit vector; one 4 m up and one whose wash goes up do not; a
+  vehicle spawned while the world runs does too; the emit topic stirring,
+  clearing and ignoring what is not a place and an amount; the state
+  topic's count, at once when the water is cleared; a colour out of range
+  kept sand; the water clearing when left alone; a reset clearing it.
 - `test_figures`: the plan's figures regenerated, byte for byte.
 
 ## Sources
