@@ -137,6 +137,13 @@
       name="gz::sim::systems::NavSat">
     </plugin>
 
+    <!-- CPU lidars (type="lidar"), such as the X500's rangefinder: the
+         physics engine casts their rays, with no rendering. -->
+    <plugin
+      filename="gz-sim-cpu-lidar-system"
+      name="gz::sim::systems::CpuLidar">
+    </plugin>
+
     <!-- Barometers: the air pressure system, for aerial vehicles such as the
          X500 that carry an air_pressure sensor. -->
     <plugin

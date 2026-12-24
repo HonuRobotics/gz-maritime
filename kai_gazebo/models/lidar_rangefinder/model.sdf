@@ -1,14 +1,18 @@
 <?xml version="1.0"?>
 <!--
   A single beam lidar rangefinder of the class flown under small UAVs: one
-  beam along +x, 0.1 to 12 m at 30 Hz, 2.5 cm range noise. The rate is a
-  camera's on purpose: every update of a rendered sensor is a pass over the
-  scene, and one that shares its instants with the cameras costs little. An accessory: it
+  beam along +x, 0.1 to 12 m at 30 Hz, 2.5 cm range noise. An accessory: it
   names no vehicle, and its topic and frame are given by whoever mounts it
   (kai_bringup's mount_accessories.py). Pitch the mount 90 degrees to look
   down.
 
-  Needs gz-sim-sensors-system in the world (GPU).
+  A CPU lidar: the physics engine casts the ray against the collision
+  shapes, with no rendering. A gpu_lidar renders a whole 90 degree view of
+  the scene for its one ray, 30 times a second, which cost robotx_2026 3 %
+  of its real time factor. The ray hits collisions, not visuals: a surface
+  with no collision, such as the water, is not seen.
+
+  Needs gz-sim-cpu-lidar-system and gz-sim-physics-system in the world.
 -->
 <sdf version="1.12">
   <model name="lidar_rangefinder">
@@ -24,7 +28,7 @@
         <geometry><box><size>0.03 0.03 0.02</size></box></geometry>
         <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse></material>
       </visual>
-      <sensor name="range" type="gpu_lidar">
+      <sensor name="range" type="lidar">
         <pose>0.015 0 0 0 0 0</pose>
         <update_rate>30</update_rate>
         <always_on>true</always_on>
