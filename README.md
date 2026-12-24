@@ -46,6 +46,9 @@ site under
 - [`gz_marked_shapes`](gz_marked_shapes/): the marked collisions the wind
   and the ocean current push on, their areas and the cut at the water
   level, shared by both.
+- [`gz_wake`](gz_wake/): the wakes boats leave, the Kelvin wedge of deep
+  water and the white water along a fast hull, for the vehicles a model
+  plugin marks.
 - [`gz_maritime_gui`](gz_maritime_gui/): Gazebo GUI panels for the ocean
   current and the wind, each of which changes its field and draws it as
   arrows on the water, sampled from the world with the vehicles' own code.

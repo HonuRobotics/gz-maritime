@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>gz_wake</name>
+  <version>0.1.0</version>
+  <description>The wakes boats leave on the water for Gazebo Sim: a vehicle's hulls press on a deep water surface integrated exactly with its dispersion, so a moving hull leaves the Kelvin wedge, white water along its sides and a fading trail. A model plugin marks the vehicles that leave one; whatever draws or feels the wakes steps them.</description>
+  <maintainer email="acordero@honurobotics.com">Alejandro Hernandez Cordero</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>gz_sim_vendor</depend>
+  <depend>gz_plugin_vendor</depend>
+  <depend>gz_math_vendor</depend>
+  <depend>gz_common_vendor</depend>
+
+  <!-- The system test spawns a vehicle through the world's create service. -->
+  <test_depend>gz_transport_vendor</test_depend>
+  <test_depend>gz_msgs_vendor</test_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
