@@ -54,6 +54,39 @@ both run, the wave buoyancy leaves every link the flat buoyancy floats (it
 gives each one a `Volume` component), with an error, so nothing floats
 twice.
 
+## CPU lidars that see the water
+
+A CPU lidar (`type="lidar"`, with `gz-sim-cpu-lidar-system`) has the physics
+engine cast its rays against collision shapes, with no rendering. The sea
+has no collision, so on its own the lidar sees through it, to the seabed or
+to nothing. (A `gpu_lidar` sees the water, but flat at its still level: its
+render does not draw the waves.)
+
+`gz-maritime-wave-raycast-system` (`gz::sim::maritime::WaveRaycast`) is a
+world system that runs after the physics and takes every ray the physics
+has just cast. Where the ray meets the drawn surface (`<water_level>` plus
+`waves::SurfaceHeight`, the surface the wave buoyancy floats on) before the
+collision it hit, or when it hit nothing, the surface's hit, with its
+normal, takes the place of the physics'. The lidars are unchanged: same
+topic, same message, same noise. Without a wave field the water is flat at
+`<water_level>`.
+
+Only the band of each ray between `<max_wave_height>` below and above the
+still water is searched, in 5 cm steps, then narrowed to under a
+millimetre; a ray that starts under the water sees no surface.
+
+```xml
+<plugin filename="gz-maritime-wave-raycast-system"
+        name="gz::sim::maritime::WaveRaycast">
+  <water_level>0</water_level>         <!-- world z of the still water -->
+  <max_wave_height>5</max_wave_height> <!-- m, highest crest and lowest trough -->
+</plugin>
+```
+
+It runs at priority 1, after the systems that ask for rays in their
+PreUpdate (the CPU lidar's, at the default 0) and after the physics, so
+its place among the world's plugins does not matter.
+
 ## The model, and its limits
 
 The force is **hydrostatic only**: the weight of the water under the fitted

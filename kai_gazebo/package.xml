@@ -26,6 +26,7 @@
   <exec_depend>gz_waves_provider_fft</exec_depend>
   <exec_depend>gz_waves_provider_gerstner</exec_depend>
   <exec_depend>gz_waves_rendering</exec_depend>
+  <exec_depend>gz_waves_buoyancy</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
