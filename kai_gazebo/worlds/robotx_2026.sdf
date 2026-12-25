@@ -144,6 +144,15 @@
       name="gz::sim::systems::CpuLidar">
     </plugin>
 
+    <!-- The CPU lidars see the water: the physics engine casts their rays
+         against collision shapes, and the sea has none. This puts the drawn
+         wave surface's hit in place of the physics' when it is nearer. -->
+    <plugin
+      filename="gz-maritime-wave-raycast-system"
+      name="gz::sim::maritime::WaveRaycast">
+      <water_level>0</water_level>
+    </plugin>
+
     <!-- Barometers: the air pressure system, for aerial vehicles such as the
          X500 that carry an air_pressure sensor. -->
     <plugin

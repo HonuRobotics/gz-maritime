@@ -16,7 +16,7 @@ you downloaded, one you wrote. It names no vehicle. These come with
 |---|---|---|
 | `velodyne_vlp16` | 16 beam 3D lidar, 100 m, 10 Hz | `scan` |
 | `stereolabs_zed2` | Stereo camera, 1280x720 at 15 Hz | `left` (colour and depth), `right`, `imu`, `magnetometer`, `barometer` |
-| `lidar_rangefinder` | One beam, 12 m, 30 Hz, a CPU lidar (needs `gz-sim-cpu-lidar-system` in the world) | `range` |
+| `lidar_rangefinder` | One beam, 12 m, 30 Hz, a CPU lidar (needs `gz-sim-cpu-lidar-system`, and `gz-maritime-wave-raycast-system` to see the water, in the world) | `range` |
 | `hydrophone_array` | Bearing to an [acoustic pinger](acoustic-pingers.md) | `pings` |
 
 ## Say what goes where
@@ -104,8 +104,12 @@ added. A vehicle model that merges `robot.urdf`, as the
   rendered sensor the lowest rate that does the job. A lidar with a few
   rays costs nothing to render as a CPU lidar (`type="lidar"`, with
   `gz-sim-cpu-lidar-system` in the world): the physics engine casts its
-  rays against the collision shapes, so it does not see what has no
-  collision, such as the water. That is what `lidar_rangefinder` is.
+  rays against the collision shapes, so on its own it does not see what has
+  no collision, such as the water. With `gz-maritime-wave-raycast-system`
+  in the world its rays stop at the wave surface too
+  ([gz_waves_buoyancy](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_buoyancy/README.md)).
+  That is what `lidar_rangefinder` is. A `gpu_lidar` sees the sea flat, at
+  its still level, without the waves.
 - **A plugin inside an accessory keeps the topics it names.** Leave them
   out of the model, and Gazebo scopes them by the robot and the mount.
 - **One model of links.** A model that nests or includes other models is

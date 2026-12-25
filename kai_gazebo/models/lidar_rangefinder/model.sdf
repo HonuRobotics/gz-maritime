@@ -8,11 +8,13 @@
 
   A CPU lidar: the physics engine casts the ray against the collision
   shapes, with no rendering. A gpu_lidar renders a whole 90 degree view of
-  the scene for its one ray, 30 times a second, which cost robotx_2026 3 %
-  of its real time factor. The ray hits collisions, not visuals: a surface
-  with no collision, such as the water, is not seen.
+  the scene for its one ray, 30 times a second, which cost robotx_2026 4 %
+  of its real time factor, and it sees the sea flat, without its waves.
+  The ray hits collisions, not visuals; the sea has none, and
+  gz-maritime-wave-raycast-system makes the ray stop at the wave surface.
 
-  Needs gz-sim-cpu-lidar-system and gz-sim-physics-system in the world.
+  Needs gz-sim-physics-system, gz-sim-cpu-lidar-system and, to see the
+  water, gz-maritime-wave-raycast-system in the world.
 -->
 <sdf version="1.12">
   <model name="lidar_rangefinder">
