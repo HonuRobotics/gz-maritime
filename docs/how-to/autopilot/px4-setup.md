@@ -11,7 +11,7 @@ Written on Ubuntu 26.04 with ROS 2 Lyrical and its Gazebo (Jetty), and since bui
 
 ## Prerequisites
 
-[Set up the workspace](../setup.md); the commands below run in `~/maritime_ws`.
+[Set up the workspace](../../tutorials/setup.md); the commands below run in `~/maritime_ws`.
 
 ## What gets installed
 
@@ -108,6 +108,10 @@ source ~/maritime_ws/thirdparty/setup-px4.sh
 
 `PX4_DIR` is where holybro_models' tools look for PX4.
 
+**One shell for each.** Each has a Python environment of its own, and a
+shell holds one at a time. Source `setup-px4.sh` in PX4's shells and
+`setup-ardupilot.sh` in ArduPilot's.
+
 ## Check it
 
 ```bash
@@ -117,7 +121,7 @@ $PX4_DIR/build/px4_sitl_default/bin/px4 -h
 prints PX4's usage. If instead it says `error while loading shared
 libraries: libgz-utils.so...`, ROS was not sourced in this shell.
 
-Next: [Fly the X500 with PX4](x500-px4.md).
+Next: [Fly the X500 with PX4](../../tutorials/autopilot/x500-px4.md).
 
 ## Troubleshooting
 

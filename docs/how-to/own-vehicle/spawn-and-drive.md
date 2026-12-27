@@ -101,25 +101,24 @@ include is handed an empty `world` on purpose: to the spawn launch `world`
 is the world's name, while to the simulation launch it is the SDF file, and
 without that line the file name would leak into the include.
 
+The custom USV's, run with different arguments:
+
+```bash
+ros2 launch kai_custom_vehicle sim.launch.xml                     # one boat, with the GUI
+ros2 launch kai_custom_vehicle sim.launch.xml gazebo_gui:=false   # headless
+ros2 launch kai_custom_vehicle sim.launch.xml name:=boat_a y:=2   # under another name, at a pose
+ros2 launch kai_custom_vehicle rviz.launch.xml name:=boat_a       # RViz on it
+```
+
+In a simulation every frame carries the boat's name, which is why RViz goes
+through `rviz.launch.xml` rather than a bare `rviz2`.
+
 ### One name per instance
 
-Everything about an instance follows its `name`:
-
-| | `name:=boat_a` gives |
-|---|---|
-| Gazebo model | `boat_a` |
-| Gazebo and ROS topics | `/boat_a/motor_port/cmd`, `/boat_a/imu`, ... |
-| ROS namespace | `/boat_a/ros_gz_bridge`, `/boat_a/robot_state_publisher` |
-| TF frames | `boat_a/base_link`, `boat_a/imu_link`, ... |
-| Sensor `frame_id` | `boat_a/imu_link` |
-| RViz | fixed frame `boat_a/base_link`, RobotModel TF Prefix `boat_a`, description on `/boat_a/robot_description` |
-
-The model file carries the name in its topics and frame ids (the xacro
-`name` argument), the launch puts the nodes in the namespace,
-`robot_state_publisher`'s `frame_prefix` puts it on the TF frames, and
-`rviz.launch.xml` writes an RViz config that looks the robot up under it.
-The URDF itself never contains it. A name must work as all four at once:
-letters, digits and underscores, starting with a letter.
+Everything about an instance follows its `name`
+([One name per instance](../../explanation/world-and-vehicle.md#one-name-per-instance)).
+The exact naming and override rules are in
+[Run several instances](../several-vehicles.md).
 
 ## What the launch needs from a vehicle
 
@@ -182,19 +181,15 @@ ros2 topic pub -r 5 /custom_usv/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25
 
 Commands latch until the next one arrives, so start the second right after
 the first, and stop by sending `0.0` to both
-([First simulation](../first-simulation.md#3-drive-it)).
+([First simulation](../../tutorials/first-simulation.md#3-drive-it)).
 
 ## Change the sea while it runs
 
-```bash
-gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
-  --reptype gz.msgs.Boolean --timeout 2000 \
-  --req 'params {key: "sea_state" value {type: INT32 int_value: 3}}'
-```
-
+Call the wave service
+([Examples](../../reference/services-and-topics.md#examples)).
 Sea states go from 0 (glassy) to 9. Remember that vehicles float on the flat
 water level, not on the drawn waves
-([Waves and physics today](index.md#waves-and-physics-today)).
+([Waves and physics today](../../explanation/waves.md#waves-and-physics-today)).
 
 ## Several vehicles
 
@@ -226,6 +221,24 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=-2 yaw:=1.57 \
 Both boats float, because each marks its own displacement; each has its own
 topics, namespace and TF prefix; and `/clock` has one publisher. A boat
 added an hour later joins the same way.
+
+A second boat spawned as `boat_b` listens only to `/boat_b/...`. To turn it
+to port while the first goes straight, more starboard thrust than port, in
+two more terminals:
+
+```bash
+ros2 topic pub -r 5 /boat_b/motor_port/cmd std_msgs/msg/Float64 "{data: 0.1}"
+```
+
+```bash
+ros2 topic pub -r 5 /boat_b/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.3}"
+```
+
+To see which boats are there:
+
+```bash
+ros2 topic list | grep '/cmd$'
+```
 
 ### Other vehicles
 

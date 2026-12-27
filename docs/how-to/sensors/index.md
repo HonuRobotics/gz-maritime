@@ -8,14 +8,19 @@
 
 The sonar tutorials, which come first, are in [Tutorials](../../tutorials/sensors/index.md).
 
+## Acoustics
+
+- [Add an acoustic pinger and a receiver](acoustic-pingers.md)
+
 ## Cameras
 
-- [See through the water](underwater-camera.md)
+- [Add an underwater camera](underwater-camera.md)
+- [Check an underwater camera against real footage](underwater-camera-validation.md)
 - [Put rain on a camera's lens](lens-drops.md)
 - [Sun glare in a camera's lens](glare.md)
 - [A real camera's image](camera-pipeline.md)
 
-The stock sensors (IMU, GPS, magnetometer, cameras) are added in [Add sensors](../../tutorials/own-vehicle/sensors.md).
+The stock sensors (IMU, GPS, magnetometer, cameras) are added in [Add sensors](../own-vehicle/sensors.md).
 
 ```{toctree}
 :hidden:
@@ -24,7 +29,9 @@ The stock sensors (IMU, GPS, magnetometer, cameras) are added in [Add sensors](.
 sonar-add
 sonar-features
 render-a-ping
+acoustic-pingers
 underwater-camera
+underwater-camera-validation
 lens-drops
 glare
 camera-pipeline

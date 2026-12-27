@@ -1,6 +1,6 @@
 # Add a sonar to your vehicle
 
-A sonar is a sensor on one of your vehicle's links, driven by one world system and brought into ROS 2 by one bridge. This page adds an imaging sonar, then says what differs for a sidescan and a profiler. Every parameter, with its default and range, is in the [design](../../design/sonar.md#sdf).
+A sonar is a sensor on one of your vehicle's links, driven by one world system and brought into ROS 2 by one bridge. This page adds an imaging sonar, then says what differs for a sidescan and a profiler. Every parameter, with its default and range, is in the [reference](../../reference/plugins/sonar.md#parameters).
 
 ## The sensor
 
@@ -44,7 +44,7 @@ ros2 launch kai_sonar_bridge sonar_bridge.launch.xml \
 
 `ros_gz_bridge` cannot convert the sonar's message; this bridge publishes `marine_acoustic_msgs/ProjectedSonarImage`, and a `/view` image beside it. Each image is stamped with the frame in `frame_ids`, which TF must carry: `ProjectedSonarImage` puts Z along the beam and X up, so give the vehicle's URDF a fixed frame on the sonar, rotated from the sensor's by roll 180°, pitch −90° (`rpy="3.14159 -1.5708 0"`). Without `frame_ids` the bridge warns and stamps the gz sensor's name with `_acoustic` appended, which TF does not know.
 
-The bridge is lazy, as `ros_gz_bridge` is with `lazy`: it subscribes to a sonar's gz topic only while one of that sonar's ROS topics has a subscriber, checking every `subscription_heartbeat` (200 ms by default), so a bridge nobody listens to leaves the sonar idle. `lazy:=false` subscribes from the start. It publishes with a reliable QoS, keeping the last 5 messages; `reliability:=best_effort` and `depth` change that, for a lossy link where resending a large image costs more than losing it. A best-effort publisher does not reach a reliable subscriber, which RViz's displays are by default.
+The bridge's topics, frames, `lazy` and QoS settings are in the [reference](../../reference/plugins/sonar.md#the-ros-2-bridge).
 
 ## Sidescan and profiler
 
@@ -78,7 +78,7 @@ A sonar pings only while something subscribes to its gz topic, and the bridge su
 gz service -s /my_vehicle/sonar_forward/image/enable --reqtype gz.msgs.Boolean --reptype gz.msgs.Empty --req 'data: false'
 ```
 
-`data: true` turns it back on; `<topic>/set_rate` (a `gz.msgs.Double`) changes its rate.
+`data: true` turns it back on.
 
 Whether anyone subscribes is gz-transport's answer. If a subscriber gets no pings, run the server with `-v 4`, where each sonar logs when it starts and stops pinging and why. To make a sonar ping whether or not anything subscribes:
 

@@ -5,7 +5,7 @@ The simulated sonar offers two things that field trials cannot, both valuable fo
 1. you set how every surface echoes and how hard the image is to read, from easy to difficult to impossible, and
 2. for every echo you can know which object it came from (truth labels).
 
-This page shows both on the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md): how each is set, then the example we ran. The parameters, with a sense of scale for each, are in the [design](../../design/sonar.md#acoustic-properties-of-the-scene).
+This page shows both on the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md): how each is set, then the example we ran. The parameters, with a sense of scale for each, are in the [reference](../../reference/plugins/sonar.md#acoustic-properties-of-the-scene).
 
 ```{figure} ../images/sonar-imaging-scene.svg
 :alt: Side and plan views of the scene: a BlueROV2 2.5 m down with its imaging sonar pitched 15° down, the 120° × 20° beam out to 15 m, and a glass float, steel cylinder, concrete block and tire on the seabed 6.5 to 9.5 m ahead
@@ -63,12 +63,7 @@ A few of the sonar's own parameters make its image easier or harder to work with
              speckle: true}      # false removes the grain
 ```
 
-| Parameter | Effect | Easier | Harder |
-|---|---|---|---|
-| `noise_floor` | Noise at the receiver, dB; it rises with range in the image, as the time-varied gain does | −150 | −110 |
-| `gain` | A fixed gain in dB (52 by default), or `auto`, which scales each frame by its own echoes and so erases their absolute level | the default | a fixed gain too low or too high, or `auto` for a classifier |
-| `speckle` | The grain of a real sonar image | `false` | `true` |
-| `range_max` | The range window, m | close to the targets | much longer |
+What each one does, and which way makes the image easier or harder, is in the [reference](../../reference/plugins/sonar.md#parameters-that-tune-the-image).
 
 ```{figure} ../images/sonar-features-noise.png
 :alt: Two sonar fans of the same scene side by side: on the left the default, with dark shadows behind the targets and a dark zone close in; on the right the noise floor raised, with the shadows and the near zone filled with noise and less contrast overall

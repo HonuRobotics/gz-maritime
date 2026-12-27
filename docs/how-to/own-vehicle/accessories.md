@@ -17,7 +17,7 @@ you downloaded, one you wrote. It names no vehicle. These come with
 | `velodyne_vlp16` | 16 beam 3D lidar, 100 m, 10 Hz | `scan` |
 | `stereolabs_zed2` | Stereo camera, 1280x720 at 15 Hz | `left` (colour and depth), `right`, `imu`, `magnetometer`, `barometer` |
 | `lidar_rangefinder` | One beam, 12 m, 30 Hz | `range` |
-| `hydrophone_array` | Bearing to an [acoustic pinger](../sensors/acoustic-pingers.md) | `pings` |
+| `hydrophone_array` | Bearing to an [acoustic pinger](../../tutorials/sensors/acoustic-pingers.md) | `pings` |
 
 ## Say what goes where
 
@@ -108,5 +108,5 @@ added. A vehicle model that merges `robot.urdf`, as the
   refused; flatten it first. A static model is refused too: Gazebo would
   not fix it to the vehicle. Give its links inertials and drop `<static>`.
 
-The [RobotX 2026 launch](../worlds/site-worlds.md#robotx-2026) uses this for its boat
+The [RobotX 2026 launch](../../reference/competition-sites.md#robotx-2026) uses this for its boat
 and its UAV.

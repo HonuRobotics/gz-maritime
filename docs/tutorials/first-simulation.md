@@ -33,7 +33,7 @@ The custom USV floating at its waterline.
 
 The **custom USV** is a 1 m catamaran made for these docs. The world file
 doesn't mention it: the boat's own model marks the shapes that float it
-([how that works](own-vehicle/index.md#how-a-vehicle-floats)).
+([how that works](../explanation/world-and-vehicle.md#floating-vehicles-the-world-doesnt-know)).
 
 Check it from a second terminal:
 
@@ -126,7 +126,8 @@ A third boat is the same spawn command with another name.
 
 ## 6. Make waves
 
-The sea state can change while the simulation runs, from 0 (glassy) to 9:
+The sea state can change while the simulation runs
+([its range](../reference/services-and-topics.md#examples)):
 
 ```bash
 gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
@@ -135,9 +136,8 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
 ```
 
 The waves pass through the hulls instead of lifting the boats. That is
-expected for now: the boats float on the flat water level, and the moving
-surface is only drawn. See
-[Waves and physics today](own-vehicle/index.md#waves-and-physics-today).
+expected for now: see
+[Waves and physics today](../explanation/waves.md#waves-and-physics-today).
 
 ## Next
 
@@ -145,8 +145,8 @@ surface is only drawn. See
   ROV and a drone in one simulation, each commanded on its own.
 - [Sail the competition sites](worlds/site-worlds.md): the same boat on
   five real venues, from a rowing lake to the RobotX 2026 bay in Singapore.
-- [Dive in the aquatic centre](worlds/aquatic-centre.md): an indoor pool
+- [Dive in the aquatic centre](worlds/site-worlds.md#5-dive-in-the-aquatic-centre): an indoor pool
   with a 15 m pit, for the BlueROV2 and the BlueBoat.
 - [The custom USV](../reference/vehicles/custom-usv.md): its topics, frames and
   files.
-- [Bring your own vehicle](own-vehicle/index.md): build a vehicle like it.
+- [Bring your own vehicle](../how-to/own-vehicle/index.md): build a vehicle like it.

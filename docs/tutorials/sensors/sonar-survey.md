@@ -10,7 +10,7 @@ The page has two parts:
 1. [Single pass over the undulating seabed with discrete targets](#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets): in the demo, the USV moves  one straight pass over a gently undulating sandy seabed about 8 m down, past a steel drum under its track, a concrete block to port and a glass float to starboard, and the page shows what each sonar sees on the same pass.
 2. [Map a shipwreck](#part-2-map-a-shipwreck): a lawnmower survey over a shipwreck, made into a sidescan mosaic and a point cloud of the soundings, with and without positioning noise.
 
-The sonar sensor model is in the [sonar simulation design](../../design/sonar.md).
+The sonar sensor model is explained in [Sonar](../../explanation/sonar.md).
 
 Run everything from `~/maritime_ws`, with the workspace sourced.
 

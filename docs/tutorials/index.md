@@ -12,8 +12,9 @@ Then, in any order:
 - [Sensors](sensors/index.md): imaging sonar from an ROV, a sonar survey from a boat, and finding an acoustic pinger.
 - [Change and see the wind and the current](environment/wind-and-current.md): steer the conditions while the simulation runs.
 - [Worlds and fleets](worlds/index.md): the competition sites, the pool, and several vehicles at once.
-- [Your own vehicle](own-vehicle/index.md): put a vehicle on the ocean, from its description to floating, thrusters and sensors, with the custom USV as the example. Follow these in order.
 - [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4, then fly a waypoint mission.
+
+To put a vehicle of your own on the ocean, go on to [Your own vehicle](../how-to/own-vehicle/index.md) in the How-to guides.
 
 ```{toctree}
 :hidden:
@@ -24,6 +25,5 @@ first-simulation
 Sensors <sensors/index>
 environment/wind-and-current
 Worlds and fleets <worlds/index>
-Your own vehicle <own-vehicle/index>
 Autopilots <autopilot/index>
 ```

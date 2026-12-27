@@ -44,7 +44,7 @@ Three things to notice:
   every topic and the prefix of every sensor frame, so one file serves any
   number of boats. The spawn launch passes it, together with a `urdf_uri`
   pointing at the URDF it rendered for the same name
-  ([One name per instance](spawn-and-drive.md#one-name-per-instance)).
+  ([One name per instance](../../explanation/world-and-vehicle.md#one-name-per-instance)).
 
 The include of `dimensions.xacro`, by a path relative to this file, gives it
 the same hull sizes the URDF was built from, so the displacement boxes below
@@ -52,15 +52,9 @@ cannot drift from the hulls.
 
 ### What survives the conversion
 
-Gazebo converts the URDF when it loads it, and in doing so **merges every
-link attached by a fixed joint into its parent**. On the custom USV,
-`imu_link` and `gps_link` stop being links, but survive as **frames** with the
-same names. That has two consequences:
-
-- A plugin that needs a *link* must name one that survives: here `base_link`
-  or a propeller.
-- A sensor can still be placed at `imu_link`, because poses can be given
-  relative to a frame.
+A plugin that needs a *link* must name one that survives Gazebo's
+[conversion of the URDF](../../explanation/world-and-vehicle.md#what-survives-the-conversion):
+here `base_link` or a propeller.
 
 To see exactly what survives, print the converted model:
 
@@ -135,10 +129,9 @@ interface every vehicle here is driven with:
 
 - **Commands are a fraction of full thrust**, in [-1, 1], on the topic: 1
   gives `max_thrust_cmd` ahead, -1 gives `min_thrust_cmd` astern, 0 stops.
-  Those two limits, in newtons, are the only place a force appears. That is
-  how a real thruster is driven: an autopilot or a controller produces a
-  normalized output and the ESC maps it onto the motor, so a controller
-  written against this boat drives the BlueBoat unchanged. The propeller
+  Those two limits, in newtons, are the only place a force appears
+  ([One thruster interface](../../explanation/world-and-vehicle.md#one-thruster-interface)).
+  The propeller
   speed comes back on the same topic followed by `/ang_vel`.
 - **Leave `<namespace>` empty and put the name in the topic yourself.**
   Otherwise the plugin prefixes the topic with the model name on its own,
@@ -147,9 +140,6 @@ interface every vehicle here is driven with:
   the macro is called with `0.02` for port and `-0.02` for starboard.
 - **`fluid_density` is seawater**, and `propeller_diameter` comes from the
   shared dimensions, so it matches the propeller in the URDF.
-
-`gz_thruster` is on its way upstream. When a Gazebo release carries the
-mode, only the plugin's filename and name change.
 
 ## Hydrodynamic damping
 
@@ -178,40 +168,25 @@ boat should resist sideways motion much more than forward motion, or it
 slides out of its turns. The custom USV's values are placeholders borrowed
 from the BlueBoat; tune them for your vehicle.
 
-The plugin is `gz-maritime-hydrodynamics-system`, from `gz_hydrodynamics`:
-Gazebo's Hydrodynamics with a few changes. The main one: it damps against the
-water rather than the ground, so the boat drifts with the world's ocean
-current. gz-sim's
-own `gz-sim-hydrodynamics-system` takes the same coefficients but doesn't see
-the world's current, so a boat that names it sits still in one. Put added
-mass in the plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`,
-which only DART implements.
+Put [added mass](../../explanation/world-and-vehicle.md#added-mass)
+in the plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`,
+which only DART implements. For a small, slow boat it is
+safe to leave out.
 
 ```{note}
 The damping acts in the air too, so a boat spawned well above the water falls
 slowly. Spawn it at the waterline.
 ```
 
-By default the plugin takes the hull's velocity and applies the drag at the
-origin of its link. When the thrust acts on another line, say below
-`base_link`, thrust and drag make a couple and the vehicle pitches or rolls
-under way. The coefficients are only valid about the point they were defined
-at, so name that point, the **centre of pressure**, in the link frame: where
+Name the point the coefficients were defined at, the **centre of pressure**,
+in the link frame: where
 the coefficients were identified or, for coefficients without coupling terms,
-where the drag acts on the hull. The plugin then takes the velocity and the
-current there and applies the drag there.
+where the drag acts on the hull
+([why](../../explanation/world-and-vehicle.md#hydrodynamic-damping)).
 
 ```xml
 <center_of_pressure>0 0 -0.07</center_of_pressure>
 ```
-
-### Added mass
-
-When a hull speeds up it also drags some water along, which makes it feel
-heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
-link's `<inertial>`. A URDF can't express that element, and a merged include
-can't add it to a link that comes from the URDF. For a small, slow boat it is
-safe to leave out.
 
 ## Sensors
 
@@ -237,7 +212,7 @@ The IMU is then:
   include can't add a sensor inside it.
 - **Why `frame_id` carries the name:** messages then say they are in
   `boat_a/imu_link`, which is the frame `robot_state_publisher` publishes for
-  the instance `boat_a` ([Spawn and drive](spawn-and-drive.md#one-name-per-instance)).
+  the instance `boat_a` ([One name per instance](../../explanation/world-and-vehicle.md#one-name-per-instance)).
 
 [Add sensors](sensors.md) covers the other sensor types.
 

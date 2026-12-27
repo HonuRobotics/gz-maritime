@@ -5,7 +5,7 @@ confirm that the autopilot and the model work together.
 
 ## Prerequisites
 
-[Set up ArduPilot SITL](ardupilot-setup.md).
+[Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md).
 
 ## Steps
 
@@ -102,35 +102,9 @@ The pages here were tried without QGroundControl, with the commands above.
 - **A ground station hears it on UDP 14550**, where MAVProxy sends on.
 - **The motors listen to ArduPilot alone here.** A command on
   `/x500/command/motor_speed` is not heard in this model.
-- **PX4 is a different model and world.** See [PX4 or ArduPilot](x500-px4-or-ardupilot.md).
+- **PX4 is a different model and world.** See [PX4 or ArduPilot](../../explanation/autopilots.md#px4-or-ardupilot).
 
-## What `ardupilot_sitl.py` does
-
-It runs ArduPilot's `sim_vehicle.py`; `--print` shows the command without
-running it:
-
-```
-sim_vehicle.py -v ArduCopter -f quad --model JSON -I 0 -l 47.397971,8.546164,0,90 \
-  --add-param-file=<ardupilot>/Tools/autotest/default_params/copter.parm \
-  --add-param-file=<share>/params/x500_ardupilot.params -w
-```
-
-- `--model JSON` is the interface the model's `ArduPilotPlugin` speaks.
-  Without it ArduPilot flies a quad of its own and ignores Gazebo.
-- The two files are loaded in that order, and the last one wins.
-- `-l` is where the worlds here are, and the way the quad faces: east.
-- `-w` starts from the files, not from what the last run saved.
-
-| Option | For |
-|---|---|
-| `--instance N` | a second vehicle: ArduPilot's ports move by 10 for each |
-| `--params FILE` | another parameters file in place of the packaged one |
-| `--home LAT,LON,ALT,HEADING` | another place on the Earth |
-| `--keep-params` | leave out `-w` |
-| `--ardupilot-dir DIR` | an ArduPilot checkout other than `$ARDUPILOT_DIR` |
-
-Anything else goes to `sim_vehicle.py` as it is: `--console`, `--map`,
-`--no-mavproxy`.
+What `ardupilot_sitl.py` does, and its options: [Starter scripts](https://honurobotics.github.io/holybro_models/lyrical/reference/index.html#starter-scripts).
 
 ## Troubleshooting
 

@@ -4,7 +4,7 @@ Confirm that ArduSub in SITL is driving the simulated BlueROV2 (standard configu
 
 ## Prerequisites
 
-[Set up ArduPilot SITL](ardupilot-setup.md), through the Iris smoke test.
+[Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md), through the Iris smoke test.
 
 ## Steps
 Run every command in a shell with the workspace sourced.
@@ -36,7 +36,7 @@ sim_vehicle.py -v ArduSub -f gazebo-bluerov2 --model JSON --console -w \
 Gazebo prints `ArduPilot controller has reset` once shortly after SITL
 connects and then roughly once a minute.  This is annoying, but not of concern. (The fix is open upstream as
 [ardupilot_gazebo#174](https://github.com/ArduPilot/ardupilot_gazebo/pull/174).)
-See troubleshooting notes in [Set up ArduPilot SITL](ardupilot-setup.md).
+See troubleshooting notes in [Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md).
 ```
 
 ## Verification - teleop via the autopilot
@@ -84,7 +84,7 @@ Directions below are in the vehicle's own frame, [REP 103](https://www.ros.org/r
 
 
 The verification passes when each RC channel, commanded on its own, produces the
-motion described above.  This is similar to the open-loop experiments without Ardu described in [parameters.md]
+motion described above.  This is similar to the open-loop experiments without Ardu described in [BlueROV2 parameters](https://honurobotics.github.io/bluerobotics_models/lyrical/design/bluerov2-parameters.html#verifying-the-coarse-identification)
 
 The sign convention can be confusing, because two coordinate conventions do not agree:
 

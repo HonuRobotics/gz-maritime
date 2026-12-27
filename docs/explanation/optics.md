@@ -58,6 +58,11 @@ chained, not replaced. It matches the reference camera to 0.01 of a step on
 average. What PBS does not shade (the sky, the water surface, markers) is
 drawn as in air.
 
+**The surface from below** shows Snell's window: the sky through a
+48.6 degree cone overhead, a mirror of the water outside it. The surface
+casts no shadow: the sun, and the caustics, reach the seabed under it
+whether or not the sun casts shadows.
+
 **Checked against itself first.** Every step is tested against what the
 model predicts, generated from the same equations by
 `docs/_tools/underwater_camera_figures.py`: a grey target against range,
@@ -66,3 +71,46 @@ the scene against depth, a colour chart by range.
 ```{figure} ../design/images/uw-expected-range.svg
 What a camera must show: a 50 % grey target at each range, in three waters.
 ```
+
+## Water on the lens
+
+The `gz_lens_drops` package puts drops of water
+on a camera sensor's images
+([Put rain on a camera's lens](../how-to/sensors/lens-drops.md)). Each drop is a small lens: it shows a wide,
+upside-down view of the scene, darkens at its rim and blurs, as a real drop
+does.
+
+The drops also behave like water on glass:
+
+- They land where the rain moves into the lens, so a forward camera
+  catches more at speed or into the wind.
+- They stay put until they are big enough to slide, then slide down the
+  world, following the boat's roll and pitch.
+- They merge, and leave beads and wet trails behind them.
+- They dry from the top, keeping their outline, as water on glass does.
+
+### How much rain lands
+
+Rain falls at about 6.5 m/s. What reaches the lens is the part of that
+motion, with the wind's drift and the boat's own motion, that goes into
+the lens:
+
+- **A camera facing up** gets all of it.
+- **A level camera on a still boat in calm air** gets almost none; a
+  little comes from splashes off its housing.
+- **The same camera on a boat at 5 m/s** gets about three quarters as
+  much as one facing up, and more into a headwind.
+
+So the same `<rain_rate>` gives a dry lens in the harbour and a wet one at
+speed. The [state topic](../reference/plugins/lens-drops.md#state) reports this as `flux`.
+
+### Limits
+
+- **Image edges.** A drop near the edge would show parts of the scene
+  outside the image, which the camera never rendered; they come out a
+  little dark.
+- **The behaviour is an estimate.** How many drops land per mm/h, their
+  sizes, how fast they slide and how blurred they look are not measured on
+  a real camera. The
+  [package README](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_lens_drops)
+  lists every number.

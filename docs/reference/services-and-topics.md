@@ -12,7 +12,7 @@ All take and return Gazebo messages; call them with `gz service`.
 
 ### Examples
 
-Change the sea state (0 to 9):
+Change the sea state, from 0 (glassy) to 9:
 
 ```bash
 gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \

@@ -7,8 +7,8 @@ resource path or a full path:
 ros2 launch kai_custom_vehicle sim.launch.xml world:=/path/to/my_world.sdf
 ```
 
-The easiest start is a copy of `open_water.sdf`, or of one of the four
-[site worlds](../tutorials/worlds/site-worlds.md), which add a terrain to the same contract:
+The easiest start is a copy of `open_water.sdf`, or of one of the
+[site worlds](../reference/competition-sites.md), which add a terrain to the same contract:
 
 ```bash
 cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
@@ -22,7 +22,7 @@ cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
 | **The gz-maritime buoyancy system** | Floats the collisions vehicles mark | `gz-maritime-buoyancy-system` |
 | A wave source | The moving sea: its state, the `set_parameters` service, and `<tiles_radius>` for how far the sea is drawn | `gz-sim-waves-fft-system` (or `gz-sim-waves-gerstner-system`) |
 | The `water_surface` model | Draws the sea | `<include><uri>model://water_surface</uri></include>` |
-| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](../tutorials/own-vehicle/sensors.md#what-the-world-provides) |
+| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](own-vehicle/sensors.md#what-the-world-provides) |
 | The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](sensors/underwater-camera.md) |
 | `<spherical_coordinates>` | GPS origin and magnetic field location | Portuguese Ledge, Monterey Bay |
 
@@ -50,25 +50,8 @@ is air (1 kg/m³). `<enable_by_default>false</enable_by_default>` means the
 world floats nothing on its own: only the collisions vehicles mark with
 `gz:buoyancy="true"` displace water.
 
-Marked collisions float in every mode. The tags only decide what happens to
-the **unmarked** ones:
-
-| `<enable>` list | `<enable_by_default>` | Unmarked collisions |
-|---|---|---|
-| none | not set | **All float.** Every collision of every model, as in stock Gazebo. |
-| present | not set | The listed models or links float. |
-| none | `false` | **None float.** Only marked collisions do. Recommended. |
-| present | `true` | All float; the list changes nothing. |
-
-The recommended mode is the one that needs to know nothing about your
-vehicles. The `<enable>` list still works, for a vehicle whose model you can't
-edit, and takes names as spawned: `<enable>blueboat::hull_displacement</enable>`.
-
-This is Gazebo's own buoyancy system plus the marked-collision change
-([gz-sim 229ec07e](https://github.com/gazebosim/gz-sim/commit/229ec07e673b6317fec57af50fd652bcd9bde0ed)),
-carried by `gz_buoyancy` until a Gazebo release ships it. When it does, the
-plugin line becomes `gz-sim-buoyancy-system` / `gz::sim::systems::Buoyancy`
-and nothing else changes.
+What happens to unmarked collisions in each mode, and the `<enable>` list, are
+in [Buoyancy](../reference/plugins/buoyancy.md#unmarked-collisions).
 
 ## The water's optics
 

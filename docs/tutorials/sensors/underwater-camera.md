@@ -1,0 +1,55 @@
+# See through the water
+
+Under water, a camera sees the water as much as what is in it: far objects
+fade into a veil of the water's colour, red goes first, and everything gets
+darker the deeper you go.
+
+## Run the demo
+
+The demo world `kai_gazebo/worlds/underwater_camera_demo.sdf` has colour
+charts at 0.5 to 16 m in front of a camera, to see each water type:
+
+```bash
+gz sim underwater_camera_demo.sdf
+```
+
+The water is coastal, Jerlov type `3C`. The GUI shows the plain camera and
+what it sees through the water side by side: the camera publishes
+`demo/camera/underwater/image` beside the plain `demo/camera/image`.
+
+```{figure} ../../design/images/uw-expected-chart.png
+What the chart must look like from 3 m deep, by range, in three waters.
+```
+
+## Change the water type
+
+```bash
+gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
+  -p 'params {key: "jerlov" value {type: STRING string_value: "IB"}}'
+```
+
+The types are listed in [Give a world its water](../../how-to/sensors/underwater-camera.md#give-a-world-its-water).
+
+## Change the visibility
+
+```bash
+gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
+  -p 'params {key: "visibility" value {type: DOUBLE double_value: 3}}'
+```
+
+Any element of the plugin is a key; the
+[reference](../../reference/plugins/water-optics.md#changing-the-water-while-the-simulation-runs)
+lists them.
+
+## Check what the world has
+
+```bash
+gz topic -e -t /world/default/water_optics_info -n 1
+```
+
+prints the water type, the visibility, and per channel the numbers a camera
+uses. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters)
+lists every element and the presets.
+
+To give your own world its water and your own vehicle a camera, continue with
+[Add an underwater camera](../../how-to/sensors/underwater-camera.md).

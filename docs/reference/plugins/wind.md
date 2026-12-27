@@ -29,8 +29,6 @@ key on the wind topic, below.
 | `<publish_rate>` | Rate of the ground truth, 10 Hz by default. |
 | `<air_density>`, `<default_drag_coefficient>` | For the windage: 1.225 kg/m³ and 1 by default. |
 
-The system keeps the wind on the world entity as a recipe, the way the wave
-field works, and writes it into gz-sim's wind entity at the world's origin.
 A system that needs the wind at a point asks `gz::sim::wind::WindAt`, or
 keeps a `gz::sim::wind::WindSampler`, from the `gz_wind` library.
 

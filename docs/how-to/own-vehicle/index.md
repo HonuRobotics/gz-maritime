@@ -45,21 +45,11 @@ flowchart LR
    those files: it puts the model in under a name, with its bridge and its
    TF. [Spawn and drive](spawn-and-drive.md)
 
-### Why the URDF comes first
+## Already have a model?
 
-ROS tools (RViz, `robot_state_publisher`, navigation and manipulation stacks)
-read URDF, and Gazebo can read it too. With one URDF describing the vehicle,
-the robot you see in RViz and the one Gazebo simulates can't drift apart.
-Everything that only matters to the simulator (the displacement volume,
-plugins, sensors) lives in the separate simulation model. The custom USV
-keeps both files in one package; the Blue Robotics and Holybro vehicles
-split them into a description package and a Gazebo package. Either way the
-URDF stays on its own.
-
-## How a vehicle floats
-
-The world's buoyancy floats **nothing** it isn't told about. A vehicle tells
-it by marking, in its own model, the collision shapes that displace water:
+You don't need the custom USV's layout to try your vehicle out. Mark the
+collision that should float it
+([how that works](../../explanation/world-and-vehicle.md#floating-vehicles-the-world-doesnt-know)):
 
 ```xml
 <collision name="pontoon_port" gz:buoyancy="true">
@@ -69,26 +59,39 @@ it by marking, in its own model, the collision shapes that displace water:
 </collision>
 ```
 
-A link with marked collisions floats by those alone, whatever the model is
-called. Its other collisions stay contact geometry. The `gz:` prefix needs
+The `gz:` prefix needs
 `xmlns:gz="http://gazebosim.org/schema"` declared on the file's root
-element. Three things make this work well:
+element. Then start the ocean in one terminal:
 
-- **Nothing outside the model is involved.** The mark travels with the model
-  file, so the world needs no list of vehicles and no edit per vehicle.
-- **Renaming is free.** Spawn the same model twice under two names and both
-  float.
-- **Contact and displacement stay separate.** The hulls you bump with and the
-  volume that floats you are different shapes, even when they coincide, so a
-  bracket or a sensor housing never adds buoyancy by accident.
+```bash
+ros2 launch kai_bringup simulation.launch.xml
+```
 
-This is Gazebo's own buoyancy system with a small upstream change
-([gz-sim 229ec07e](https://github.com/gazebosim/gz-sim/commit/229ec07e673b6317fec57af50fd652bcd9bde0ed)),
-which gz-maritime carries as `gz_buoyancy` until a Gazebo release ships it.
-Why not simply list the vehicles in the world file? Then the world would
-have to know every vehicle before it starts, and a vehicle spawned later, or
-a second copy, could never float. The [design notes](../../explanation/waves.md)
-compare the options.
+and spawn the file into it from another:
+
+```bash
+ros2 run ros_gz_sim create -name my_boat -file /path/to/model.sdf -z 0
+```
+
+That works for an SDF model as it is; the spawn launch takes a plain file
+too (`spawn_vehicle.launch.xml name:=my_boat xacro:=/path/to/model.sdf`)
+and adds the bridge and the TF only when you give it a bridge template and
+a URDF. For a URDF, the mark has to sit in a model-level `<gazebo>` block,
+because the conversion drops attributes on URDF collisions
+([Marking from a URDF](gazebo-composition.md#marking-from-a-urdf)). [Why
+the URDF comes first](../../explanation/world-and-vehicle.md#why-the-urdf-comes-first)
+explains why keeping the description apart from the simulation model
+is still worth it once you go further.
+
+## The steps
+
+Every step uses the [custom USV](../../reference/vehicles/custom-usv.md) as the worked example, so there is always a real file to look at, and the snippets on these pages are taken from its files.
+
+1. [Describe the vehicle](vehicle-description.md): the URDF, with its frames, mass, collision shapes and waterline.
+2. [Compose the Gazebo model](gazebo-composition.md): buoyancy registration, thrusters, damping and sensors on top of the URDF.
+3. [Spawn and drive](spawn-and-drive.md): the spawn launch, the bridge, and driving.
+4. [Add sensors](sensors.md): IMU, GPS, magnetometer and cameras.
+5. [Mount an accessory on a vehicle](accessories.md)
 
 ## What the Gazebo maritime tutorials cover
 
@@ -123,57 +126,7 @@ exist in gz-maritime.** Take the thruster and hydrodynamics parts from that
 tutorial, and buoyancy and waves from this series.
 ```
 
-## Waves and physics today
-
-```{figure} ../../how-to/images/waves-through-hulls.jpg
-:alt: Two views of the custom USV in a moderate sea. Left, over a wave trough, the hulls are completely out of the drawn water. Right, under a crest, the drawn water covers the hulls.
-
-The custom USV at sea state 3. The drawn sea rises and falls around the
-boat, but the boat stays on the flat water level.
-```
-
-Vehicles float on the **flat** water level at z = 0. The moving sea is drawn,
-but its height doesn't push vehicles around yet, so in a rough sea the waves
-pass through the hulls, as in the picture. That is why `open_water.sdf`
-starts calm, at sea state 1: the picture then matches the physics. Buoyancy
-that follows the waves is planned.
-
-## Already have a model?
-
-You don't need the custom USV's layout to try your vehicle out. Mark the
-collision that should float it, as above, then start the ocean in one
-terminal:
-
-```bash
-ros2 launch kai_bringup simulation.launch.xml
-```
-
-and spawn the file into it from another:
-
-```bash
-ros2 run ros_gz_sim create -name my_boat -file /path/to/model.sdf -z 0
-```
-
-That works for an SDF model as it is; the spawn launch takes a plain file
-too (`spawn_vehicle.launch.xml name:=my_boat xacro:=/path/to/model.sdf`)
-and adds the bridge and the TF only when you give it a bridge template and
-a URDF. For a URDF, the mark has to sit in a model-level `<gazebo>` block,
-because the conversion drops attributes on URDF collisions
-([Marking from a URDF](gazebo-composition.md#marking-from-a-urdf)). The next
-page explains why keeping the description apart from the simulation model
-is still worth it once you go further.
-
 Next: [Describe the vehicle](vehicle-description.md).
-
-## The steps
-
-Every step uses the [custom USV](../../reference/vehicles/custom-usv.md) as the worked example, so there is always a real file to look at, and the snippets on these pages are taken from its files.
-
-1. [Describe the vehicle](vehicle-description.md): the URDF, with its frames, mass, collision shapes and waterline.
-2. [Compose the Gazebo model](gazebo-composition.md): buoyancy registration, thrusters, damping and sensors on top of the URDF.
-3. [Spawn and drive](spawn-and-drive.md): the spawn launch, the bridge, and driving.
-4. [Add sensors](sensors.md): IMU, GPS, magnetometer and cameras.
-5. [Mount an accessory on a vehicle](accessories.md)
 
 ```{toctree}
 :hidden:

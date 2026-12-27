@@ -2,8 +2,6 @@
 
 This walkthrough flies one waypoint mission on the simulated BlueBoat in ArduRover's `AUTO` mode.
 
-`AUTO` is the layer above the stabilization layer exercised in [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html). The waypoint navigator produces a speed and a turn rate, and those go to the same `ATC_SPEED_*` and `ATC_STR_RAT_*` loops. Two things are new. One is the heading controller `ATC_STR_ANG_P`, which the boat reaches when it pivots at a waypoint. The other is the waypoint navigation parameters (`WP_*`, `WP_PIVOT_*`, `PSC_*`), all at Blue Robotics' shipped values.
-
 ## Prerequisites
 
 [Drive the BlueBoat with ArduRover](blueboat-ardurover.md) and [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) pass. If a mission does not run correctly, it is likely issues with the lower feedback control loops.
@@ -157,9 +155,7 @@ The plots below visualize the data.  The graphs are illustrative; the project do
 
 ![Speed through the mission](../../how-to/images/mission_speed.png)
 
-### Assessment
-
-The controller stack can obviously be optimized - as it always can.  However, that is not the point.  The goal is a "digital cousin", simulated closed-loop dynamics that mimic the actual vessel with the SILT Ardu controller and guidance running.   Because the closed-loop behavior is similar that of the hardware, and SITL uses that real-time code and parameter set, we have reasonable confidence that any modifications to the controller in sim, can be evaluated in sim and then seamlessly transitioned to hardware. 
+What `AUTO` adds above the stabilization layer, and what a run in simulation shows: [Autopilots in the loop](../../explanation/autopilots.md#what-a-run-in-simulation-shows).
 
 ## Troubleshooting
 

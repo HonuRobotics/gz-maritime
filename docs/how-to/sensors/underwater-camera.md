@@ -1,13 +1,8 @@
-# See through the water
+# Add an underwater camera
 
-```{note}
-This page does not fit cleanly in either category: part of it is a tutorial on the shipped scene, and part is a how-to guide for your own world and vehicle. It will be split in part 2 of the documentation refactor.
-```
-
-Under water, a camera sees the water as much as what is in it: far objects
-fade into a veil of the water's colour, red goes first, and everything gets
-darker the deeper you go. Give the world its water, then give a vehicle an
-underwater camera.
+Give the world its water, then give a vehicle an underwater camera. To see
+the effect first, run the demo in
+[See through the water](../../tutorials/sensors/underwater-camera.md).
 
 ## Give a world its water
 
@@ -21,11 +16,10 @@ Jerlov type:
 </plugin>
 ```
 
-The open ocean types run from `I`, the clearest, through `IA`, `IB`, `II` and
-`III`; the coastal ones from `1C` to `9C`, the murkiest. Coastal water is
+Coastal water is
 greener and murkier than ocean water. Without the system, the world has
-clear water. `II` and `III` scatter far more than real open ocean, so for
-open ocean use `IB`, or `IB` with a `<visibility>`.
+clear water. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters)
+lists every element and the water types.
 
 | If your water is | Try | Visibility |
 |---|---|---|
@@ -56,27 +50,10 @@ real water does, and none is clearer than pure water, about 100 m:
 This is coastal, green water, but clearer than usual: a black target
 disappears at about 8 m.
 
-## Change it while the world runs
+The water also changes while the world runs, on a
+[topic](../../reference/plugins/water-optics.md#changing-the-water-while-the-simulation-runs).
 
-```bash
-gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
-  -p 'params {key: "visibility" value {type: DOUBLE double_value: 3}}'
-```
-
-Any element of the plugin is a key: `jerlov` takes a string, `visibility`
-and `water_level` a number, the per-channel values a string `"r g b"`.
-
-## Check what the world has
-
-```bash
-gz topic -e -t /world/default/water_optics_info -n 1
-```
-
-prints the water type, the visibility, and per channel the numbers a camera
-uses. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters)
-lists every element and the presets.
-
-## Add an underwater camera
+## Add the camera
 
 Use an `rgbd_camera` sensor, which renders colour and depth together, give
 it a `<topic>`, and put the underwater camera plugin inside it:
@@ -101,6 +78,9 @@ it a `<topic>`, and put the underwater camera plugin inside it:
 The far clip is where the camera stops seeing anything but water: past it,
 every pixel is the veil. Keep it beyond the water's visibility.
 
+The [reference](../../reference/plugins/underwater-camera.md#underwater-camera-parameters)
+lists every element.
+
 ## See its image
 
 The camera publishes `rov/camera/underwater/image` beside the plain
@@ -118,17 +98,6 @@ ROS, bridge it like any camera:
   ros_type_name: sensor_msgs/msg/CameraInfo
   gz_type_name: gz.msgs.CameraInfo
   direction: GZ_TO_ROS
-```
-
-The demo world `kai_gazebo/worlds/underwater_camera_demo.sdf` has colour
-charts at 0.5 to 16 m in front of a camera, to see each water type:
-
-```bash
-gz sim underwater_camera_demo.sdf
-```
-
-```{figure} ../../design/images/uw-expected-chart.png
-What the chart must look like from 3 m deep, by range, in three waters.
 ```
 
 ## The GUI view, and every camera at once
@@ -171,75 +140,22 @@ Turn a lamp off or move it while running with the world's `light_config`
 service, like any light. Lamps cast no shadows here. A lamp set to an
 intensity of 0 costs nothing.
 
-## Check it against real footage
-
-To know how close the simulation is to your water, photograph a colour chart
-under water, and simulate the same shot:
-
-1. **Dive with a chart.** A ColorChecker (24 patches) facing the camera at a
-   measured range, close (half a metre to a metre; farther only in clear
-   water: in coastal water a chart 2 m away is all but lost in the veil),
-   at a measured depth, in daylight; note the water's visibility (or
-   measure its Jerlov type). Shoot a few frames at each range, with the
-   camera's exposure fixed and no white balance, as the simulation has
-   none: a 10 % white balance error is enough to pick the wrong water.
-2. **Simulate the shot**, in each water you think it may be. The tools are
-   installed in `lib/gz_underwater_camera`:
-
-   ```bash
-   ros2 run gz_underwater_camera make_chart_world.py --out chart_3c.sdf \
-     --range 0.5 --depth 2 --jerlov 3C --width 1280 --height 720 --hfov 1.2
-   gz sim -s -r chart_3c.sdf &
-   ros2 run gz_underwater_camera save_frame.py \
-     --topic /chart/camera/underwater/image --out sim_3c.png
-   ```
-
-   with your camera's resolution and field of view; the same for `5C` and so
-   on. `chart_3c.json` holds the patches' boxes in the render.
-3. **Mark the patches** in your photo: a `dive.json` of the 24 boxes, in
-   the same order (`chart_3c.json` shows the format). They need not line up
-   with the render's.
-4. **Compare.**
-
-   ```bash
-   ros2 run gz_underwater_camera chart_validation.py \
-     --real dive.png --real-patches dive.json \
-     --sim 3C=sim_3c.png --sim 5C=sim_5c.png --sim-patches chart_3c.json \
-     --report report.png
-   ```
-
-   It lists the waters by their mean angular error, closest first, with the
-   error per patch: hue and saturation, not brightness. OceanSim reports 8
-   to 14 degrees for its scenes. It also prints the luminance of each render
-   against the photo, for information: it does not enter the ranking. An
-   image whose patches barely differ (under 3 degrees between any two) is
-   refused with exit code 3: the chart is lost in the water, and every
-   water would look alike. With `--threshold`, a closest water whose error
-   is not under it exits 1.
-
-The water with the smallest error is the nearest; refine it with
-`<visibility>` or explicit coefficients the same way. At half a metre, 2 m
-deep, neighbouring types are 7 to 13 degrees apart (1C and 3C 7, 3C and 5C
-8.5, 5C and 7C 11), so compare a few around your guess.
-
 ## More of the water
 
 - **Forward scatter** blurs what is far: `<forward_scatter>0.01</forward_scatter>`
   in the camera plugin.
 - **The camera's port**: `<port>flat</port>` refracts like a flat port
-  (a narrower, magnified view); `<port>dome</port>` changes nothing.
+  (a narrower, magnified view).
 - **Caustics** dance on a shallow seabed under waves:
   `<caustics>1</caustics>` in the water optics, with the `underwater_optics`
-  model in the world. Off by default; none on flat water.
+  model in the world.
 - **Light shafts** through the water under waves:
   `<light_shafts>1</light_shafts>` in the water optics, with the
   `underwater_optics` model in the world. They follow the sun and the same
-  pattern as the caustics, and show best looking up or towards the sun. Off
-  by default; none on flat water, and none without a sun above the horizon.
+  pattern as the caustics, and show best looking up or towards the sun.
 - **Marine snow**: `<marine_snow>0.2</marine_snow>` in the water optics;
   specks show in the lamps' light.
-- **The surface from below** shows Snell's window: the sky through a
-  48.6 degree cone overhead, a mirror of the water outside it. The surface
-  casts no shadow: the sun, and the caustics, reach the seabed under it
-  whether or not the sun casts shadows. The plan is in
-[UNDERWATER_CAMERA_PLAN.md](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/UNDERWATER_CAMERA_PLAN.md).
+
+The references for the [water optics](../../reference/plugins/water-optics.md#water-optics-parameters)
+and the [camera](../../reference/plugins/underwater-camera.md#underwater-camera-parameters)
+give the range, the default and the limits of each.

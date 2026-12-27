@@ -133,8 +133,6 @@ The VRX 2027 tasks are not released yet. The section has one page, which says wh
 
 Phase 1 moved every existing page into this structure, across the three repositories, changing its text as little as possible, so that the review can concentrate on the layout. Long pages were split with their text moved verbatim, a few pages were merged by appending one to the other, and the pages that duplicated the one setup were dropped.
 
-The [review roadmap](review-roadmap.md), a temporary page, lists which pages changed and which did not, with a suggested depth of review for each.
-
 ### Phase 2: content
 
 In rough order, the evaluator's path first, then preparation for VRX, then the rest:

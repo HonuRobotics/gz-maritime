@@ -9,24 +9,7 @@ What a model says to the ocean current system.
 | A `<collision>` in a model | `gz:ocean_current="true"` (same `xmlns:gz` root attribute) | The water pushes on this shape, by the part of it below the water, with quadratic drag on its projected area per axis, taking the current at the centre of that part and the shape's own velocity there. `"1"` works too. A mesh counts as its bounding box. A buoyancy box can carry the buoyancy and wind marks too. |
 | The same `<collision>` | `gz:ocean_current_cd="1.2"` | Its drag coefficient; the plugin's `<default_drag_coefficient>` otherwise. |
 
-The marks are a hydrodynamic model of their own, for a vehicle without
-identified coefficients: the water's drag on the hull, relative to the
-water. A vehicle uses one model, its Hydrodynamics plugin or the marks,
-never both. The marks damp more than surge and sway: the plan area damps
-heave, drag on the part below the centre of mass rolls and pitches the
-hull, and a shape off the centre line yaws it, so any plugin damping beside
-them counts those axes twice. If a marked vehicle needs more yaw damping,
-a Hydrodynamics plugin with yaw terms only (`nR`, `nRabsR`) is the most it
-may add, and only when no marked shape is off the centre line. The drag
-acts at the centre of each wet part, so a single centred box has no yaw
-damping at all; a hull of two pontoons does.
-
-Each face of a shape is cut by how vertical its axis is, so a cylinder
-lying along the hull, the way a pontoon is modelled, has half its end cap
-wet when half of it is under, and its plan area stays whole. The cut is at
-the flat `<water_level>`, not the wave surface, like the windage and the
-buoyancy: a hull pitching in waves sees its wet part change with its own
-heave and pitch, not with the waves.
+How the marks relate to a Hydrodynamics plugin, and how a shape is cut at the water, is in [Wind and current](../../explanation/wind-and-current.md#marked-shapes-in-a-current).
 
 
 ## Ocean current parameters
@@ -48,12 +31,7 @@ does not leave slack water in silence. A `<model>` nobody registered, or one
 that refuses its parameters, is one error from the system, and the world has
 no current and no ground truth.
 
-The current is horizontal and uniform with the `standard` model, and
-constant between changes: on the kilometre and hour scales these worlds work at, that is the
-water. The system keeps it on the world entity as a recipe, the way the wind
-and the wave field work, written as a component change and nothing else, so
-every consumer, loaded with the world or spawned later, sees it on the same
-step. A system that asks the current every step keeps a
+A system that asks the current every step keeps a
 `gz::sim::ocean_current::OceanCurrentSampler`, from the `gz_ocean_current`
 library; `gz::sim::ocean_current::OceanCurrentAt` builds the model on every
 call and suits an occasional query. The query is a point query: a consumer that spans a gradient

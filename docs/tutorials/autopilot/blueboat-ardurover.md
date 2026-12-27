@@ -4,7 +4,7 @@ This quickstart is to confirm that ArduRover in SITL is driving the simulated Bl
 
 ## Prerequisites
 
-[Set up ArduPilot SITL](ardupilot-setup.md), through the Iris smoke test.
+[Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md), through the Iris smoke test.
 
 
 ## Steps
@@ -36,7 +36,7 @@ reset: `ardupilot_gazebo` keeps ArduPilot's 32-bit frame counter in a
 `uint16_t`, so it wraps about every 66 seconds at 1000 Hz and the plugin
 reads the wrap as a restart. The fix is open upstream as
 [ardupilot_gazebo#174](https://github.com/ArduPilot/ardupilot_gazebo/pull/174);
-see the troubleshooting notes in [Set up ArduPilot SITL](ardupilot-setup.md).
+see the troubleshooting notes in [Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md).
 ```
 
 ### Verify that the boat drives in the correct directions and polarity.  

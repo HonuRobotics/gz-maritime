@@ -24,12 +24,15 @@ as rendered.
 
 | For | Set |
 |---|---|
-| Grain, as in low light or at high gain | `<noise>`, 0 to 1 |
+| Grain, as in low light or at high gain | `<noise>` |
 | A rolling shutter | `<readout_time>`, in seconds: 0.01 to 0.03 for most small cameras |
-| A video link short of bit rate | `<compression>`, 0 to 1 |
-| Dark corners | `<vignette>`, 0 to 1 |
-| A colour cast | `<white_balance>`, gains on `r g b` |
-| An image too dark or too bright | `<exposure>`, in stops |
+| A video link short of bit rate | `<compression>` |
+| Dark corners | `<vignette>` |
+| A colour cast | `<white_balance>` |
+| An image too dark or too bright | `<exposure>` |
+
+The [reference](../../reference/plugins/camera-pipeline.md) lists the range
+and default of each, the keys and what the plugin reports.
 
 ## The rolling shutter
 
@@ -47,10 +50,6 @@ gz topic -t /world/default/model/my_boat/link/camera_link/sensor/camera/pipeline
   -m gz.msgs.Param \
   -p 'params { key: "compression" value { type: DOUBLE double_value: 0.7 } }'
 ```
-
-The white balance goes as `white_balance_r`, `white_balance_g` and
-`white_balance_b`. `.../pipeline/state` reports the values and how fast
-the camera turns.
 
 ## Things to know
 

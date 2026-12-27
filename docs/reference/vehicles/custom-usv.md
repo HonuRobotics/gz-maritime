@@ -19,14 +19,12 @@ the starting point for your own vehicle.
 | Propulsion | Two propellers, steered by thrust difference; up to 20 N ahead and 15 N astern each, commanded as a fraction of that |
 | Sensors | IMU, magnetometer, GPS |
 
-## Run it
+To run it and drive it, see [First simulation](../../tutorials/first-simulation.md)
+and [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md).
 
-```bash
-ros2 launch kai_custom_vehicle sim.launch.xml                     # one boat, with the GUI
-ros2 launch kai_custom_vehicle sim.launch.xml gazebo_gui:=false   # headless
-ros2 launch kai_custom_vehicle sim.launch.xml name:=boat_a y:=2   # under another name, at a pose
-ros2 launch kai_custom_vehicle rviz.launch.xml name:=boat_a       # RViz on it
-```
+## Launch arguments
+
+For `sim.launch.xml`:
 
 | Argument | Default | What |
 |---|---|---|
@@ -35,68 +33,6 @@ ros2 launch kai_custom_vehicle rviz.launch.xml name:=boat_a       # RViz on it
 | `use_composition` | `true` | Run Gazebo, the bridge and the state publisher in one process |
 | `name` | `custom_usv` | Instance name: model, topic prefix, namespace and TF prefix; `rviz.launch.xml` takes it too |
 | `x`, `y`, `z`, `roll`, `pitch`, `yaw` | `0` | Spawn pose; z = 0 is the waterline |
-
-`sim.launch.xml` is the simulation part plus one spawn. More boats join a
-running simulation through gz-maritime's spawn launch, with this package's
-three files and a new name each:
-
-```bash
-ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=-2 \
-  xacro:=$(ros2 pkg prefix --share kai_custom_vehicle)/models/custom_usv/model.sdf.xacro \
-  bridge:=$(ros2 pkg prefix --share kai_custom_vehicle)/config/ros_gz_bridge.yaml.in \
-  urdf:=$(ros2 pkg prefix --share kai_custom_vehicle)/urdf/custom_usv.urdf.xacro
-```
-
-In a simulation every frame carries the boat's name, which is why RViz goes
-through `rviz.launch.xml` rather than a bare `rviz2`.
-
-To look at the description alone, without Gazebo:
-
-```bash
-ros2 launch kai_custom_vehicle display.launch.xml
-```
-
-RViz opens with sliders that spin the propellers.
-
-## Drive it
-
-Each propeller takes a command in [-1, 1] on `/<name>/motor_<side>/cmd`,
-the fraction of its full thrust to apply (1 full ahead, -1 full astern),
-where `<name>` is the instance the boat was spawned as, and keeps the last
-command it got. Drive with one terminal per propeller, and stop by sending
-`0.0` to both (see
-[First simulation](../../tutorials/first-simulation.md#3-drive-it)).
-
-The one boat of `sim.launch.xml` is `custom_usv`. Straight ahead at a
-quarter of full thrust, terminal 1:
-
-```bash
-ros2 topic pub -r 5 /custom_usv/motor_port/cmd std_msgs/msg/Float64 "{data: 0.25}"
-```
-
-Terminal 2:
-
-```bash
-ros2 topic pub -r 5 /custom_usv/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25}"
-```
-
-A second boat spawned as `boat_b` listens only to `/boat_b/...`. To turn it
-to port while the first goes straight, more starboard thrust than port, in
-two more terminals:
-
-```bash
-ros2 topic pub -r 5 /boat_b/motor_port/cmd std_msgs/msg/Float64 "{data: 0.1}"
-```
-
-```bash
-ros2 topic pub -r 5 /boat_b/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.3}"
-```
-
-To see which boats are there:
-
-```bash
-ros2 topic list | grep '/cmd$'
-```
 
 ## Topics
 
@@ -165,14 +101,14 @@ flowchart TB
 
 - **`urdf/`** is the URDF: shape, mass, joints and frames, with nothing
   Gazebo-specific and no instance name in it.
-  [Describe the vehicle](../../tutorials/own-vehicle/vehicle-description.md) walks through it.
+  [Describe the vehicle](../../how-to/own-vehicle/vehicle-description.md) walks through it.
 - **`models/custom_usv/`** is the simulation model: the URDF plus the marked
   displacement volume, thrusters, damping and sensors, for one instance
   name. With `config/ros_gz_bridge.yaml.in`, the bridge template, it is what
   the spawn launch renders for each instance; the build renders the default
   one, so `model://custom_usv` works in plain `gz sim` too.
-  [Compose the Gazebo model](../../tutorials/own-vehicle/gazebo-composition.md) and
-  [Spawn and drive](../../tutorials/own-vehicle/spawn-and-drive.md) walk through them.
+  [Compose the Gazebo model](../../how-to/own-vehicle/gazebo-composition.md) and
+  [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md) walk through them.
 - **`launch/`** holds the conveniences: `sim` (the simulation part plus one
   spawn), `rviz` (RViz on one instance, on a config `instance_rviz.py`
   writes for its name) and `display` (the URDF alone).

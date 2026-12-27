@@ -18,7 +18,7 @@ The world provides, and every world shipped here does
   does not float, like the landing pad.
 
 The vehicle brings, for one instance name
-([Spawn and drive](../tutorials/own-vehicle/spawn-and-drive.md#what-the-launch-needs-from-a-vehicle)):
+([Spawn and drive](../how-to/own-vehicle/spawn-and-drive.md#what-the-launch-needs-from-a-vehicle)):
 
 - a model whose name, plugin topics and sensor frames all carry the
   instance name, with its displacement collisions marked
@@ -27,6 +27,29 @@ The vehicle brings, for one instance name
   URDF for `robot_state_publisher`, when it has them;
 - either a model xacro that takes `name:=`, or a generator that writes the
   three files for `--name` and `--out-dir`.
+
+## Why the URDF comes first
+
+ROS tools (RViz, `robot_state_publisher`, navigation and manipulation stacks)
+read URDF, and Gazebo can read it too. With one URDF describing the vehicle,
+the robot you see in RViz and the one Gazebo simulates can't drift apart.
+Everything that only matters to the simulator (the displacement volume,
+plugins, sensors) lives in the separate simulation model. The custom USV
+keeps both files in one package; the Blue Robotics and Holybro vehicles
+split them into a description package and a Gazebo package. Either way the
+URDF stays on its own.
+
+### What survives the conversion
+
+Gazebo converts the URDF when it loads it, and in doing so **merges every
+link attached by a fixed joint into its parent**. On the custom USV,
+`imu_link` and `gps_link` stop being links, but survive as **frames** with the
+same names. That has two consequences:
+
+- A plugin that needs a *link* must name one that survives: here `base_link`
+  or a propeller.
+- A sensor can still be placed at `imu_link`, because poses can be given
+  relative to a frame.
 
 ## Floating vehicles the world doesn't know
 
@@ -50,7 +73,7 @@ what displaces its water.
 
 **The chosen design.** A collision carries an attribute, `gz:buoyancy="true"`,
 and a link with any marked collision floats by those alone, whatever the
-model is called. The world adds `<enable_by_default>false</enable_by_default>`
+model is called. Its other collisions stay contact geometry. The world adds `<enable_by_default>false</enable_by_default>`
 so that unmarked collisions never float, and names nobody.
 
 ```{mermaid}
@@ -67,7 +90,9 @@ Why it is the simplest of the six:
 - **Plain SDF.** The mark is data in the model file. No service, no second
   plugin, no timing, no name lookup.
 - **Contact and displacement are separate shapes.** A bracket keeps its
-  contact box and adds no buoyancy; a hull gets both.
+  contact box and adds no buoyancy; a hull gets both. The hulls you bump with
+  and the volume that floats you are different shapes, even when they
+  coincide, so a bracket or a sensor housing never adds buoyancy by accident.
 - **Renaming and copies are free**, because nothing refers to a name.
 - **Nothing changes for existing worlds.** With neither tag the plugin
   behaves as it always has.
@@ -102,6 +127,23 @@ lays the rules out; `kai_bringup` and the custom USV follow them:
 - a vehicle's bridge carries **no `/clock`**; the simulation part bridges it
   once.
 
+Everything about an instance follows its `name`:
+
+| | `name:=boat_a` gives |
+|---|---|
+| Gazebo model | `boat_a` |
+| Gazebo and ROS topics | `/boat_a/motor_port/cmd`, `/boat_a/imu`, ... |
+| ROS namespace | `/boat_a/ros_gz_bridge`, `/boat_a/robot_state_publisher` |
+| TF frames | `boat_a/base_link`, `boat_a/imu_link`, ... |
+| Sensor `frame_id` | `boat_a/imu_link` |
+| RViz | fixed frame `boat_a/base_link`, RobotModel TF Prefix `boat_a`, description on `/boat_a/robot_description` |
+
+The model file carries the name in its topics and frame ids (the xacro
+`name` argument), the launch puts the nodes in the namespace,
+`robot_state_publisher`'s `frame_prefix` puts it on the TF frames, and
+`rviz.launch.xml` writes an RViz config that looks the robot up under it.
+The URDF itself never contains it. A name must work as all four at once:
+letters, digits and underscores, starting with a letter.
 
 ## One thruster interface
 
@@ -115,3 +157,29 @@ onto the motor. With one interface, a controller written against the custom
 USV drives the BlueBoat unchanged, and an autopilot's servo outputs map onto
 it directly. The mode is on its way upstream; when a Gazebo release carries
 it, vehicles switch the plugin's filename and name and nothing else.
+
+## Hydrodynamic damping
+
+The plugin is `gz-maritime-hydrodynamics-system`, from `gz_hydrodynamics`:
+Gazebo's Hydrodynamics with a few changes. The main one: it damps against the
+water rather than the ground, so the boat drifts with the world's ocean
+current. gz-sim's
+own `gz-sim-hydrodynamics-system` takes the same coefficients but doesn't see
+the world's current, so a boat that names it sits still in one.
+
+By default the plugin takes the hull's velocity and applies the drag at the
+origin of its link. When the thrust acts on another line, say below
+`base_link`, thrust and drag make a couple and the vehicle pitches or rolls
+under way. The coefficients are only valid about the point they were defined
+at, so name that point, the **centre of pressure**, in the link frame: where
+the coefficients were identified or, for coefficients without coupling terms,
+where the drag acts on the hull. The plugin then takes the velocity and the
+current there and applies the drag there.
+
+### Added mass
+
+When a hull speeds up it also drags some water along, which makes it feel
+heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
+link's `<inertial>`. A URDF can't express that element, and a merged include
+can't add it to a link that comes from the URDF. For a small, slow boat it is
+safe to leave out.

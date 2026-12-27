@@ -9,6 +9,8 @@ These are typically technical notes intended to clarify how a part of the simula
 - [Sonar](sonar.md): one engine for imaging, profiling and sidescan sonar.
 - [Sonar performance](sonar-performance.md): how much a sonar slows a world.
 - [Acoustics](acoustics.md): pingers in the world, receivers on vehicles.
+- [Wind and current](wind-and-current.md): the fields a world carries, and how they push a vehicle.
+- [Autopilots](autopilots.md): PX4 and ArduPilot in the loop, and what a run in simulation shows.
 
 How the BlueBoat and BlueROV2 are assembled from parts, and how they keep their floating volume on a link of its own, is explained in the [bluerobotics_models design pages](https://honurobotics.github.io/bluerobotics_models/lyrical/design/index.html).
 
@@ -23,4 +25,6 @@ optics
 sonar
 sonar-performance
 acoustics
+wind-and-current
+autopilots
 ```

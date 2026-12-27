@@ -13,6 +13,10 @@ To put a sonar on your own vehicle, continue with [Add a sonar to your vehicle](
 
 - [Find an acoustic pinger](acoustic-pingers.md)
 
+## Cameras
+
+- [See through the water](underwater-camera.md)
+
 ```{toctree}
 :hidden:
 :maxdepth: 1
@@ -20,4 +24,5 @@ To put a sonar on your own vehicle, continue with [Add a sonar to your vehicle](
 sonar-imaging
 sonar-survey
 acoustic-pingers
+underwater-camera
 ```

@@ -27,7 +27,7 @@ the simulation runs.
 | `bridge` | | Bridge config template with `@name@` where the name goes; a `/clock` entry is dropped. Optional. |
 | `urdf` | | URDF, xacro or plain, for `robot_state_publisher`. Optional. |
 | `generator` | | Instead of `xacro`: a command run as `<command> --name <name> --out-dir <dir>` that writes `model.sdf`, `ros_gz_bridge.yaml` and a URDF there. |
-| `accessories` | empty | List of models to mount on the vehicle's frames; see [Mount an accessory](../tutorials/own-vehicle/accessories.md). |
+| `accessories` | empty | List of models to mount on the vehicle's frames; see [Mount an accessory](../how-to/own-vehicle/accessories.md). |
 | `x`, `y`, `z` | `0` | Spawn position [m]; z = 0 is the waterline. |
 | `roll`, `pitch`, `yaw` | `0` | Spawn orientation [rad]. |
 | `world` | empty | Name of the world to spawn into; empty picks the one running. |
@@ -56,7 +56,7 @@ pontoon of a course, with the sensors teams fielded: each vehicle from its
 own generator and `config/robotx_2026/<vehicle>.yaml`, the boat's and the
 X500's accessories from `config/robotx_2026/<vehicle>_accessories.yaml`.
 Needs bluerobotics_models and holybro_models in the workspace.
-[RobotX 2026](../tutorials/worlds/site-worlds.md#robotx-2026) lists what each carries.
+[RobotX 2026](competition-sites.md#robotx-2026) lists what each carries.
 
 | Argument | Default | Description |
 |---|---|---|

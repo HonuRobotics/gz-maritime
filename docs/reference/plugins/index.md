@@ -10,6 +10,11 @@ What each system reads from a model and from a world, and what it can be told wh
 - [Underwater camera](underwater-camera.md)
 - [Underwater rendering](underwater-rendering.md)
 - [Thruster](thruster.md)
+- [Acoustics](acoustics.md)
+- [Sonar](sonar.md)
+- [Lens drops](lens-drops.md)
+- [Glare](glare.md)
+- [Camera pipeline](camera-pipeline.md)
 
 ```{toctree}
 :hidden:
@@ -23,4 +28,9 @@ water-pressure
 underwater-camera
 underwater-rendering
 thruster
+acoustics
+sonar
+lens-drops
+glare
+camera-pipeline
 ```

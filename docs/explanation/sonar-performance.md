@@ -30,6 +30,7 @@ The shipwreck world's real time factor for each set of sonars, with a GPU and wi
 ```
 
 - The imaging sonar costs the most: it alone takes the world to 0.78 of real time. Its fan is wide and tall, so it draws far more pixels per ping than the sidescan's and profiler's thin fans.
+- The BlueBoat's sidescan takes it to 0.89, a profiler to 0.92.
 - The costs add up: all three together run at about 0.7 of real time (0.71 with the GPU, 0.64 without).
 - A sonar nobody listens to costs almost nothing: with all three fitted and no subscriber, the world runs at 0.99, as it does with no sonar.
 - A GPU makes little difference: llvmpipe is within 0.05 of the GPU for each sonar alone and 0.07 behind with all three, and the same within the noise for the sidescan and the profiler.
@@ -57,6 +58,6 @@ The software involved:
 - Imaging sonar (wide beam) sim is more costly than the profiling and side scan (narrow beam).  A single imaging sonar costs about a fifth of real time, a sidescan about a tenth, a profiler less.
 - A GPU is not required for scenes of this size. Without one, expect about the same real time factor.
 - More CPU cores help more than a faster GPU: most of each ping's work is on the CPU. The engine step of all the sonars together uses at most eight of them; each sonar's worker and the simulation use the others.
-- To make a sonar cheaper, lower its rate, its range window and samples, or `rays_per_beam` (the advanced parameters in the design's [SDF](../design/sonar.md#sdf) section), at a cost in fidelity to check on the scene at hand. Truth labels cost little: the segmentation they come from is drawn anyway.
+- To make a sonar cheaper, lower its rate, its range window and samples, or `rays_per_beam` (the [advanced parameters](../reference/plugins/sonar.md#advanced-parameters) in the reference), at a cost in fidelity to check on the scene at hand. Truth labels cost little: the segmentation they come from is drawn anyway.
 
 To try llvmpipe in drydock, start `gz sim` with `__GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1`, and for headless rendering also `__EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json MESA_LOADER_DRIVER_OVERRIDE=kms_swrast`. Ogre's log, `~/.gz/rendering/ogre2.log`, names the renderer it used.

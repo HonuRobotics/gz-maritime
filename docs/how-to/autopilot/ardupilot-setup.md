@@ -10,7 +10,7 @@ This tutorial has only been tested using [drydock](https://github.com/HonuRoboti
 
 ## Prerequisites
 
-[Set up the workspace](../setup.md).
+[Set up the workspace](../../tutorials/setup.md).
 
 ## Install 
 
@@ -73,6 +73,19 @@ source venv-ardupilot/bin/activate
 
 ArduPilot's prerequisites installer, `install-prereqs-ubuntu.sh`, asks before each step. Answer yes to the package installs, and `N` when it offers to add `Tools/autotest` to `PATH` in your shell login file. `DO_PYTHON_VENV_ENV=0` already stops its other login edit, activating the venv in every terminal. Both edits would go to the host's `~/.profile` through the bind mount; the environment script below handles both instead.
 
+```{warning}
+For drydock: `$HOME` is bind-mounted into the drydock container at the same path, so
+anything the prereq installer writes to your home directory appears on the host
+too. That is why it runs without `-y`: `-y` answers yes to its shell-login
+prompts as well, appending a venv activation and a `PATH` line to your
+`~/.profile`, so every *host* terminal would then try to activate a venv built
+against the container's Python.
+```
+
+Building `rover` alone is enough for the BlueBoat, and `sub` for the BlueROV2. `./waf copter` as well if you want the Iris smoke test below.
+
+Why the Python packages go in a venv is explained in [Autopilots in the loop](../../explanation/autopilots.md#why-a-venv-and-why-not-to-skip-it).
+
 ### Verify the Python environment (optional)
 
 The prereq installer's single `pip install` can fail part-way without stopping the installer. The symptom shows up later: `sim_vehicle.py` stops at `Run MavProxy` with `No such file or directory: 'mavproxy.py'`. If you see that, or want to check now, run this in the venv — every `pip install` on this page goes there, never into the system Python:
@@ -134,7 +147,7 @@ gz sim -v4 -r iris_runway.sdf
 
 You should see the Iris UAV on a runway:
 
-```{figure} ../images/iris_gazebo.png
+```{figure} ../../tutorials/images/iris_gazebo.png
 :alt: The Iris quadcopter standing on a runway in the Gazebo viewport
 
 The `iris_runway` world with the Iris model loaded, before SITL connects. The
@@ -166,12 +179,14 @@ takeoff 5
 
 The quadcopter should lift off in the Gazebo window and hold five meters.
 
-```{figure} ../images/iris_takeoff.png
+```{figure} ../../tutorials/images/iris_takeoff.png
 :alt: The Iris quadcopter hovering above the runway, with the MAVProxy console and map alongside
 
 The Iris holding altitude under ArduCopter.  The
 firmware (ardu), the gazebo plugin and the ground station(mavproxy) are all talking on the standard example
 ```
+
+The two vehicles differ only in what you hand `sim_vehicle.py`; the next tutorials are [Drive the BlueBoat with ArduRover](../../tutorials/autopilot/blueboat-ardurover.md) for the BlueBoat and [Dive the BlueROV2 with ArduSub](../../tutorials/autopilot/bluerov2-ardusub.md) for the BlueROV2.
 
 ## Troubleshooting
 
@@ -194,30 +209,3 @@ firmware (ardu), the gazebo plugin and the ground station(mavproxy) are all talk
 **The vehicle arms, the thruster topics carry commands, and still nothing moves** — the thruster plugin is not loaded. Check that `GZ_SIM_SYSTEM_PLUGIN_PATH` still contains the workspace's `install/lib` after sourcing this script; if it holds only `ardupilot_gazebo/build`, the script is overwriting it rather than appending, and `gz-maritime-thruster-system` cannot be found. Commands keep flowing because `ArduPilotPlugin` publishes them regardless of whether anything is listening.
 
 **`[warning] [ArduPilotPlugin.cc] ArduPilot controller has reset`**, once at startup and then roughly once a minute — expected, and not a problem with your setup. It is an upstream bug in `ardupilot_gazebo`: the plugin keeps ArduPilot's 32-bit frame counter in a `uint16_t`, so the counter wraps about every 66 seconds at 1000 Hz and the plugin reads the wrap as SITL having restarted. The startup one has a different cause, an initial frame count of -1, and is equally harmless. The fix is a one-word change to the variable's type, open upstream as [ardupilot_gazebo#174](https://github.com/ArduPilot/ardupilot_gazebo/pull/174); nothing in the simulation is reset when the message appears.
-
-## Reference
-
-Optional background. None of it is needed to follow the steps above.
-
-(why-a-venv)=
-### Why a venv, and why not to skip it
-
-On Ubuntu 24.04 and later the script installs ArduPilot's Python dependencies into a virtual environment at `~/venv-ardupilot` rather than into the system Python. That is worth understanding rather than working around. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and ArduPilot pins `empy==3.3.4` while ROS 2's `ament` uses empy 4.x, so installing their list system-wide would break colcon in a way that is unpleasant to diagnose.
-
-The venv is created with `--system-site-packages`, so ROS stays visible from inside it. Activate it before `waf` and before `sim_vehicle.py` — a build outside it fails on a missing `pexpect` import.
-
-Left to itself the script creates `~/venv-ardupilot`, but it looks in the ArduPilot checkout first: if `venv-ardupilot`, `venv` or `.venv` already exists there it uses that instead. Creating it in the checkout is worth the extra line. It keeps the venv beside the source it belongs to rather than loose in a home directory that, under drydock, is shared with the host and already full of things that are not container-specific.
-
-
-```{warning}
-For drydock: `$HOME` is bind-mounted into the drydock container at the same path, so
-anything the prereq installer writes to your home directory appears on the host
-too. That is why it runs without `-y`: `-y` answers yes to its shell-login
-prompts as well, appending a venv activation and a `PATH` line to your
-`~/.profile`, so every *host* terminal would then try to activate a venv built
-against the container's Python.
-```
-
-Building `rover` alone is enough for the BlueBoat, and `sub` for the BlueROV2. `./waf copter` as well if you want the Iris smoke test below.
-
-The two vehicles differ only in what you hand `sim_vehicle.py`; the next tutorials are [Drive the BlueBoat with ArduRover](blueboat-ardurover.md) for the BlueBoat and [Dive the BlueROV2 with ArduSub](bluerov2-ardusub.md) for the BlueROV2.

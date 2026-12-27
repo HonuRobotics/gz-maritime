@@ -8,7 +8,7 @@ it.
 
 ## Put the origin on the waterline
 
-```{figure} ../../how-to/images/waterline.svg
+```{figure} ../images/waterline.svg
 :alt: Cross-section of the custom USV seen from the stern. base_link's origin sits on the dashed waterline, the centre of mass is 3.6 cm above it, the two hulls reach 3.9 cm below it, and a buoyancy arrow points up under each hull.
 :width: 100%
 
@@ -115,7 +115,7 @@ The URDF only marks the spot; the sensor itself is added in the Gazebo
 model. These frames also reach TF, so sensor messages can say which frame
 they are in.
 
-```{figure} ../../how-to/images/usv-frames.svg
+```{figure} ../images/usv-frames.svg
 :alt: Top view of the custom USV with base_link at the centre, imu_link above it, gps_link towards the stern and the two propeller joints at the stern of each hull
 :width: 100%
 
@@ -127,7 +127,7 @@ The custom USV's frames, seen from above.
 Keep the vehicle's name out of the URDF: frames are `base_link`, `imu_link`,
 never `boat_a/base_link`. When an instance runs, `robot_state_publisher`
 adds its name as a prefix, so two boats give two separate TF trees from one
-file ([Spawn and drive](spawn-and-drive.md#one-name-per-instance)).
+file ([One name per instance](../../explanation/world-and-vehicle.md#one-name-per-instance)).
 
 No `<gazebo>` tags and no plugins either. The same file then works in RViz,
 on the real vehicle's `robot_state_publisher`, and as the base of the

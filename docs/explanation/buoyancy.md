@@ -3,7 +3,7 @@
 ## Buoyancy that follows the waves
 
 Vehicles float on the flat water level by default, and the drawn waves pass
-through their hulls ([Waves and physics today](../tutorials/own-vehicle/index.md#waves-and-physics-today)).
+through their hulls ([Waves and physics today](waves.md#waves-and-physics-today)).
 `gz_waves_buoyancy` couples buoyancy to the waves, as a separate consumer of
 the wave field that a world runs instead of the flat buoyancy. How it meets
 each point:

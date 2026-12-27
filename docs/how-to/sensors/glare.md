@@ -24,9 +24,9 @@ With the world's sun in front of the camera you get:
 - **flare**: the sun's glow, a streak across it, and ghosts that cross the
   image as the camera turns.
 
-`<veil>`, `<bloom>` and `<flare>`, each 0 to 1, set how much of each. The
-sun is the world's first directional light that is on; name another with
-`<sun>`. A sun under the horizon gives no glare.
+`<veil>`, `<bloom>` and `<flare>` set how much of each. The
+[reference](../../reference/plugins/glare.md) lists every element, and what
+the plugin reports.
 
 ## Change it while the world runs
 
@@ -35,10 +35,6 @@ gz topic -t /world/default/model/my_boat/link/camera_link/sensor/camera/glare/se
   -m gz.msgs.Param \
   -p 'params { key: "flare" value { type: DOUBLE double_value: 0.8 } }'
 ```
-
-`.../glare/state` reports where the sun is in the image (`sun_u`,
-`sun_v`), its angle off the camera's axis, and whether the pass is on the
-camera and drawing.
 
 ## Things to know
 

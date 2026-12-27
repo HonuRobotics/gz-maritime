@@ -5,7 +5,7 @@ its ROS 2 bridge; then two of them, and one beside a PX4 one.
 
 ## Prerequisites
 
-[Fly the X500 with ArduPilot](../tutorials/autopilot/x500-ardupilot.md).
+[Fly the X500 with ArduPilot](../../tutorials/autopilot/x500-ardupilot.md).
 
 ## With the launch
 
@@ -25,7 +25,7 @@ ros2 run x500_gazebo ardupilot_sitl.py --console --map
 ```
 
 and fly it as in the first flight, or with
-[`ardupilot_mission.py`](../tutorials/autopilot/mission-x500-ardupilot.md).
+[`ardupilot_mission.py`](../../tutorials/autopilot/mission-x500-ardupilot.md).
 
 With the option the launch takes another world by itself,
 `worlds/x500_ground_1ms.sdf`: the ground of `x500_ground.sdf`, stepping at
@@ -100,7 +100,7 @@ the ArduPilot one up to 4 m and down beside it.
   number wait on one port, for one ArduPilot.
 - **A second quad spawned as above has no ROS bridge of its own**: the
   launch bridges the first. For a bridge and `robot_state_publisher` per
-  vehicle, spawn them as [Several vehicles](../tutorials/worlds/several-vehicles.md#several-x500s)
+  vehicle, spawn them as [Several vehicles](../several-vehicles.md)
   describes, in a world that steps at 1 ms, adding
   `--ardupilot --instance <n>` to the generator command.
 - **The same mission for two vehicles is the same place for two
@@ -108,3 +108,4 @@ the ArduPilot one up to 4 m and down beside it.
   quad stands: give each its own plan.
 - **One ground station port.** Each ArduPilot's MAVProxy, and PX4, send to
   QGroundControl on UDP 14550 unless told otherwise.
+  Flying one of each at once, give one of them another port.
