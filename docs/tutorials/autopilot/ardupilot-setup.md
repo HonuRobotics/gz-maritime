@@ -177,7 +177,7 @@ firmware (ardu), the gazebo plugin and the ground station(mavproxy) are all talk
 
 **`Could NOT find gz-sim8`** — `GZ_VERSION` is unset or not `jetty`. See above.
 
-**`gstreamer-1.0` not found at configure time** — the GStreamer development packages are missing; see Container prerequisites. The plugin requires them unconditionally, even though only the camera plugin uses them.
+**`gstreamer-1.0` not found at configure time** — the GStreamer development packages are missing: `sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev`. The plugin requires them unconditionally, even though only the camera plugin uses them.
 
 **`[Errno 2] No such file or directory: 'mavproxy.py'`**, or **`ModuleNotFoundError: No module named 'future'`** from `rline.py` — the prereq script's batch install left gaps. Run the verification above; both install cleanly on their own.
 
