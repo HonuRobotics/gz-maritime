@@ -38,10 +38,10 @@ git -C ardupilot_gazebo checkout 082a0fe231f6e63bc8d1598f1cba461d9e2ea7f5
 
 ## Build the Gazebo plugin
 
-Install the GStreamer development packages. The plugin requires them unconditionally, even though only the camera plugin uses them.
+Install the OpenCV and GStreamer development packages. The plugin requires them unconditionally, even though only the camera plugin uses them.
 
 ```bash
-sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+sudo apt install libopencv-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 ```
 
 In a shell with the workspace sourced:
@@ -63,10 +63,10 @@ The resulting shared libraries are in `build/`, e.g.,  `libArduPilotPlugin.so`.
 In the same shell:
 
 ```bash
+sudo apt install python3-venv python3-pexpect
+
 cd ~/maritime_ws/thirdparty/ardupilot
 python3 -m venv --system-site-packages venv-ardupilot
-
-DO_PYTHON_VENV_ENV=0 Tools/environment_install/install-prereqs-ubuntu.sh
 
 source venv-ardupilot/bin/activate
 pip install MAVProxy future
@@ -76,18 +76,7 @@ pip install MAVProxy future
 ./waf copter
 ```
 
-On Ubuntu 26.04 the installer of this ArduPilot release stops with an error before it installs any Python package, which is why `pip install` follows it. The drydock container already has the system packages the build needs.
-
-ArduPilot's prerequisites installer, `install-prereqs-ubuntu.sh`, asks before each step. Answer yes to the package installs, and `N` when it offers to add `Tools/autotest` to `PATH` in your shell login file. `DO_PYTHON_VENV_ENV=0` already stops its other login edit, activating the venv in every terminal. Both edits would go to the host's `~/.profile` through the bind mount; the environment script below handles both instead.
-
-```{warning}
-For drydock: `$HOME` is bind-mounted into the drydock container at the same path, so
-anything the prereq installer writes to your home directory appears on the host
-too. That is why it runs without `-y`: `-y` answers yes to its shell-login
-prompts as well, appending a venv activation and a `PATH` line to your
-`~/.profile`, so every *host* terminal would then try to activate a venv built
-against the container's Python.
-```
+ArduPilot's own installer, `install-prereqs-ubuntu.sh`, does not support Ubuntu 26.04 at this release, so the packages are installed directly.
 
 Building `rover` alone is enough for the BlueBoat, and `sub` for the BlueROV2. `./waf copter` as well if you want the Iris smoke test below.
 
@@ -206,9 +195,9 @@ Next, one of: [Drive the BlueBoat with ArduRover](../../tutorials/autopilot/blue
 
 **`[Errno 2] No such file or directory: 'mavproxy.py'`**, or **`ModuleNotFoundError: No module named 'future'`** from `rline.py` — the Python packages are missing. Run the verification above.
 
-**`sim_vehicle.py: command not found`** — `setup-ardupilot.sh` has not been sourced in this shell. The prereq script only adds `Tools/autotest` to `PATH` if you accept its prompt, which under drydock you should not.
+**`sim_vehicle.py: command not found`** — `setup-ardupilot.sh` has not been sourced in this shell.
 
-**`you need to install pexpect with 'python3 -m pip install pexpect'`** — the prereq script has not been run, or its venv is not active. If `venv-ardupilot` does not exist in the ArduPilot checkout, create it and run the script as in [Build the ArduPilot firmware](#build-the-ardupilot-firmware). Otherwise `source ~/maritime_ws/thirdparty/ardupilot/venv-ardupilot/bin/activate` and try again. Resist the suggestion in the message: a system-wide pip install is refused on Ubuntu 26.04, and forcing it past that puts ArduPilot's pinned dependencies alongside ROS's.
+**`you need to install pexpect with 'python3 -m pip install pexpect'`** — `python3-pexpect` is not installed, or the venv is not active. Install it with `sudo apt install python3-pexpect`, then `source ~/maritime_ws/thirdparty/ardupilot/venv-ardupilot/bin/activate` and try again. Resist the suggestion in the message: a system-wide pip install is refused on Ubuntu 26.04, and forcing it past that puts ArduPilot's pinned dependencies alongside ROS's.
 
 **Gazebo starts but the vehicle never arms, and MAVProxy reports no heartbeat from the physics backend** — the two processes are not talking. SITL sends to UDP 9002 and the plugin listens there; check that the model's `<fdm_addr>` is `127.0.0.1` and that both are running inside the same container.
 

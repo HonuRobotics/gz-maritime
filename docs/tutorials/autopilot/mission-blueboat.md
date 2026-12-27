@@ -171,4 +171,5 @@ The plots below visualize the data.  The graphs are illustrative; the project do
 | the boat circles a waypoint and never reaches it | it cannot get inside `WP_RADIUS` (1 m); check the turn-rate loop in [Tuning](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) |
 | the boat arcs through corners at speed instead of stopping | the `WP_PIVOT_*` lines are missing from the parameter file; the firmware default disables pivot turns |
 | large, steady cross-track on a leg | the speed or heading loop; re-run [Tuning](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) before suspecting the navigator |
+| MAVProxy repeats `Connection refused` during the mission | ArduRover has stopped, and `/tmp/Rover.log` says why; restart both shells |
 | times or errors differ from the table | something in the vehicle, the parameters or the firmware version changed; the run is deterministic, so a difference is a change, not noise |

@@ -55,8 +55,8 @@ The controller stack can obviously be optimized - as it always can.  However, th
 
 ## Why ArduPilot's Python packages go in a venv
 
-On Ubuntu 24.04 and later, ArduPilot's prerequisites installer, run in [Set up ArduPilot SITL](../how-to/autopilot/ardupilot-setup.md#build-the-ardupilot-firmware), puts its Python dependencies into a virtual environment rather than into the system Python. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and ArduPilot pins `empy==3.3.4` while ROS 2's `ament` uses empy 4.x, so installing their list system-wide would break colcon in a way that is unpleasant to diagnose.
+[Set up ArduPilot SITL](../how-to/autopilot/ardupilot-setup.md#build-the-ardupilot-firmware) puts ArduPilot's Python dependencies into a virtual environment rather than into the system Python. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and ArduPilot pins `empy==3.3.4` while ROS 2's `ament` uses empy 4.x, so installing their list system-wide would break colcon in a way that is unpleasant to diagnose.
 
 The venv is created with `--system-site-packages`, so ROS stays visible from inside it. Activate it before `waf` and before `sim_vehicle.py`: a build outside it fails on a missing `pexpect` import.
 
-Left to itself the script creates `~/venv-ardupilot`, but it looks in the ArduPilot checkout first: if `venv-ardupilot`, `venv` or `.venv` already exists there it uses that instead. Creating it in the checkout is worth the extra line. It keeps the venv beside the source it belongs to rather than loose in a home directory that, under drydock, is shared with the host and already full of things that are not container-specific.
+The venv is created in the ArduPilot checkout. It keeps the venv beside the source it belongs to rather than loose in a home directory that, under drydock, is shared with the host and already full of things that are not container-specific.
