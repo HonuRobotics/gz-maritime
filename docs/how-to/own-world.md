@@ -122,27 +122,17 @@ static model under the water:
 
 It doesn't float, because nothing marks its collision.
 
-Next: [Troubleshooting](troubleshooting.md).
-
 ## The BlueBoat and BlueROV2 in your world
 
-The composed model needs two things from the world: **graded buoyancy**
-(water below z = 0, `gz-sim-buoyancy-system` enabled on the vehicle's
-displacement link: `<enable>blueboat::hull_displacement</enable>` for the
-boat, `<enable>bluerov2::buoyancy_displacement</enable>` for the ROV;
-enabling the whole model also works, with warnings about the parts'
-non box collisions) and, for the rendered sensors, `gz-sim-sensors-system`
-with the ogre2 render engine. The simplest start is a copy of the
-vehicle's water world, which holds both plugin blocks
-(`blueboat_water.sdf` / `bluerov2_water.sdf`):
+The BlueBoat and the BlueROV2 mark their displacement collisions, so they
+float in a world with the gz-maritime buoyancy system under any spawn name,
+with no `<enable>` entry
+([Marked for any world](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html#marked-for-any-world)).
+Their rendered sensors need `gz-sim-sensors-system` with the ogre2 render
+engine. A copy of `open_water.sdf` has both.
 
-```bash
-cp $(ros2 pkg prefix --share blueboat_gazebo)/worlds/blueboat_water.sdf my_world.sdf
-```
-
-For a current, add gz-maritime's ocean current system. The vehicles' damping
-is gz-maritime's Hydrodynamics, which damps against the water, so they drift
-with it; without the system the water is slack and nothing changes:
+It also has the ocean current system, at zero speed. The vehicles drift with
+the current; to set one, change the values in your copy:
 
 ```xml
 <plugin filename="gz-maritime-ocean-current-system"
@@ -153,17 +143,8 @@ with it; without the system the water is slack and nothing changes:
 ```
 
 `<speed>` is in m/s and `<direction>` is the direction it sets towards, in
-degrees clockwise from north: 90 sets east. Change it while the world runs on
-`/world/<world>/ocean_current/set`:
-
-```bash
-gz topic -t /world/blueboat_water/ocean_current/set -m gz.msgs.Param \
-  -p 'params { key: "direction" value { type: DOUBLE double_value: 0 } }'
-```
-
-A world running gz-maritime's buoyancy system needs no `<enable>` entry:
-the displacement collisions are marked, so the vehicle floats under any
-spawn name ([Marked for any world](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html#marked-for-any-world)).
+degrees clockwise from north: 90 sets east. To change it while the world
+runs, see [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
 
 ### Include the default model
 
@@ -204,3 +185,4 @@ ros2 run blueboat_gazebo configure_vehicle.py --config my_vehicle.yaml --out-dir
 
 See [Configure an installed vehicle](https://honurobotics.github.io/bluerobotics_models/lyrical/design/binary-install.html).
 
+Next: [Troubleshooting](troubleshooting.md).
