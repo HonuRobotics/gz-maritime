@@ -95,7 +95,7 @@ Save this as `~/maritime_ws/thirdparty/setup-px4.sh`:
 
 ```bash
 # Source before running PX4 SITL, after the colcon workspace.
-export PX4_DIR=$HOME/ws/thirdparty/PX4-Autopilot
+export PX4_DIR=$HOME/maritime_ws/thirdparty/PX4-Autopilot
 [ "$VIRTUAL_ENV" = "$PX4_DIR/venv-px4" ] || . "$PX4_DIR/venv-px4/bin/activate"
 ```
 
