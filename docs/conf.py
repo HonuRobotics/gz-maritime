@@ -26,5 +26,5 @@ myst_heading_anchors = 3
 
 # A plain ```mermaid fence renders as a diagram, so it also previews on
 # GitHub and in editors. sphinx-honu does this itself from v0.2.1; drop
-# this line once honu-docs main carries it.
+# this line once docs/requirements.txt pins that release.
 myst_fence_as_directive = ['mermaid']
