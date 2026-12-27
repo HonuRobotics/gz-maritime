@@ -1,7 +1,7 @@
 # Custom USV
 
 ```{figure} ../../tutorials/images/custom-usv.jpg
-:alt: The custom USV, a twin-hull boat with a grey deck, floating on the ocean
+:alt: The custom USV, a twin-hull boat with a gray deck, floating on the ocean
 
 The custom USV.
 ```
@@ -59,7 +59,7 @@ RViz reads it.
 ## Frames
 
 ```{figure} ../../how-to/images/usv-frames.svg
-:alt: Top view of the custom USV with base_link at the centre, imu_link above it, gps_link towards the stern and the two propeller joints at the stern of each hull
+:alt: Top view of the custom USV with base_link at the center, imu_link above it, gps_link toward the stern and the two propeller joints at the stern of each hull
 :width: 100%
 
 The custom USV's frames, to scale. `base_link`'s origin sits on the

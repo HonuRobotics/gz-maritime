@@ -1,9 +1,13 @@
 # Change and see the wind and the current
 
+Change the wind and the ocean current while the simulation runs, and see what they do at a vehicle. The tutorial starts after [First simulation](../first-simulation.md).
+
+By the end the current and the wind stream across the water as trails, Gazebo draws the water and the wind the boat meets, and a demo steps through four conditions: Calm, Tidal ebb, Fresh breeze and Squall.
+
 Every world here docks three panels on the right of the Gazebo GUI,
 **Ocean current**, **Wind** and **Scenarios**. The first two show their
 field as the world has it now, let you steer it by hand or set it exactly,
-draw it on the water as flow trails or arrows coloured by speed, and show
+draw it on the water as flow trails or arrows colored by speed, and show
 the water and the wind each vehicle meets; the wind panel also flies wind
 socks. The third steers both fields to named conditions and runs a demo. They need no ROS:
 they work the same with `gz sim` on its own and with every launch.
@@ -14,6 +18,14 @@ they work the same with `gz sim` on its own and with every launch.
 Flow trails: a 0.5 m/s current setting 060 (cyan) and a 10 m/s wind from
 250 with direction gusts (magenta), drifting across the water.
 ```
+
+## Start the simulation
+
+```bash
+ros2 launch kai_custom_vehicle sim.launch.xml
+```
+
+The custom USV floats in the open water world, with the panels on the right.
 
 ## Steer them by hand
 
@@ -44,7 +56,7 @@ Edit the fields and press **Apply**. The panel sends only
 the values you changed, as one message on `/world/default/ocean_current/set`
 or `/world/default/wind/set`, the same topics `gz topic` and ROS use. The line beside **Apply** says whether the world took the change; its messages are in [GUI panels](../../reference/gui-panels.md#fields-and-apply).
 
-## See them
+## Draw them on the water
 
 **Show** picks how a panel draws its field on the water:
 
@@ -55,12 +67,11 @@ or `/world/default/wind/set`, the same topics `gz topic` and ROS use. The line b
 - **Arrows:** a grid of arrows.
 - **Off**, the default, so the scene looks as it always did.
 
-Both are coloured by speed, from still to the **top speed** shown on the
-legend. They are
-the field as the vehicles feel it, sampled from the world with the same
+Both are colored by speed, from still to the **top speed** shown on the
+legend. They are the field as the vehicles feel it, sampled from the world with the same
 code, so a current model that varies with place shows its pattern. The colors, heights and sizes, and their defaults, are in [GUI panels](../../reference/gui-panels.md#drawing).
 
-## What each vehicle meets
+## See what each vehicle meets
 
 Tick **On the vehicles** in a panel to draw, on every vehicle (every model
 that is not static and has a link, so a floating buoy counts too), the water
@@ -76,7 +87,7 @@ and the wind at its origin:
 - **Wind:** the apparent wind, a solid arrow 2 m above it: the wind there
   less the vehicle's velocity, the wind a sailor on board would feel.
 
-The arrows are coloured by speed like the field, and drawn twice, flat and
+The arrows are colored by speed like the field, and drawn twice, flat and
 upright, so they read from above and from a camera low over the water. How they are estimated, and how they differ from the forces, is in [GUI panels](../../reference/gui-panels.md#on-the-vehicles).
 
 ```{figure} ../../how-to/images/what-the-boat-feels.jpg
@@ -87,7 +98,7 @@ feels only the wind, and leaves its track. The wind sock on the landing pad
 flies downwind.
 ```
 
-## Wind socks
+## Read a wind sock
 
 The wind panel flies a striped wind sock at each `<wind_sock>` the world
 places (the open water world has one on the landing pad). A sock points
@@ -95,10 +106,10 @@ where the wind goes and droops in light air: down by 80° in calm, straight
 out from 7.7 m/s (15 knots) up, and swinging with the gusts, sampled where
 it flies. **Wind socks** in the wind panel turns them off.
 
-## Scenarios and the demo
+## Run the scenarios and the demo
 
 The **Scenarios** panel steers both fields to named conditions in one click,
-through the same steering as the compasses. The values of each are in [GUI panels](../../reference/gui-panels.md#scenarios).
+through the same steering as the compasses: Calm, Tidal ebb, Fresh breeze and Squall. Their values are in [GUI panels](../../reference/gui-panels.md#scenarios).
 
 **Demo** steps through them in order, staying on each a while (12 to 25 s
 of simulation time) and starting again after the last: leave it running on

@@ -6,7 +6,7 @@ What a model says to the ocean current system.
 
 | Where | Markup | Meaning |
 |---|---|---|
-| A `<collision>` in a model | `gz:ocean_current="true"` (same `xmlns:gz` root attribute) | The water pushes on this shape, by the part of it below the water, with quadratic drag on its projected area per axis, taking the current at the centre of that part and the shape's own velocity there. `"1"` works too. A mesh counts as its bounding box. A buoyancy box can carry the buoyancy and wind marks too. |
+| A `<collision>` in a model | `gz:ocean_current="true"` (same `xmlns:gz` root attribute) | The water pushes on this shape, by the part of it below the water, with quadratic drag on its projected area per axis, taking the current at the center of that part and the shape's own velocity there. `"1"` works too. A mesh counts as its bounding box. A buoyancy box can carry the buoyancy and wind marks too. |
 | The same `<collision>` | `gz:ocean_current_cd="1.2"` | Its drag coefficient; the plugin's `<default_drag_coefficient>` otherwise. |
 
 How the marks relate to a Hydrodynamics plugin, and how a shape is cut at the water, is in [Wind and current](../../explanation/wind-and-current.md#marked-shapes-in-a-current).
@@ -56,7 +56,7 @@ at once. The current is published on `/world/default/ocean_current_info` as
 
 ### Direction and units
 
-- **Speed** in metres per second.
+- **Speed** in meters per second.
 - **Direction** the current sets towards, in degrees clockwise from true
   north, as charts draw it and tide tables predict it: 0 sets north, 90 sets
   east. The wind is given the other way round, by where it comes from: a

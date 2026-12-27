@@ -1,10 +1,12 @@
 # Sail the competition sites
 
-Besides the open water world, gz-maritime ships five real venues: the three
-sites of the Virtual RobotX competition (VRX), the one of the Virtual Ocean
-Robotics Challenge (VORC), and Marina Bay in Singapore, where the Maritime
-RobotX Challenge 2026 is held. This tour sails two of them and ends in an
-indoor pool. Each venue's start points, water and downloads are in
+Besides the open water world, gz-maritime ships five real competition venues
+and an indoor pool. This tour is for a reader who has driven the custom USV on
+open water ([First simulation](../first-simulation.md)) and wants to see it
+somewhere else. It puts the boat in Honolulu, changes the sea, moves to Marina
+Bay in Singapore, and ends with a Blue Robotics vehicle in the pool.
+
+Every venue, with its start points, water and downloads, is in
 [Competition sites and the pool](../../reference/competition-sites.md).
 
 ## 1. Start a site
@@ -16,9 +18,9 @@ ros2 launch kai_bringup simulation.launch.xml world:=sand_island.sdf
 ```
 
 ```{figure} ../../how-to/images/sand-island.jpg
-:alt: Honolulu harbour under trade wind clouds, container cranes along the quay, downtown towers and the Koolau range behind
+:alt: Honolulu harbor under trade wind clouds, container cranes along the quay, downtown towers and the Koolau range behind
 
-The Sand Island world at its opening view, across the harbour.
+The Sand Island world at its opening view, across the harbor.
 ```
 
 First use needs the network. The sites come from Fuel the first
@@ -70,18 +72,19 @@ The Marina Bay world at its opening view, over the Promontory.
 [RobotX 2026](../../reference/competition-sites.md#robotx-2026) is the same
 bay set up as at the challenge.
 
-## 5. Dive in the aquatic centre
+## 5. Dive in the aquatic center
 
-The last stop is an indoor pool: an Olympic competition pool and a diving
-well with a pit. The water is
-clear and still, with hard walls and a floor, so it suits what the open
+The last stop needs the simulation stopped again. It is an indoor pool: an Olympic competition pool and a diving
+well with a pit.
+
+The water is clear and still, with hard walls and a floor, so it suits what the open
 sea makes hard to see: an underwater vehicle's depth hold, a sonar or a DVL
 against a known floor, a surface vehicle in a straight lane.
 
 ```{figure} ../../how-to/images/aquatic-centre.jpg
 :alt: An indoor pool hall: the ten lane competition pool in the foreground with the BlueBoat in it, the diving well and its platform tower beyond, stands along the north side
 
-The aquatic centre at its opening view, the BlueBoat in lane 4.
+The aquatic center at its opening view, the BlueBoat in lane 4.
 ```
 
 The Blue Robotics vehicles ([BlueBoat and BlueROV2](https://honurobotics.github.io/bluerobotics_models/lyrical/index.html))
@@ -100,7 +103,7 @@ ros2 launch blueboat_gazebo sim.launch.xml world:=$world x:=-20 y:=-1.25
 ```
 
 The pool's dimensions, depths and other start points are in its
-[reference section](../../reference/competition-sites.md#the-aquatic-centre).
+[reference section](../../reference/competition-sites.md#the-aquatic-center).
 
 [Use your own world](../../how-to/own-world.md) explains the contract
 the worlds share if you want to build a site of your own.

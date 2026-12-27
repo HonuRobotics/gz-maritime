@@ -1,9 +1,11 @@
 # The world and the vehicle
 
-## What a world provides, what a vehicle brings
-
 A vehicle is spawned into a world it has never seen, under a name, and
-works because each side keeps to a short contract.
+works because each side keeps to a short contract. The world never names a
+vehicle, so the same world serves every vehicle, including ones spawned while
+it runs, and several copies of the same one.
+
+## What a world provides, what a vehicle brings
 
 The world provides, and every world shipped here does
 ([Use your own world](../how-to/own-world.md)):
@@ -51,63 +53,6 @@ same names. That has two consequences:
 - A sensor can still be placed at `imu_link`, because poses can be given
   relative to a frame.
 
-## Floating vehicles the world doesn't know
-
-**The problem.** Gazebo's buoyancy system floats the links named in the
-world file's `<enable>` list, or, with no list, every collision of every
-model. A world shared by many vehicles, some spawned while it runs, can't
-know their names in advance; and floating everything is wrong, because a
-vehicle's contact geometry (brackets, hatches, thruster housings) is rarely
-what displaces its water.
-
-**The options considered:**
-
-| Option | Why it was not chosen |
-|---|---|
-| List every vehicle's links in the world | The world has to know every vehicle before it starts, and a vehicle spawned later, or a second copy of one, never floats. |
-| No list at all | Everything floats, contact geometry included. |
-| Generate the world from a template at launch, filling in `<enable>` | The world still needs every vehicle's link names, and every custom world needs the same template machinery. |
-| Enable and disable services on the world plugin, with a model plugin that calls them | Works, but needs transport, retries until the service exists, and a re-scan of links that already exist. Two plugins where one will do. |
-| A second, model-scoped instance of the plugin reading the world's fluid | Works, but two instances can push the same link twice, and every plugin loop has to be scoped to its model. |
-| **Mark the collisions that displace** | Chosen. |
-
-**The chosen design.** A collision carries an attribute, `gz:buoyancy="true"`,
-and a link with any marked collision floats by those alone, whatever the
-model is called. Its other collisions stay contact geometry. The world adds `<enable_by_default>false</enable_by_default>`
-so that unmarked collisions never float, and names nobody.
-
-```{mermaid}
-flowchart LR
-  M["model.sdf<br/><i>collision gz:buoyancy=&quot;true&quot;</i>"]
-  S["ros_gz_sim create<br/><i>any name</i>"]
-  B["Buoyancy system<br/><i>enable_by_default false</i>"]
-  M --> S --> B
-  B -->|floats| L["the marked collisions only"]
-```
-
-Why it is the simplest of the six:
-
-- **Plain SDF.** The mark is data in the model file. No service, no second
-  plugin, no timing, no name lookup.
-- **Contact and displacement are separate shapes.** A bracket keeps its
-  contact box and adds no buoyancy; a hull gets both. The hulls you bump with
-  and the volume that floats you are different shapes, even when they
-  coincide, so a bracket or a sensor housing never adds buoyancy by accident.
-- **Renaming and copies are free**, because nothing refers to a name.
-- **Nothing changes for existing worlds.** With neither tag the plugin
-  behaves as it always has.
-
-**Where it lives.** The change is upstream in Gazebo,
-[gz-sim commit 229ec07e](https://github.com/gazebosim/gz-sim/commit/229ec07e673b6317fec57af50fd652bcd9bde0ed).
-Until a Gazebo release with it reaches the ROS vendor packages,
-gz-maritime's `gz_buoyancy` package carries the plugin with that change
-applied, plus a workaround for a gz-math bug that crashed the simulation
-when a box hull floated almost level
-([gazebosim/gz-math#847](https://github.com/gazebosim/gz-math/pull/847)).
-When the release arrives, worlds switch the plugin name back to
-`gz-sim-buoyancy-system` and no vehicle changes.
-
-
 ## One name per instance
 
 Several vehicles in one simulation need separate topics, ROS names and TF
@@ -145,41 +90,71 @@ The model file carries the name in its topics and frame ids (the xacro
 The URDF itself never contains it. A name must work as all four at once:
 letters, digits and underscores, starting with a letter.
 
+## Floating vehicles the world doesn't know
+
+**The problem.** Gazebo's buoyancy system floats the links named in the
+world file's `<enable>` list, or, with no list, every collision of every
+model. A world shared by many vehicles, some spawned while it runs, can't
+know their names in advance; and floating everything is wrong, because a
+vehicle's contact geometry (brackets, hatches, thruster housings) is rarely
+what displaces its water.
+
+**The options considered:**
+
+| Option | Why it was not chosen |
+|---|---|
+| List every vehicle's links in the world | The world has to know every vehicle before it starts, and a vehicle spawned later, or a second copy of one, never floats. |
+| No list at all | Everything floats, contact geometry included. |
+| Generate the world from a template at launch, filling in `<enable>` | The world still needs every vehicle's link names, and every custom world needs the same template machinery. |
+| Enable and disable services on the world plugin, with a model plugin that calls them | Works, but needs transport, retries until the service exists, and a re-scan of links that already exist. Two plugins where one will do. |
+| A second, model-scoped instance of the plugin reading the world's fluid | Works, but two instances can push the same link twice, and every plugin loop has to be scoped to its model. |
+| **Mark the collisions that displace** | Chosen. |
+
+**The chosen design.** A collision carries an attribute, `gz:buoyancy="true"`,
+and a link with any marked collision floats by those alone, whatever the
+model is called. Its other collisions stay contact geometry. The world adds
+`<enable_by_default>false</enable_by_default>` so that unmarked collisions never float, and names nobody.
+
+```{mermaid}
+flowchart LR
+  M["model.sdf<br/><i>collision gz:buoyancy=&quot;true&quot;</i>"]
+  S["ros_gz_sim create<br/><i>any name</i>"]
+  B["Buoyancy system<br/><i>enable_by_default false</i>"]
+  M --> S --> B
+  B -->|floats| L["the marked collisions only"]
+```
+
+Why it is the simplest of the six:
+
+- **Plain SDF.** The mark is data in the model file. No service, no second
+  plugin, no timing, no name lookup.
+- **Contact and displacement are separate shapes.** A bracket keeps its
+  contact box and adds no buoyancy; a hull gets both. The hulls you bump with
+  and the volume that floats you are different shapes, even when they
+  coincide, so a bracket or a sensor housing never adds buoyancy by accident.
+- **Renaming and copies are free**, because nothing refers to a name.
+- **Nothing changes for existing worlds.** With neither tag the plugin
+  behaves as it always has.
+
+**Where it lives.** The change is upstream in Gazebo,
+[gz-sim commit 229ec07e](https://github.com/gazebosim/gz-sim/commit/229ec07e673b6317fec57af50fd652bcd9bde0ed).
+Until a Gazebo release with it reaches the ROS vendor packages,
+gz-maritime's `gz_buoyancy` package carries the plugin with that change
+applied, plus a workaround for a gz-math bug that crashed the simulation
+when a box hull floated almost level
+([gazebosim/gz-math#847](https://github.com/gazebosim/gz-math/pull/847)).
+When the release arrives, worlds switch the plugin name back to
+`gz-sim-buoyancy-system` and no vehicle changes.
+
 ## One thruster interface
 
 Every vehicle here drives its propellers through `gz_thruster`, Gazebo's
 thruster system with a **normalized command** mode: a command in [-1, 1]
 is scaled onto the plugin's thrust limits, 1 to `max_thrust_cmd` and -1 to
 `min_thrust_cmd`. Thrust in newtons is not something a real driver can
-honour, since it depends on battery voltage and propeller state; an
+honor, since it depends on battery voltage and propeller state; an
 autopilot or a controller produces a normalized output and the ESC maps it
 onto the motor. With one interface, a controller written against the custom
 USV drives the BlueBoat unchanged, and an autopilot's servo outputs map onto
 it directly. The mode is on its way upstream; when a Gazebo release carries
 it, vehicles switch the plugin's filename and name and nothing else.
-
-## Hydrodynamic damping
-
-The plugin is `gz-maritime-hydrodynamics-system`, from `gz_hydrodynamics`:
-Gazebo's Hydrodynamics with a few changes. The main one: it damps against the
-water rather than the ground, so the boat drifts with the world's ocean
-current. gz-sim's
-own `gz-sim-hydrodynamics-system` takes the same coefficients but doesn't see
-the world's current, so a boat that names it sits still in one.
-
-By default the plugin takes the hull's velocity and applies the drag at the
-origin of its link. When the thrust acts on another line, say below
-`base_link`, thrust and drag make a couple and the vehicle pitches or rolls
-under way. The coefficients are only valid about the point they were defined
-at, so name that point, the **centre of pressure**, in the link frame: where
-the coefficients were identified or, for coefficients without coupling terms,
-where the drag acts on the hull. The plugin then takes the velocity and the
-current there and applies the drag there.
-
-### Added mass
-
-When a hull speeds up it also drags some water along, which makes it feel
-heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
-link's `<inertial>`. A URDF can't express that element, and a merged include
-can't add it to a link that comes from the URDF. For a small, slow boat it is
-safe to leave out.

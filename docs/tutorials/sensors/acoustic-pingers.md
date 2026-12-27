@@ -1,12 +1,12 @@
 # Find an acoustic pinger
 
+Watch a boat find a buoy by the sound of its acoustic pinger, read what its receiver hears, and switch which buoy pings. The tutorial starts after [First simulation](../first-simulation.md).
+
+By the end the boat has turned from the green buoy to the red one, and Gazebo draws each pinger's reach, its pings and the bearings the boats heard.
+
 RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
-pings. gz-maritime simulates the **behaviour** of that, not the acoustics:
-pingers ping on a schedule at a frequency, and a receiver on your vehicle
-reports the direction each ping it hears came from, after the delay of the
-speed of sound, within a band and a reach, with noise. There is no
-propagation model: no bending, no reverberation, no waveform.
+pings. The simulation covers the behavior of that, not the acoustics; the model and its limits are in [Acoustics](../../explanation/acoustics.md).
 
 Every world here runs the acoustics system, silent until a pinger shows up.
 `marina_bay.sdf` and `marina_bay_lite.sdf` have the two pingers of the
@@ -63,7 +63,7 @@ It lists the pingers, each with a switch to turn it on or off, and the
 receivers, each with its last reading and a field to retune it in kHz. It
 draws, each with its own check box:
 
-- **Reach:** where each pinger's reach meets the water, grey and dashed
+- **Reach:** where each pinger's reach meets the water, gray and dashed
   when the pinger is off, and a lighter dashed ring inside it where the
   receivers start to lose pings;
 - **Pings spreading:** a ring per ping, slowed down 50 times by default so
@@ -74,11 +74,11 @@ draws, each with its own check box:
 
 To draw them at a depth, or as spheres in 3D, see [GUI panels](../../reference/gui-panels.md#acoustics).
 
-Colours go with frequency, from orange at 25 kHz to violet at 40 kHz, so the
-37 kHz decoy is a different colour from the course pingers. The demo world
+Colors go with frequency, from orange at 25 kHz to violet at 40 kHz, so the
+37 kHz decoy is a different color from the course pingers. The demo world
 draws all three; every other world starts with the drawing off. The
 drawings are the GUI's only: a camera on a vehicle does not see them.
 
-To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). What is simulated, and how it differs from VRX, is in [Acoustics](../../explanation/acoustics.md).
+To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/acoustics.md#coming-from-vrx).
 
 Next: [Use your own world](../../how-to/own-world.md).

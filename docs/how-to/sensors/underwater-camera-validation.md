@@ -1,10 +1,10 @@
 # Check an underwater camera against real footage
 
-To know how close the simulation is to your water, photograph a colour chart
+To know how close the simulation is to your water, photograph a color chart
 under water, and simulate the same shot:
 
 1. **Dive with a chart.** A ColorChecker (24 patches) facing the camera at a
-   measured range, close (half a metre to a metre; farther only in clear
+   measured range, close (half a meter to a meter; farther only in clear
    water: in coastal water a chart 2 m away is all but lost in the veil),
    at a measured depth, in daylight; note the water's visibility (or
    measure its Jerlov type). Shoot a few frames at each range, with the
@@ -45,6 +45,6 @@ under water, and simulate the same shot:
    is not under it exits 1.
 
 The water with the smallest error is the nearest; refine it with
-`<visibility>` or explicit coefficients the same way. At half a metre, 2 m
-deep, neighbouring types are 7 to 13 degrees apart (1C and 3C 7, 3C and 5C
+`<visibility>` or explicit coefficients the same way. At half a meter, 2 m
+deep, neighboring types are 7 to 13 degrees apart (1C and 3C 7, 3C and 5C
 8.5, 5C and 7C 11), so compare a few around your guess.

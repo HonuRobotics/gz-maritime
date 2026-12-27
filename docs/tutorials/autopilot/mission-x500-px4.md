@@ -3,6 +3,9 @@
 Send the simulated X500 round a square of waypoints and back, from a ground
 station or from a script.
 
+It starts with the X500 ready to fly under PX4. At the end the quad has
+reached all six items of the mission, landed and disarmed.
+
 ## Prerequisites
 
 [Fly the X500 with PX4](x500-px4.md): Gazebo

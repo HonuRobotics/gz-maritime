@@ -5,6 +5,7 @@ These are typically technical notes intended to clarify how a part of the simula
 - [The world and the vehicle](world-and-vehicle.md): what a world provides, what a vehicle brings, and how a vehicle floats in a world.
 - [Waves](waves.md): one wave field shared by physics, the renderer and the sensors.
 - [Buoyancy](buoyancy.md): buoyancy that follows the waves.
+- [Hydrodynamics](hydrodynamics.md): damping, where the drag acts, and added mass.
 - [Underwater optics and cameras](optics.md): seeing through the water.
 - [Sonar](sonar.md): one engine for imaging, profiling and sidescan sonar.
 - [Sonar performance](sonar-performance.md): how much a sonar slows a world.
@@ -21,6 +22,7 @@ How the BlueBoat and BlueROV2 are assembled from parts, and how they keep their 
 world-and-vehicle
 waves
 buoyancy
+hydrodynamics
 optics
 sonar
 sonar-performance

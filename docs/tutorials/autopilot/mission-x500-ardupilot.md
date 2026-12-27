@@ -4,6 +4,9 @@ Send the simulated X500 round a square of waypoints and back under
 ArduCopter, from a script or from a ground station. It is the same mission
 [PX4 flies](mission-x500-px4.md), from the same file.
 
+It starts with the X500 ready to fly under ArduPilot. At the end the quad has
+reached all six items of the mission, landed and disarmed.
+
 ## Prerequisites
 
 [Fly the X500 with ArduPilot](x500-ardupilot.md):

@@ -3,7 +3,8 @@
 A renderer's camera gives a clean image: every row from the same instant,
 no grain, even to the corners, every pixel as drawn. A camera on a robot
 does not, and a perception pipeline tuned on clean images meets the
-difference on the first day at sea.
+difference on the first day at sea. The camera pipeline plugin adds these
+effects to a camera sensor's images.
 
 ## Add the pipeline to a camera
 
@@ -28,20 +29,13 @@ as rendered.
 | A rolling shutter | `<readout_time>`, in seconds: 0.01 to 0.03 for most small cameras |
 | A video link short of bit rate | `<compression>` |
 | Dark corners | `<vignette>` |
-| A colour cast | `<white_balance>` |
+| A color cast | `<white_balance>` |
 | An image too dark or too bright | `<exposure>` |
 
 The [reference](../../reference/plugins/camera-pipeline.md) lists the range
 and default of each, the keys and what the plugin reports.
 
-## The rolling shutter
-
-Most small cameras read their rows one after another. While the boat
-turns, each row sees the world a little later: turning sideways, what
-stands upright leans; pitching, the image stretches or squeezes up and
-down; rolling, straight lines bend. The plugin takes how fast the camera
-turns from its link, so there is nothing to wire: give it the
-`<readout_time>` of your camera.
+For a [rolling shutter](../../explanation/optics.md#the-rolling-shutter), give the plugin the `<readout_time>` of your camera. It takes how fast the camera turns from its link, so there is nothing to wire.
 
 ## Change it while the world runs
 
@@ -60,7 +54,7 @@ gz topic -t /world/default/model/my_boat/link/camera_link/sensor/camera/pipeline
   frame: no bit rate, no delay.
 - **Nothing automatic.** Exposure and white balance are what you set.
 - **Exposure is a gain on the rendered image.** The image is already 8
-  bits when the pipeline gets it: with `-2` a blown sky turns a flat grey
+  bits when the pipeline gets it: with `-2` a blown sky turns a flat gray
   and no highlight comes back, and with a large positive value the
   shadows show steps.
 - **gz-sim's lens flare comes last.** It adds its pass after the pipeline

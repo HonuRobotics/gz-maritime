@@ -1,6 +1,6 @@
 # Acoustics
 
-The full list of tags, for the pinger, the receiver and the world system, is in the [gz_acoustics README](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md).
+The settings of an acoustic pinger, what a receiver publishes, and when it hears a ping. The full list of tags, for the pinger, the receiver and the world system, is in the [gz_acoustics README](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md).
 
 ## Pinger settings
 

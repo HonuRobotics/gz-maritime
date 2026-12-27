@@ -1,11 +1,8 @@
 # Sonar features: acoustic properties and truth labels
 
-The simulated sonar offers two things that field trials cannot, both valuable for developing and evaluating perception algorithms that should be robust to changes in acoustic properties:
+Set how strongly each surface echoes and how hard the image is to read, from easy to difficult to impossible, and record which object each echo came from (truth labels). Field trials offer neither, and both help in developing and evaluating perception algorithms that should be robust to changes in acoustic properties.
 
-1. you set how every surface echoes and how hard the image is to read, from easy to difficult to impossible, and
-2. for every echo you can know which object it came from (truth labels).
-
-This page shows both on the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md): how each is set, then the example we ran. The parameters, with a sense of scale for each, are in the [reference](../../reference/plugins/sonar.md#acoustic-properties-of-the-scene).
+The examples use the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md). The parameters, with a sense of scale for each, are in the [reference](../../reference/plugins/sonar.md#acoustic-properties-of-the-scene).
 
 ```{figure} ../images/sonar-imaging-scene.svg
 :alt: Side and plan views of the scene: a BlueROV2 2.5 m down with its imaging sonar pitched 15° down, the 120° × 20° beam out to 15 m, and a glass float, steel cylinder, concrete block and tire on the seabed 6.5 to 9.5 m ahead
@@ -71,7 +68,7 @@ What each one does, and which way makes the image easier or harder, is in the [r
 The example: ping 100 of the imaging sonar world, at the default noise floor and with the noise floor raised. The noise fills the shadows and, more faintly because it rises with range, the empty water close in, and the whole image loses contrast; the brightest returns still stand out, the shadows that tell a detector an object's height are mostly gone.
 ```
 
-## Repeatable randomness: the seed
+## Repeat a run with the seed
 
 Speckle and noise make every ping different, as on a real sonar, but they are drawn from a seeded random generator: with the same seed, and the vehicle moving the same way, every ping is the same bytes in every run. A different seed, set as `<seed>` in the world's sonar system, gives a different run that is just as repeatable. The randomness is fixed by the seed; what the sonar sees still depends on where the vehicle is, so a whole run repeats exactly only when the vehicle's motion does.
 

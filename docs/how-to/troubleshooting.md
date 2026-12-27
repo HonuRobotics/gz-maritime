@@ -1,5 +1,7 @@
 # Troubleshooting
 
+Fixes for common failures, each under the symptom you see.
+
 ## My vehicle sinks
 
 Nothing floats it, or the floating volume has nothing to measure. Check in
@@ -39,10 +41,10 @@ geometry.
 
 ## The vehicle capsizes
 
-- **The centre of mass is too high** for the hull's width. Lower it, or widen
+- **The center of mass is too high** for the hull's width. Lower it, or widen
   the stance.
 - **The marked shapes don't match the hull.** Buoyancy only knows the marked
-  shapes; if they're off-centre, so is the lift.
+  shapes; if they're off-center, so is the lift.
 - **Roll and pitch aren't damped.** Without `kP` and `mQ` in the Hydrodynamics
   plugin, the vehicle rocks and can tip over.
 
@@ -161,7 +163,7 @@ Separate them as in [Several simulations](several-vehicles.md#several-simulation
   ([Add an underwater camera](sensors/underwater-camera.md)); without it the water is
   clear.
 
-## The underwater image is all one colour
+## The underwater image is all one color
 
 That is the veil: everything farther than the water's visibility fades into
 it. In coastal water (`3C`) a black target is gone at about 4 m. Choose a

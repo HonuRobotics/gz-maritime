@@ -1,9 +1,9 @@
 # Run several instances
 
-Several copies of a vehicle can share one world, and several simulations can
-run side by side. The first needs a name per vehicle, the second a partition
-and a domain per simulation. [Several vehicles on one ocean](../tutorials/worlds/several-vehicles.md)
-is a walkthrough with one vehicle of each kind.
+Run several copies of a vehicle in one world, or several simulations side by
+side. Copies in one world need a name each; simulations need a partition and a
+domain each. To try it first with the shipped demo, see
+[Several vehicles on one ocean](../tutorials/worlds/several-vehicles.md).
 
 | Vehicle | Default name | Launch | Generator |
 |---|---|---|---|
@@ -65,7 +65,7 @@ are shared by every instance too.
 `sim.launch.xml` starts a Gazebo server of its own, so running it twice gives
 two simulations, not two vehicles. Several instances share one world through
 gz-maritime, whose simulation launch names no vehicle and whose spawn launch
-adds any vehicle by name and pose, running this generator for it.
+adds any vehicle by name and pose, running the vehicle's generator for it.
 
 Two BlueBoats. In one terminal, the ocean:
 
@@ -98,10 +98,14 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=uav_b y:=-2 z:=0.25 gener
 Each instance gets its topics under its name, its own bridge and
 `robot_state_publisher` in its namespace, and its own TF prefix; the clock
 is bridged once by the simulation launch, which drops the `/clock` entry
-this bridge config carries.
+the vehicle's bridge config carries.
 
-For the Blue Robotics vehicles, a controller binds to one instance through those
-topics: the [teleop stack](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/teleop.html#a-named-instance-or-two) takes
+The spawn launch loads its nodes into the
+simulation launch's container. Run both with the same `use_composition`,
+or a spawn waits for a container that never comes.
+
+A controller binds to one instance through its topics. For the Blue Robotics
+vehicles, the [teleop stack](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/teleop.html#a-named-instance-or-two) takes
 `name:=boat_b` and runs under `/boat_b`, so a second stack on a second
 gamepad drives `boat_a` alongside it.
 
@@ -114,5 +118,5 @@ floats the marked collisions of any model, so there any name floats.
 
 ## Several simulations
 
-To run several **simulations** side by side instead, give each Gazebo
+To run several simulations side by side, give each Gazebo
 instance its own `GZ_PARTITION` and each ROS graph its own `ROS_DOMAIN_ID`.

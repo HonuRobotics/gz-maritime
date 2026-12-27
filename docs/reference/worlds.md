@@ -15,11 +15,11 @@ every one.
 | `open_water.sdf` | Open sea, Monterey Bay coordinates | None; a landing pad at (8, -8); spawn anywhere | Open sea, any sea state |
 | `sydney_regatta.sdf` | [Sydney International Regatta Centre](competition-sites.md#sydney-international-regatta-centre), VRX 2022 to 2024 | Built from open data | Rowing lake, fresh water |
 | `benderson_park.sdf` | [Nathan Benderson Park](competition-sites.md#nathan-benderson-park), Sarasota, RobotX 2022 | Built from open data | Rowing lake, fresh water |
-| `sand_island.sdf` | [Sand Island](competition-sites.md#sand-island), Honolulu, RobotX 2016 and 2018, VRX 2019 | Built from open data | Harbour channel and open ocean |
+| `sand_island.sdf` | [Sand Island](competition-sites.md#sand-island), Honolulu, RobotX 2016 and 2018, VRX 2019 | Built from open data | Harbor channel and open ocean |
 | `la_spezia.sdf` | [La Spezia](competition-sites.md#la-spezia), VORC 2020 | Built from open data | Port and gulf |
 | `marina_bay.sdf` | [Marina Bay](competition-sites.md#marina-bay), Singapore, RobotX 2026 | Built from OpenStreetMap | Freshwater reservoir |
 | `robotx_2026.sdf` | [Marina Bay set up for the Maritime RobotX Challenge 2026](competition-sites.md#robotx-2026) | `marina_bay.sdf`'s site with the four courses, their task elements and the dressed pontoon | Freshwater reservoir |
-| `aquatic_centre.sdf` | [An indoor aquatic centre](competition-sites.md#the-aquatic-centre): an Olympic pool and a diving well with a 15 m pit | A hall | Still pool, no drawn sea |
+| `aquatic_centre.sdf` | [An indoor aquatic center](competition-sites.md#the-aquatic-center): an Olympic pool and a diving well with a 15 m pit | A hall | Still pool, no drawn sea |
 
 Start points, sea states, download sizes, lite tiers and optional seabeds
 are in [Competition sites and the pool](competition-sites.md).

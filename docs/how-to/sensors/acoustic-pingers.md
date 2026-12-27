@@ -1,11 +1,13 @@
 # Add an acoustic pinger and a receiver
 
+Put an acoustic pinger in your own world, and give your own vehicle a receiver that reports the direction of each ping it hears. To see both working first, run [Find an acoustic pinger](../../tutorials/sensors/acoustic-pingers.md).
+
 ## Put a pinger in a world
 
 `kai_gazebo` ships `model://acoustic_pinger`: a spar buoy with the pinger
 1.5 m under it, 30 kHz once a second with a 300 m reach. The pinger takes
 the name the model is included under, which scopes its `set` topic.
-Change its settings, or the buoy's colour, per include:
+Change its settings, or the buoy's color, per include:
 
 ```{literalinclude} ../../../kai_gazebo/worlds/acoustic_demo.sdf
 :language: xml

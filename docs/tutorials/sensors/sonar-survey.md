@@ -1,16 +1,18 @@
 # USV survey examples: profiling and sidescan sonar
 
-The example demonstrates the Blueboat with both 
+This tutorial surveys the seabed from a BlueBoat, and shows what each of its two sonars sees and how their data become maps. The boat carries
 
-* downward looking profiling multibeam sonar for bathymetric mapping - sensor parameters to match a Cerulean Surveyor 240-16
-* a sidescan sonar - sensor parameters to match a Cerulean Omniscan 450 SS
+* a downward looking profiling multibeam sonar for bathymetric mapping, with parameters that match a Cerulean Surveyor 240-16
+* a sidescan sonar, with parameters that match a Cerulean Omniscan 450 SS
 
-The page has two parts:
+It starts from a built workspace ([setup](../setup.md)). At the end you have a sidescan mosaic and a point cloud of a shipwreck.
 
-1. [Single pass over the undulating seabed with discrete targets](#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets): in the demo, the USV moves  one straight pass over a gently undulating sandy seabed about 8 m down, past a steel drum under its track, a concrete block to port and a glass float to starboard, and the page shows what each sonar sees on the same pass.
+There are two parts:
+
+1. [Single pass over the undulating seabed with discrete targets](#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets): the USV makes one straight pass over a gently undulating sandy seabed about 8 m down, past a steel drum under its track, a concrete block to port and a glass float to starboard, and both sonars see the same pass.
 2. [Map a shipwreck](#part-2-map-a-shipwreck): a lawnmower survey over a shipwreck, made into a sidescan mosaic and a point cloud of the soundings, with and without positioning noise.
 
-The sonar sensor model is explained in [Sonar](../../explanation/sonar.md).
+The sonar model is explained in [Sonar](../../explanation/sonar.md).
 
 Run everything from `~/maritime_ws`, with the workspace sourced.
 

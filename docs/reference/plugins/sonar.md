@@ -77,7 +77,7 @@ Output parameters that only one type uses:
 
 ### Advanced parameters
 
-Advanced: geometry sampling. These set how finely the engine samples the scene, not anything about the sonar, and the defaults are chosen for accuracy. Lowering them is the way to buy speed, at the cost of fidelity; see [Sonar performance](../../explanation/sonar-performance.md).
+These set how finely the engine samples the scene, not anything about the sonar, and the defaults are chosen for accuracy. Lowering them is the way to buy speed, at the cost of fidelity; see [Sonar performance](../../explanation/sonar-performance.md).
 
 | Parameter | Meaning | Imaging (ECHO) | Profiling (Surveyor 240-16) | Sidescan (Omniscan 450 SS) | Trade-off |
 |---|---|---|---|---|---|

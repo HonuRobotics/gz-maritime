@@ -52,7 +52,7 @@ log says why, under `[LensDrops]`.
 ## Mask
 
 With `<mask>true</mask>`, the plugin also publishes `.../lens_drops/mask`.
-It is a grey image at the drop map's size (half the camera's resolution
+It is a gray image at the drop map's size (half the camera's resolution
 with the default `<map_scale>`), 255 where a drop is,
 published with each camera frame while someone subscribes and stamped as
 that frame.

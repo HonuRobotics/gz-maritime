@@ -1,6 +1,8 @@
 # Drive the BlueBoat with ArduRover
 
-This quickstart is to confirm that ArduRover in SITL is driving the simulated BlueBoat correctly. 
+Drive the simulated BlueBoat under ArduRover, with commands typed at the autopilot's prompt.
+
+It starts from a working ArduPilot SITL installation. At the end the boat drives ahead and astern and turns on the spot as commanded, which confirms that ArduRover in SITL is driving it correctly.
 
 ## Prerequisites
 

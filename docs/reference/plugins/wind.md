@@ -6,7 +6,7 @@ What a model says to the wind system.
 
 | Where | Markup | Meaning |
 |---|---|---|
-| A `<collision>` in a model | `gz:wind="true"` (same `xmlns:gz` root attribute) | The wind pushes on this shape, by the part of it above the water, with quadratic drag on its projected area per axis, taking the wind at the centre of that part. `"1"` works too. A mesh counts as its bounding box. A buoyancy box can carry both marks. |
+| A `<collision>` in a model | `gz:wind="true"` (same `xmlns:gz` root attribute) | The wind pushes on this shape, by the part of it above the water, with quadratic drag on its projected area per axis, taking the wind at the center of that part. `"1"` works too. A mesh counts as its bounding box. A buoyancy box can carry both marks. |
 | The same `<collision>` | `gz:wind_cd="1.2"` | Its drag coefficient; the plugin's `<default_drag_coefficient>` otherwise. |
 | A `<sensor>` on a link | `type="custom" gz:type="anemometer"` | Reads the apparent wind at the sensor, in the sensor frame, as `gz.msgs.Twist` on its `<topic>`, at its `<update_rate>` (every step without one), with its `<frame_id>`. |
 
@@ -50,7 +50,7 @@ wind, at the reference height.
 
 ### Direction and units
 
-- **Speed** in metres per second, at the reference height, 10 m unless the
+- **Speed** in meters per second, at the reference height, 10 m unless the
   world says otherwise, as in weather reports.
 - **Direction** the wind comes from, in degrees clockwise from true north,
   as in weather reports, ArduPilot and the marine textbooks: 0 is a north

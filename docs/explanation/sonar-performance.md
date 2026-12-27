@@ -1,14 +1,16 @@
 # Sonar performance
 
-A simulated sonar is one of the more expensive sensors in a world. Consequently, an active sonar should be in a scene only when the scenario needs it. Each ping
+This note measures how much each simulated sonar slows a world, and how much a GPU matters, in one representative case: the shipwreck world with a BlueROV2 and a BlueBoat, on one workstation.
+
+A simulated sonar is one of the more expensive sensors in a world. The imaging sonar alone takes this world to 0.78 of real time, all three sonars together to about 0.7, and a GPU makes little difference. The numbers are a rough assessment, each measured once on one machine.
+
+Each ping
 
 1. renders the scene from the sonar,
 2. reads the images back from the GPU, and
 3. turns tens of thousands of hits into beams and samples on the CPU.
 
-This page is a rough assessment from one representative case, to inform how you use the sonars: how much each one slows a world, and how much a GPU matters. The numbers are anecdotal, each measured once on one machine.
-
-## The case
+## What was measured
 
 The shipwreck world (`sonar_shipwreck.sdf`), with a BlueROV2 4 m down beside the wreck and a BlueBoat on the surface near it, both in view of the wreck. Six sets of sonars, each sonar at its default 10 Hz and, except in the last, with a subscriber on its topic, since a sonar pings only while something listens:
 
@@ -30,7 +32,7 @@ The shipwreck world's real time factor for each set of sonars, with a GPU and wi
 ```
 
 - The imaging sonar costs the most: it alone takes the world to 0.78 of real time. Its fan is wide and tall, so it draws far more pixels per ping than the sidescan's and profiler's thin fans.
-- The BlueBoat's sidescan takes it to 0.89, a profiler to 0.92.
+- The BlueBoat's sidescan alone takes the world to 0.89, a profiler to 0.92.
 - The costs add up: all three together run at about 0.7 of real time (0.71 with the GPU, 0.64 without).
 - A sonar nobody listens to costs almost nothing: with all three fitted and no subscriber, the world runs at 0.99, as it does with no sonar.
 - A GPU makes little difference: llvmpipe is within 0.05 of the GPU for each sonar alone and 0.07 behind with all three, and the same within the noise for the sidescan and the profiler.

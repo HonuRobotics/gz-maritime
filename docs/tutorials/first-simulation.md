@@ -1,7 +1,10 @@
 # First simulation
 
-Start the ocean, put the custom USV on it, and drive it. Run every command
-in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
+This is a first run of the simulator, starting from a
+[built workspace](setup.md). It starts the ocean, puts the custom USV on it and
+drives it, and ends with two boats on a sea with waves.
+
+Run every command in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
 
 ## 1. The ocean on its own
 
@@ -26,7 +29,7 @@ ros2 launch kai_custom_vehicle sim.launch.xml
 ```
 
 ```{figure} images/custom-usv.jpg
-:alt: The custom USV, a twin-hull boat with a grey deck, floating on the ocean
+:alt: The custom USV, a twin-hull boat with a gray deck, floating on the ocean
 
 The custom USV floating at its waterline.
 ```
@@ -145,7 +148,7 @@ expected for now: see
   ROV and a drone in one simulation, each commanded on its own.
 - [Sail the competition sites](worlds/site-worlds.md): the same boat on
   five real venues, from a rowing lake to the RobotX 2026 bay in Singapore.
-- [Dive in the aquatic centre](worlds/site-worlds.md#5-dive-in-the-aquatic-centre): an indoor pool
+- [Dive in the aquatic center](worlds/site-worlds.md#5-dive-in-the-aquatic-center): an indoor pool
   with a 15 m pit, for the BlueROV2 and the BlueBoat.
 - [The custom USV](../reference/vehicles/custom-usv.md): its topics, frames and
   files.

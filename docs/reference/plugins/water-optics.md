@@ -46,7 +46,7 @@ Each triple is red, green, blue. The values match the paper's tables (5C in
 the red, whose printed row is corrupted, comes from Williamson and Hollins,
 2022, and Jerlov, 1976). `II` and `III` are the paper's too, but its model
 gives them about two and three and a half times the scattering measured in
-open ocean, so `III` comes out as murky as a harbour. For open ocean use
+open ocean, so `III` comes out as murky as a harbor. For open ocean use
 `IB`, with a `<visibility>` if it should be murkier; `1C` is the default. The optics are kept on the world entity as
 the `WaterOptics` component; a system that sees through water keeps a
 `gz::sim::water_optics::WaterOpticsSampler`, from the `gz_water_optics`

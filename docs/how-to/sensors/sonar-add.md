@@ -1,8 +1,8 @@
 # Add a sonar to your vehicle
 
-A sonar is a sensor on one of your vehicle's links, driven by one world system and brought into ROS 2 by one bridge. This page adds an imaging sonar, then says what differs for a sidescan and a profiler. Every parameter, with its default and range, is in the [reference](../../reference/plugins/sonar.md#parameters).
+To put a sonar on your own vehicle, add a sensor to one of its links, load the sonar system in the world, and run the bridge that brings the data into ROS 2. The steps below add an imaging sonar, and [Sidescan and profiler](#sidescan-and-profiler) gives what differs for the other two. Every parameter, with its default and range, is in the [reference](../../reference/plugins/sonar.md#parameters).
 
-## The sensor
+## Add the sensor
 
 ```xml
 <sensor name="sonar_forward" type="custom" gz:type="imaging_sonar">
@@ -17,7 +17,7 @@ A sonar is a sensor on one of your vehicle's links, driven by one world system a
 
 Put it in a `<link>`; the sensor looks along its own x axis, so the pose points it (here forward, pitched down 15°). An empty `<gz:sonar/>` gives the Sonoptix ECHO; the model file needs `xmlns:gz="http://gazebosim.org/schema"` on its `<sdf>`.
 
-## The world
+## Load the sonar system
 
 ```xml
 <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
@@ -33,7 +33,7 @@ The sonar draws its view on the Sensors system's rendering thread, and the sonar
 
 The `kai_gazebo` worlds do not load the sonar system yet: add the plugin above to the world. `kai_bringup`'s `spawn_vehicle.launch.xml` starts the bridge when the vehicle's generator writes a `sonar_bridge.yaml` that lists sonars, as the BlueROV2 and BlueBoat generators do; for any other vehicle, run the bridge below. A generator of your own keys that file with `/**`, since the bridge runs in the vehicle's namespace, as `/<name>/sonar_bridge`; a file keyed `sonar_bridge:` is for a node in the root namespace, and the launch does not start the bridge for it.
 
-## The bridge
+## Run the bridge
 
 ```bash
 ros2 launch kai_sonar_bridge sonar_bridge.launch.xml \

@@ -1,5 +1,7 @@
 # Spawn and drive
 
+Start the ocean, put your vehicle on it under a name, and drive it from ROS 2.
+
 A gz-maritime bring-up is two parts. The **simulation part**,
 `kai_bringup/launch/simulation.launch.xml`, starts Gazebo on the ocean, the
 GUI, and a bridge for `/clock`. It names no vehicle. The **spawn part**,
@@ -36,13 +38,8 @@ flowchart TB
 
 ## The simulation part
 
-| Argument | Default | What it does |
-|---|---|---|
-| `world` | `open_water.sdf` | World to load. |
-| `gazebo_gui` | `true` | Start the Gazebo GUI. |
-| `use_composition` | `true` | Run the Gazebo server and the bridges in one process, `ros_gz_container`. |
-
-Run on its own it gives you the ocean and nothing else.
+Run on its own it gives you the ocean and nothing else. Its arguments are in
+[Launch files](../../reference/launch-files.md#kai_bringup-simulationlaunchxml).
 
 ## Spawn an instance
 
@@ -73,15 +70,10 @@ into the simulation's container, `ros_gz_container`, from wherever the
 command is run, and the command returns once the model is in. The nodes
 stay up in the container and go down with the simulation.
 
-| Argument | Default | What it does |
-|---|---|---|
-| `name` | | Instance name: letters, digits and underscores, starting with a letter. |
-| `xacro`, `bridge`, `urdf` | | The vehicle's model xacro, bridge template and URDF. `bridge` and `urdf` are optional. |
-| `generator` | | Instead of the three files: a command that writes them for a name ([Other vehicles](#other-vehicles)). |
-| `x`, `y`, `z`, `roll`, `pitch`, `yaw` | `0` | Spawn pose; z = 0 is the waterline. |
-| `world` | empty | Name of the world to spawn into; empty is the one running. |
-| `instance_dir` | `$ROS_HOME/kai_bringup/<name>` | Where the rendered files go. |
-| `use_composition` | `true` | Load the bridge and state publisher into the simulation's container. |
+The arguments are in
+[Launch files](../../reference/launch-files.md#kai_bringup-spawn_vehiclelaunchxml).
+A vehicle that writes its files with a script of its own is spawned with
+`generator:=` instead ([Other vehicles](#other-vehicles)).
 
 ### Your `sim.launch.xml`
 
@@ -101,7 +93,7 @@ include is handed an empty `world` on purpose: to the spawn launch `world`
 is the world's name, while to the simulation launch it is the SDF file, and
 without that line the file name would leak into the include.
 
-The custom USV's, run with different arguments:
+Run the custom USV's with different arguments:
 
 ```bash
 ros2 launch kai_custom_vehicle sim.launch.xml                     # one boat, with the GUI
@@ -185,9 +177,8 @@ the first, and stop by sending `0.0` to both
 
 ## Change the sea while it runs
 
-Call the wave service
-([Examples](../../reference/services-and-topics.md#examples)).
-Sea states go from 0 (glassy) to 9. Remember that vehicles float on the flat
+Call the [wave service](../../reference/services-and-topics.md#examples) with a
+sea state from 0 (glassy) to 9. Remember that vehicles float on the flat
 water level, not on the drawn waves
 ([Waves and physics today](../../explanation/waves.md#waves-and-physics-today)).
 
@@ -222,7 +213,7 @@ Both boats float, because each marks its own displacement; each has its own
 topics, namespace and TF prefix; and `/clock` has one publisher. A boat
 added an hour later joins the same way.
 
-A second boat spawned as `boat_b` listens only to `/boat_b/...`. To turn it
+`boat_b` listens only to `/boat_b/...`. To turn it
 to port while the first goes straight, more starboard thrust than port, in
 two more terminals:
 

@@ -1,8 +1,7 @@
 # Bring your own vehicle
 
-You have a boat or an underwater vehicle that isn't a BlueBoat or a BlueROV2,
-and you want it on the gz-maritime ocean, driven from ROS 2. This series
-shows how. The [custom USV](../../reference/vehicles/custom-usv.md) was built exactly
+Put your own boat or underwater vehicle on the gz-maritime ocean, and drive
+it from ROS 2. The [custom USV](../../reference/vehicles/custom-usv.md) was built exactly
 this way, so each step points at a real file you can copy.
 
 ## Who does what
@@ -59,9 +58,10 @@ collision that should float it
 </collision>
 ```
 
-The `gz:` prefix needs
-`xmlns:gz="http://gazebosim.org/schema"` declared on the file's root
-element. Then start the ocean in one terminal:
+The `gz:` prefix needs `xmlns:gz="http://gazebosim.org/schema"` declared on
+the file's root element.
+
+Then start the ocean in one terminal:
 
 ```bash
 ros2 launch kai_bringup simulation.launch.xml
@@ -78,14 +78,14 @@ too (`spawn_vehicle.launch.xml name:=my_boat xacro:=/path/to/model.sdf`)
 and adds the bridge and the TF only when you give it a bridge template and
 a URDF. For a URDF, the mark has to sit in a model-level `<gazebo>` block,
 because the conversion drops attributes on URDF collisions
-([Marking from a URDF](gazebo-composition.md#marking-from-a-urdf)). [Why
-the URDF comes first](../../explanation/world-and-vehicle.md#why-the-urdf-comes-first)
+([Marking from a URDF](gazebo-composition.md#marking-from-a-urdf)).
+[Why the URDF comes first](../../explanation/world-and-vehicle.md#why-the-urdf-comes-first)
 explains why keeping the description apart from the simulation model
 is still worth it once you go further.
 
 ## The steps
 
-Every step uses the [custom USV](../../reference/vehicles/custom-usv.md) as the worked example, so there is always a real file to look at, and the snippets on these pages are taken from its files.
+The snippets in each step are taken from the custom USV's files.
 
 1. [Describe the vehicle](vehicle-description.md): the URDF, with its frames, mass, collision shapes and waterline.
 2. [Compose the Gazebo model](gazebo-composition.md): buoyancy registration, thrusters, damping and sensors on top of the URDF.
@@ -109,7 +109,7 @@ alongside this one. It explains the physics plugins used here:
   [an underwater vehicle](https://gazebosim.org/api/sim/10/underwater_vehicles.html),
   [a surface vehicle](https://gazebosim.org/api/sim/10/surface_vehicles.html).
 
-What those tutorials don't cover, and this series does:
+What those tutorials don't cover, and these guides do:
 
 - **This world.** Vehicles mark their own floating volume instead of being
   listed in the world, and the water is seawater (1025 kg/m³), where the
@@ -123,7 +123,7 @@ What those tutorials don't cover, and this series does:
 The *surface vehicle* tutorial uses the `maritime::Surface` and
 `maritime::PublisherPlugin` plugins from the old VRX wave field. **They don't
 exist in gz-maritime.** Take the thruster and hydrodynamics parts from that
-tutorial, and buoyancy and waves from this series.
+tutorial, and buoyancy and waves from these guides.
 ```
 
 Next: [Describe the vehicle](vehicle-description.md).

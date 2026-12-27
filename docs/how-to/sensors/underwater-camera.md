@@ -16,26 +16,23 @@ Jerlov type:
 </plugin>
 ```
 
-Coastal water is
-greener and murkier than ocean water. Without the system, the world has
-clear water. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters)
-lists every element and the water types.
+Coastal water is greener and murkier than ocean water. Without the system, the world has clear water. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters) lists every element and the water types.
 
 | If your water is | Try | Visibility |
 |---|---|---|
 | Tropical open ocean, very clear | `IB` | about 46 m |
 | A clear coast | `1C` | about 10 m |
-| A typical harbour or coast | `3C` | about 4 m |
-| A murky harbour, a river mouth | `7C` | about 1.7 m |
+| A typical harbor or coast | `3C` | about 4 m |
+| A murky harbor, a river mouth | `7C` | about 1.7 m |
 
 ```{figure} ../../design/images/uw-jerlov-presets.svg
-Every type: how fast each colour fades, the colour of the veil, and how far
+Every type: how fast each color fades, the color of the veil, and how far
 you can see.
 ```
 
 ## Set how far you can see
 
-Divers and pilots describe water by its visibility. Give it in metres and
+Divers and pilots describe water by its visibility. Give it in meters and
 the system scales the water type to it. Clearer water turns bluer, as
 real water does, and none is clearer than pure water, about 100 m:
 
@@ -55,7 +52,7 @@ The water also changes while the world runs, on a
 
 ## Add the camera
 
-Use an `rgbd_camera` sensor, which renders colour and depth together, give
+Use an `rgbd_camera` sensor, which renders color and depth together, give
 it a `<topic>`, and put the underwater camera plugin inside it:
 
 ```xml
@@ -81,7 +78,7 @@ every pixel is the veil. Keep it beyond the water's visibility.
 The [reference](../../reference/plugins/underwater-camera.md#underwater-camera-parameters)
 lists every element.
 
-## See its image
+## Bridge and view its image
 
 The camera publishes `rov/camera/underwater/image` beside the plain
 `rov/camera/image`. In the GUI, add an Image Display and pick the topic; in
@@ -114,7 +111,7 @@ plugin on each, include the `underwater_optics` model:
 The renderer then draws the water into every surface, on the GPU. An
 underwater camera plugin in the same world passes its image through, so the
 water is not applied twice. The water surface seen from below fades into
-the water too, and open water with nothing in view is the water's colour.
+the water too, and open water with nothing in view is the water's color.
 
 ## Lights at depth
 
@@ -122,7 +119,7 @@ At night, or deep, there is no daylight: set the world's water to
 `<daylight>0</daylight>` and give the vehicle spot lights. With the
 `underwater_optics` model in the world, a spot or point light with `lamp` in
 its name is a lamp, up to four: its light fades through the water both ways,
-and the water scatters its beam back to the camera. Other lights, a harbour
+and the water scatters its beam back to the camera. Other lights, a harbor
 light on a pier for one, are lit as in air:
 
 ```xml
@@ -140,7 +137,7 @@ Turn a lamp off or move it while running with the world's `light_config`
 service, like any light. Lamps cast no shadows here. A lamp set to an
 intensity of 0 costs nothing.
 
-## More of the water
+## Add more water effects
 
 - **Forward scatter** blurs what is far: `<forward_scatter>0.01</forward_scatter>`
   in the camera plugin.
@@ -152,7 +149,7 @@ intensity of 0 costs nothing.
 - **Light shafts** through the water under waves:
   `<light_shafts>1</light_shafts>` in the water optics, with the
   `underwater_optics` model in the world. They follow the sun and the same
-  pattern as the caustics, and show best looking up or towards the sun.
+  pattern as the caustics, and show best looking up or toward the sun.
 - **Marine snow**: `<marine_snow>0.2</marine_snow>` in the water optics;
   specks show in the lamps' light.
 

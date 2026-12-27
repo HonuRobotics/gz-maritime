@@ -9,7 +9,7 @@ it.
 ## Put the origin on the waterline
 
 ```{figure} ../images/waterline.svg
-:alt: Cross-section of the custom USV seen from the stern. base_link's origin sits on the dashed waterline, the centre of mass is 3.6 cm above it, the two hulls reach 3.9 cm below it, and a buoyancy arrow points up under each hull.
+:alt: Cross-section of the custom USV seen from the stern. base_link's origin sits on the dashed waterline, the center of mass is 3.6 cm above it, the two hulls reach 3.9 cm below it, and a buoyancy arrow points up under each hull.
 :width: 100%
 
 The custom USV seen from the stern, to scale.
@@ -23,7 +23,7 @@ It pays off twice: spawning at z = 0 puts the vehicle straight into its
 resting position, and its z in the world reads directly as how high it rides.
 
 An underwater vehicle has no waterline. Put its origin somewhere natural
-instead, such as the centre of its buoyant volume.
+instead, such as the center of its buoyant volume.
 
 ## Work out the draft
 
@@ -75,13 +75,13 @@ Gazebo model.
 
 Give every moving link a mass and an inertia. The custom USV models its
 12 kg as two solid hull boxes: each box's own inertia, plus a term for its
-distance from the centre line. The xacro computes it from the same dimensions
+distance from the center line. The xacro computes it from the same dimensions
 as the hulls, so the two stay consistent.
 
 Rough values are fine, but not wild ones. With too little roll inertia the
 boat twitches; with far too much it barely rolls.
 
-Mind the centre of mass. On the custom USV it sits 3.6 cm above the
+Mind the center of mass. On the custom USV it sits 3.6 cm above the
 waterline, which its wide, twin-hull stance easily keeps upright. A narrow
 single hull needs its mass much lower.
 
@@ -116,7 +116,7 @@ model. These frames also reach TF, so sensor messages can say which frame
 they are in.
 
 ```{figure} ../images/usv-frames.svg
-:alt: Top view of the custom USV with base_link at the centre, imu_link above it, gps_link towards the stern and the two propeller joints at the stern of each hull
+:alt: Top view of the custom USV with base_link at the center, imu_link above it, gps_link toward the stern and the two propeller joints at the stern of each hull
 :width: 100%
 
 The custom USV's frames, seen from above.

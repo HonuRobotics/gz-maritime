@@ -1,6 +1,8 @@
 # Imaging (forward-looking) sonar from the ROV
 
-A BlueROV2 with a forward imaging sonar (a Sonoptix ECHO) hovers 2.5 m above a sandy seabed, with a glass float, a steel cylinder, a concrete block and a tire ahead of it. This page shows what the sonar sees. The model behind it is explained in [Sonar](../../explanation/sonar.md).
+This tutorial shows what a forward imaging sonar sees and how to read its data in ROS 2. It starts from a built workspace ([setup](../setup.md)). At the end, four targets on the seabed show in the sonar's fan, and slide across it as the ROV turns.
+
+A BlueROV2 with a Sonoptix ECHO hovers 2.5 m above a sandy seabed, with a glass float, a steel cylinder, a concrete block and a tire ahead of it. The model behind the sonar is explained in [Sonar](../../explanation/sonar.md).
 
 ```{figure} ../../how-to/images/sonar-imaging-scene.svg
 :alt: Side and plan views of the scene: a BlueROV2 2.5 m down with its imaging sonar pitched 15° down, the 120° × 20° beam out to 15 m, and a glass float, steel cylinder, concrete block and tire on the seabed 6.5 to 9.5 m ahead

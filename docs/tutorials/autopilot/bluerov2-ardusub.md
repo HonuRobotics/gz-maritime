@@ -1,6 +1,8 @@
 # Dive the BlueROV2 with ArduSub
 
-Confirm that ArduSub in SITL is driving the simulated BlueROV2 (standard configuration, not "heavy") in `MANUAL` mode, which means surge, yaw, sway and heave commands are provided via RC channels and ArduSub maps from commands in the body frame to individual thruster commands.  
+Dive the simulated BlueROV2 (standard configuration, not "heavy") under ArduSub in `MANUAL` mode: surge, yaw, sway and heave commands are provided via RC channels, and ArduSub maps them from the body frame to individual thruster commands.
+
+It starts from a working ArduPilot SITL installation. At the end the ROV moves as expected on each axis, commanded on its own, which confirms that ArduSub in SITL is driving it correctly.
 
 ## Prerequisites
 

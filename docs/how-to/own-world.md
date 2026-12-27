@@ -1,5 +1,7 @@
 # Use your own world
 
+Run the simulation in a world file of your own, with vehicles that float in it.
+
 Any launch file here takes `world:=`, with a file name found on Gazebo's
 resource path or a full path:
 
@@ -56,9 +58,9 @@ in [Buoyancy](../reference/plugins/buoyancy.md#unmarked-collisions).
 ## The water's optics
 
 Every shipped world sets its water with a Jerlov type, the site's: `IB`
-for open ocean, `1C` for a clear coast, `3C` for a harbour or a lake, `5C`
+for open ocean, `1C` for a clear coast, `3C` for a harbor or a lake, `5C`
 for a murky lake, `I` for a pool. Pick the one closest to yours, or give a
-`<visibility>` in metres:
+`<visibility>` in meters:
 
 ```xml
 <plugin filename="gz-maritime-water-optics-system"
@@ -70,7 +72,7 @@ for a murky lake, `I` for a pool. Pick the one closest to yours, or give a
 It applies everywhere below the water level (z = 0 by default), indoors
 too. Without it, the world has clear water. Cameras see through it only
 with the underwater camera plugin, or with `model://underwater_optics` in
-the world, which draws it in the GUI and in colour cameras (RGBD
+the world, which draws it in the GUI and in color cameras (RGBD
 included). Depth, segmentation, thermal and lidar sensors stay as they
 are, by design, and orthographic cameras are drawn as in air.
 
@@ -125,7 +127,7 @@ the current; to set one, change the values in your copy:
 </plugin>
 ```
 
-`<speed>` is in m/s and `<direction>` is the direction it sets towards, in
+`<speed>` is in m/s and `<direction>` is the direction it sets toward, in
 degrees clockwise from north: 90 sets east. To change it while the world
 runs, see [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
 

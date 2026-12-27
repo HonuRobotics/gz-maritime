@@ -38,7 +38,7 @@ the simulation runs.
 ## `kai_bringup` `multi_vehicle_demo.launch.py`
 
 The simulation part plus one vehicle of each type through their own
-generators: a BlueBoat, a BlueROV2 six metres ahead and one metre down, an
+generators: a BlueBoat, a BlueROV2 six meters ahead and one meter down, an
 X500 on the landing pad. Needs bluerobotics_models and holybro_models in
 the workspace. [Several vehicles on one ocean](../tutorials/worlds/several-vehicles.md)
 walks through it.

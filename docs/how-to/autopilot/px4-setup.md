@@ -1,9 +1,11 @@
 # Set up PX4 SITL
 
-Optional. The X500 simulates and takes motor commands from ROS 2 without
-an autopilot; this page adds [PX4](https://px4.io), the flight code the
-real airframe runs, built for the PC ("software in the loop", SITL), so the
-simulated X500 can be armed, flown and sent on missions like the real one.
+Install [PX4](https://px4.io) and build it for the PC ("software in the
+loop", SITL), so the simulated X500 can be armed, flown and sent on missions
+like the real one. PX4 is the flight code the real airframe runs.
+
+It is optional: the X500 simulates and takes motor commands from ROS 2
+without an autopilot.
 
 ```{note}
 Written on Ubuntu 26.04 with ROS 2 Lyrical and its Gazebo (Jetty), and since built and flown inside the [drydock](https://github.com/HonuRobotics/drydock) `maritime` container.
@@ -108,8 +110,8 @@ source ~/maritime_ws/thirdparty/setup-px4.sh
 
 `PX4_DIR` is where holybro_models' tools look for PX4.
 
-**One shell for each.** Each has a Python environment of its own, and a
-shell holds one at a time. Source `setup-px4.sh` in PX4's shells and
+If you also use ArduPilot, keep a shell for each: each has a Python
+environment of its own, and a shell holds one at a time. Source `setup-px4.sh` in PX4's shells and
 `setup-ardupilot.sh` in ArduPilot's.
 
 ## Check it
@@ -153,7 +155,7 @@ here: the build leaves the bridge to Gazebo out and exits with 0, and PX4
 then cannot attach to a simulation. Remove `build/px4_sitl_default` and
 build again with ROS sourced.
 
-## Reference
+## Background
 
 ### Why this release
 

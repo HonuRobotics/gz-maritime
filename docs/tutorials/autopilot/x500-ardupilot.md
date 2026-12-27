@@ -1,7 +1,11 @@
 # Fly the X500 with ArduPilot
 
-Take off, hold, turn and land the simulated X500 under ArduCopter, to
-confirm that the autopilot and the model work together.
+Take off, hold, turn and land the simulated X500 under ArduCopter, with
+commands typed at the autopilot's prompt.
+
+It starts from a working ArduPilot SITL installation. At the end the quad
+has flown and landed, which confirms that the autopilot and the model work
+together.
 
 ## Prerequisites
 
@@ -54,7 +58,7 @@ takeoff 5
 |---|---|
 | `mode guided` | `GUIDED>` at the prompt |
 | `arm throttle` | `Arming motors`, then `ARMED`; the rotors spin slowly |
-| `takeoff 5` | `Taking off to 5.0 meters`; the quad climbs to 5 m and holds there within a few centimetres, level within half a degree |
+| `takeoff 5` | `Taking off to 5.0 meters`; the quad climbs to 5 m and holds there within a few centimeters, level within half a degree |
 | `setyaw 90 30 1` | `CONDITION_YAW: ACCEPTED`; it turns a quarter turn to the right, from east to south, and stays at 5 m |
 | `setyaw 90 30 0` | it turns back to the left, to face east again |
 | `mode land` | it comes down where it is; `Disarming motors`, then `DISARMED`, and the rotors stop |

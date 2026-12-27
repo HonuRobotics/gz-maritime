@@ -1,5 +1,7 @@
 # Compose the Gazebo model
 
+Write the model file that puts your URDF in the simulation.
+
 The URDF says what the vehicle **is**. The Gazebo model adds how it is
 **simulated**: what floats it, what drives it, how the water slows it down,
 and what it senses. It is one short file, `model.sdf.xacro`, that includes
@@ -104,9 +106,9 @@ The rules:
   `base_link` comes from the URDF, and a merged include can't add elements
   to it. A separate link, fixed-jointed, is one rigid body to physics and
   keeps contact and displacement visibly apart.
-- **Get the centre of buoyancy above the centre of mass**, or at least the
+- **Get the center of buoyancy above the center of mass**, or at least the
   waterplane wide, or the vehicle capsizes. The custom USV floats its 12 kg
-  on two boxes centred 3.6 cm above the waterline, well above its centre of
+  on two boxes centered 3.6 cm above the waterline, well above its center of
   mass.
 
 ```{important}
@@ -131,8 +133,7 @@ interface every vehicle here is driven with:
   gives `max_thrust_cmd` ahead, -1 gives `min_thrust_cmd` astern, 0 stops.
   Those two limits, in newtons, are the only place a force appears
   ([One thruster interface](../../explanation/world-and-vehicle.md#one-thruster-interface)).
-  The propeller
-  speed comes back on the same topic followed by `/ang_vel`.
+  The propeller speed comes back on the same topic followed by `/ang_vel`.
 - **Leave `<namespace>` empty and put the name in the topic yourself.**
   Otherwise the plugin prefixes the topic with the model name on its own,
   and the bridge configuration can't know what to expect.
@@ -156,7 +157,7 @@ Each pair of coefficients resists one kind of motion:
 
 | Coefficients | Motion | |
 |---|---|---|
-| `xU`, `xUabsU` | Surge | forwards and backwards |
+| `xU`, `xUabsU` | Surge | forward and backward |
 | `yV`, `yVabsV` | Sway | sideways |
 | `zW`, `zWabsW` | Heave | up and down |
 | `kP`, `kPabsP` | Roll | tipping to the side |
@@ -168,21 +169,19 @@ boat should resist sideways motion much more than forward motion, or it
 slides out of its turns. The custom USV's values are placeholders borrowed
 from the BlueBoat; tune them for your vehicle.
 
-Put [added mass](../../explanation/world-and-vehicle.md#added-mass)
-in the plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`,
-which only DART implements. For a small, slow boat it is
-safe to leave out.
+Put [added mass](../../explanation/hydrodynamics.md#added-mass) in the
+plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`, which only DART
+implements. For a small, slow boat it is safe to leave out.
 
 ```{note}
 The damping acts in the air too, so a boat spawned well above the water falls
 slowly. Spawn it at the waterline.
 ```
 
-Name the point the coefficients were defined at, the **centre of pressure**,
-in the link frame: where
-the coefficients were identified or, for coefficients without coupling terms,
-where the drag acts on the hull
-([why](../../explanation/world-and-vehicle.md#hydrodynamic-damping)).
+Name the point the coefficients were defined at, the **center of pressure**,
+in the link frame: where the coefficients were identified or, for
+coefficients without coupling terms, where the drag acts on the hull
+([Hydrodynamics](../../explanation/hydrodynamics.md#where-the-drag-acts) says why).
 
 ```xml
 <center_of_pressure>0 0 -0.07</center_of_pressure>

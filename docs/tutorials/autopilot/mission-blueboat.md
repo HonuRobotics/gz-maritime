@@ -1,10 +1,14 @@
 # Waypoint mission for BlueBoat
 
-This walkthrough flies one waypoint mission on the simulated BlueBoat in ArduRover's `AUTO` mode.
+Fly one waypoint mission on the simulated BlueBoat in ArduRover's `AUTO` mode.
+
+It starts where [Drive the BlueBoat with ArduRover](blueboat-ardurover.md) ends. At the end the boat has reached all six waypoints and loiters at home, and its times and errors can be compared with [a correct run](#what-a-correct-run-looks-like).
 
 ## Prerequisites
 
-[Drive the BlueBoat with ArduRover](blueboat-ardurover.md) and [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) pass. If a mission does not run correctly, it is likely issues with the lower feedback control loops.
+[Drive the BlueBoat with ArduRover](blueboat-ardurover.md) passes.
+
+If a mission does not run correctly, it is likely issues with the lower feedback control loops, which [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) tests.
 
 ## The mission
 
@@ -26,12 +30,12 @@ The mission is a fixed file installed with the package, `blueboat_gazebo/mission
 Home is in Marina Reservoir, Singapore. At this zoom the 10 m course is hidden under the boat icon.
 ```
 
-The waypoints are geodetic (lat/lon/alt), so they make sense where intended against a fixed home location. This guide sets it with `--custom-location` to a point in Marina Bay, Singapore, so the map shows open water. Gazebo's +X is east here (`gazeboXYZToNED` in the model), and the boat spawns with its bow along +X, so the first leg starts dead ahead.
+The waypoints are geodetic (lat/lon/alt), so they make sense where intended against a fixed home location. This tutorial sets it with `--custom-location` to a point in Marina Bay, Singapore, so the map shows open water. Gazebo's +X is east here (`gazeboXYZToNED` in the model), and the boat spawns with its bow along +X, so the first leg starts dead ahead.
 
 Every turn in this mission is sharper than `WP_PIVOT_ANGLE` (45°), so at each waypoint the boat stops and pivots at up to `WP_PIVOT_RATE` (15 deg/s) before setting off down the next leg.
 
 ## Steps
-Run every command in a shell with the workspace sourced. Two shells, as in the SITL quickstart.
+Run every command in a shell with the workspace sourced. Two shells, as in the first drive.
 
 First, the simulation:
 
@@ -54,7 +58,7 @@ sim_vehicle.py -v Rover -f rover-skid --model JSON --console --map -w \
   --add-param-file=$(ros2 pkg prefix --share blueboat_gazebo)/params/blueboat_sitl.params
 ```
 
-Wait until the console reports `EKF3 IMU0 is using GPS`, about 40 s after start. If you try to send a mission earlier is refused.
+Wait until the console reports `EKF3 IMU0 is using GPS`, about 40 s after start. A mission sent earlier is refused.
 
 ![alt text](../../how-to/images/mav_console_EKF.png)
 
@@ -132,7 +136,7 @@ Console: all six waypoints reached, then `Mission Complete`.
 
 ## What a correct run looks like
 
-SITL steps in lockstep with Gazebo, so the run is deterministic. Repeated runs here agreed to 0.01 m and 0.1 s, and a reviewer should see the same figures, not just similar ones. Times are from `mode auto`.
+SITL steps in lockstep with Gazebo, so the run is deterministic. Repeated runs here agreed to 0.01 m and 0.1 s, and you should see the same figures, not just similar ones. Times are from `mode auto`.
 
 | Leg | Reached at [s] | Leg time [s] | Peak \|xtrack\| [m] | \|xtrack\| at arrival [m] |
 |---|---|---|---|---|
@@ -155,7 +159,7 @@ The plots below visualize the data.  The graphs are illustrative; the project do
 
 ![Speed through the mission](../../how-to/images/mission_speed.png)
 
-What `AUTO` adds above the stabilization layer, and what a run in simulation shows: [Autopilots in the loop](../../explanation/autopilots.md#what-a-run-in-simulation-shows).
+[Autopilots in the loop](../../explanation/autopilots.md#what-a-run-in-simulation-shows) explains what `AUTO` adds above the stabilization layer, and what a run in simulation shows.
 
 ## Troubleshooting
 

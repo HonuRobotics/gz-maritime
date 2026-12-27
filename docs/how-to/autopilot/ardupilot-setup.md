@@ -1,18 +1,16 @@
 # Set up ArduPilot SITL
 
-Setting up ArduPilot optional.
+Install ArduPilot software in the loop (SITL) and its Gazebo plugin, so a vehicle in these models can be driven by the same autopilot firmware it runs on the water.
 
-Not necessary to simulate many robots, but ArduPilot is the default for many low-level control and navigation solutions.  Therefore, as reference implementations, we illustrate how to integrate the Gazebo robot simulation with ArduPilot software in the loop (SITL).
+ArduPilot is optional: it is not necessary to simulate many robots. It is the default for many low-level control and navigation solutions, so the integration here is a reference implementation.
 
-Set up ArduPilot SITL and the Gazebo plugin, so a vehicle in these models can be driven by the same autopilot firmware it runs on the water. 
-
-This tutorial has only been tested using [drydock](https://github.com/HonuRobotics/drydock)'s `maritime` container.
+This page has only been tested using [drydock](https://github.com/HonuRobotics/drydock)'s `maritime` container.
 
 ## Prerequisites
 
 [Set up the workspace](../../tutorials/setup.md).
 
-## Install 
+## What gets installed
 
 Four pieces, which stay separate:
 
@@ -23,9 +21,9 @@ Four pieces, which stay separate:
 | MAVProxy | command-line ground station; comes up with `sim_vehicle.py` | pip, by ArduPilot's prereq script | that script's Python environment |
 | QGroundControl | GUI ground station, what a BlueBoat operator uses | AppImage download | anywhere; not needed for the smoke test |
 
-### Source repo clones
+## Clone the sources
 
-Both checkouts are below pinned: ArduPilot to the `Rover-4.7.1` release tag, and the `ardupilot_gazebo` clone is fixed by commit hash.
+Both checkouts below are pinned: ArduPilot to the `Rover-4.7.1` release tag, and the `ardupilot_gazebo` clone is fixed by commit hash.
 
 ```bash
 mkdir -p ~/maritime_ws/thirdparty
@@ -84,7 +82,7 @@ against the container's Python.
 
 Building `rover` alone is enough for the BlueBoat, and `sub` for the BlueROV2. `./waf copter` as well if you want the Iris smoke test below.
 
-Why the Python packages go in a venv is explained in [Autopilots in the loop](../../explanation/autopilots.md#why-a-venv-and-why-not-to-skip-it).
+The reason for the venv is in [Autopilots in the loop](../../explanation/autopilots.md#why-ardupilots-python-packages-go-in-a-venv).
 
 ### Verify the Python environment (optional)
 
@@ -155,7 +153,7 @@ vehicle sits inert at this point: the plugin is listening on UDP 9002 and
 nothing is commanding it.
 ```
 
-In  second terminal:
+In a second terminal:
 
 ```bash
 source ~/maritime_ws/thirdparty/setup-ardupilot.sh

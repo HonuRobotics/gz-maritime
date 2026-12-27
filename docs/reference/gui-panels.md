@@ -1,6 +1,10 @@
 # GUI panels
 
-The tutorials [Change and see the wind and the current](../tutorials/environment/wind-and-current.md) and [Find an acoustic pinger](../tutorials/sensors/acoustic-pingers.md) use these panels.
+Four panels in the Gazebo GUI show and change the ocean current, the wind and the acoustic pingers while the simulation runs.
+
+- Ocean current and Wind, used in [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
+- Scenarios, used in [the same tutorial](../tutorials/environment/wind-and-current.md#run-the-scenarios-and-the-demo).
+- Acoustics, used in [Find an acoustic pinger](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 ## Ocean current and Wind
 
@@ -20,8 +24,7 @@ panel, a second GUI, `gz topic` or ROS), the panel stops and says so.
 The convention of each field is in [Ocean current](plugins/ocean-current.md#direction-and-units) and [Wind](plugins/wind.md#direction-and-units).
 
 Type a decimal with a point or a comma, `1.5` or `1,5`, whatever your
-system's language. A
-field you typed in keeps its text while the world moves, until you press
+system's language. A field you typed in keeps its text while the world moves, until you press
 **Apply**, or until you steer the field or press a scenario, which drops it.
 The world applies a message whole or not at all, and the line beside
 **Apply** says which:
@@ -50,7 +53,7 @@ parameters.
 - **Arrows:** the current's 4 m long per m/s, the wind's
   0.3 m.
 
-Both are coloured by speed, from still to the **top speed** shown on the
+The colors run from still to the **top speed** shown on the
 legend: the water from deep blue through cyan to white (1 m/s by default),
 the air from indigo through magenta and orange to yellow (20 m/s). The
 current is drawn just above the water level; the wind at a height above
@@ -60,13 +63,16 @@ height in the panel.
 
 ### On the vehicles
 
-The
-GUI only sees the vehicles' poses, so their velocity is estimated from how
+What each arrow shows is in [See what each vehicle meets](../tutorials/environment/wind-and-current.md#see-what-each-vehicle-meets).
+
+The GUI only sees the vehicles' poses, so their velocity is estimated from how
 those change. The arrows are a picture, not the forces: the hydrodynamics
 asks the current at its link origin (or at its `<center_of_pressure>`),
-marked shapes at the centre of each wet part, and the windage at each marked shape.
+marked shapes at the center of each wet part, and the windage at each marked shape.
 
 ## Scenarios
+
+The panel steers the current and the wind to these presets.
 
 | Preset | Current | Wind |
 |---|---|---|
@@ -76,6 +82,8 @@ marked shapes at the centre of each wet part, and the windage at each marked sha
 | Squall | 0.5 m/s setting 135° | 18 m/s from 300°, gusts of 5 m/s and 25° |
 
 ## Acoustics
+
+What the panel lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 The reach and the pings are drawn on the water by default, where a boat's
 hydrophone listens. For a vehicle under the water, pick **a depth** or **a

@@ -3,11 +3,12 @@
 gz-maritime ships five real venues: the three
 sites of the Virtual RobotX competition (VRX), the one of the Virtual Ocean
 Robotics Challenge (VORC), and Marina Bay in Singapore, where the Maritime
-RobotX Challenge 2026 is held. The aquatic centre is an indoor pool. They keep the same
-world contract as `open_water.sdf`, so every launch file, spawn command and
-service works on them unchanged. The [worlds table](worlds.md) lists them
-next to open water, and [Sail the competition sites](../tutorials/worlds/site-worlds.md)
-is a tour.
+RobotX Challenge 2026 is held. It also ships an indoor pool, the aquatic center.
+
+All of them keep the same world contract as `open_water.sdf`
+([Worlds](worlds.md)), so every launch file, spawn command and service works on
+them unchanged. To try a few, follow
+[Sail the competition sites](../tutorials/worlds/site-worlds.md).
 
 ## What the competition sites share
 
@@ -17,14 +18,14 @@ is a tour.
   within 700 m and the buildings within 450 m (500 m at Marina Bay). Farther
   out there is nothing to hit. The water has no floor: a sinking vehicle
   keeps sinking, as on open water.
-- **The water is one model.** The site worlds place the water surface model once, at the centre of their
+- **The water is one model.** The site worlds place the water surface model once, at the center of their
   water, and size the drawn sea with `<tiles_radius>` in their wave source:
   the model draws that many 200 m tiles around itself in every direction,
   sharing one wave field, and the terrain hides them wherever there is land.
   Open water keeps the model's own radius, a 1 km square. The sites' water
   models also fade the waves out over the last tile (`<fadeEdges>`) and carry
   a shelter map (`<textures><shelterMap>`, with `<shelterOrigin>` and
-  `<shelterSize>` in its `<parameters>`): a greyscale image over a world
+  `<shelterSize>` in its `<parameters>`): a grayscale image over a world
   rectangle, white where the open sea's full waves reach, black against a
   quay. Buoyancy does not depend on any of that:
   vehicles float on the flat z = 0 plane everywhere.
@@ -47,11 +48,11 @@ is a tour.
 
 | Site | World | Lite tier | Seabed |
 |---|---|---|---|
-| Sydney | `sydney_regatta.sdf`, about 12 MB | `sydney_regatta_lite.sdf`, about 4 MB | about 5 MB, modelled from the depth the venue publishes (5 m) and sloping up to the banks |
-| Benderson Park | `benderson_park.sdf`, about 11 MB | `benderson_park_lite.sdf`, about 3 MB | about 5 MB, modelled from the depths the venue publishes (at least 3.5 m, dredged for rowing) and sloping up to the banks |
+| Sydney | `sydney_regatta.sdf`, about 12 MB | `sydney_regatta_lite.sdf`, about 4 MB | about 5 MB, modeled from the depth the venue publishes (5 m) and sloping up to the banks |
+| Benderson Park | `benderson_park.sdf`, about 11 MB | `benderson_park_lite.sdf`, about 3 MB | about 5 MB, modeled from the depths the venue publishes (at least 3.5 m, dredged for rowing) and sloping up to the banks |
 | Sand Island | `sand_island.sdf`, about 9 MB | `sand_island_lite.sdf`, about 5 MB | about 6 MB, from NOAA's topobathymetric model of Hawaii |
 | La Spezia | `la_spezia.sdf`, about 14 MB | `la_spezia_lite.sdf`, about 7 MB | about 5 MB, from Regione Liguria's multibeam isobaths and the port's published depths |
-| Marina Bay | `marina_bay.sdf`, about 11 MB, with the Flyer's wheel | `marina_bay_lite.sdf`, about 8 MB | about 4 MB, modelled from the reservoir's reported depths |
+| Marina Bay | `marina_bay.sdf`, about 11 MB, with the Flyer's wheel | `marina_bay_lite.sdf`, about 8 MB | about 4 MB, modeled from the reservoir's reported depths |
 
 A lite world is a lighter tier of the same world, for CI,
 integrated GPUs or many vehicles and cameras. Its collisions, coordinates
@@ -130,7 +131,7 @@ draws it.
 |---|---|
 | Launch | `ros2 launch kai_bringup simulation.launch.xml world:=sand_island.sdf` |
 | Start point | `x:=60 y:=120 yaw:=-2.76` |
-| Water | The harbour channel and the open ocean, salt |
+| Water | The harbor channel and the open ocean, salt |
 | Sea states | any; 0 to 3 in the channel |
 
 The world starts at sea state 3, a slight sea. The sea state sets the open
@@ -172,11 +173,11 @@ the Promontory at Marina Bay, Singapore, with the floating pontoon off its
 east corner and the four courses, A to D, between the pontoon and the Marina
 Boulevard seawall. Around it is the bay and the city out to 2.3 km: the
 seawalls and bridges, more than 5000 buildings and 7000 trees from
-OpenStreetMap, and the landmarks modelled on their own, Marina Bay Sands
+OpenStreetMap, and the landmarks modeled on their own, Marina Bay Sands
 and its SkyPark, the ArtScience Museum, the Esplanade's domes, the Singapore
 Flyer (its wheel turns, once every 105 s), the Helix Bridge and the
 Supertree Grove. The quays stand 3 m above the water, as measured at the
-Promontory. The courses are placed from the organisers' site plan; the
+Promontory. The courses are placed from the organizers' site plan; the
 event's pontoon and course elements are not in this world, so add your own,
 or launch `robotx_2026.sdf` below, which has them.
 
@@ -196,7 +197,7 @@ sun where the world's sun is, on a dome in the site model: Gazebo draws only
 its built-in sky, whatever `<sky><cubemap_uri>` says. The water reflects the
 same sky and the skyline around the bay.
 
-`marina_bay_lite.sdf` is the day world's lite tier, as the sites have: the
+`marina_bay_lite.sdf` is the day world's lite tier, with the
 same venue, start points and collisions, but no trees, the ground and sky
 at half size (182 MB of textures on the GPU against 388), no shadows, and
 the animated water only out to 700 m from the bay's middle, the static
@@ -219,7 +220,7 @@ wide and 36 m apart from 5 m off the Marina Boulevard seawall to 5 m off the
 pontoon, has its boundary buoys (lettered A to D), the Task 1 buoy field,
 the Task 2 buoys over the pipeline with a pinger under each, two delivery
 platforms with a red, a green and a blue tin on each, and the docking bays.
-The pontoon runs behind all four courses, from a few metres off the
+The pontoon runs behind all four courses, from a few meters off the
 Promontory to a gangway up to the promenade at the D end, with a dragon boat
 berth on its bay side. Each course has its launch area there: the UAV launch
 and landing platform and two USV launch fingers. Banners, canopies and flags
@@ -263,10 +264,9 @@ or not and whether a vehicle carries a DVL or not: in a copy of the world
 without it, and with the DVL off the ROV, the same load runs at about three
 quarters. That is why this is the only world that loads it.
 
-## The aquatic centre
+## The aquatic center
 
-Besides the sea and the competition sites, gz-maritime ships an indoor
-pool: an Olympic competition pool, 50 by 25 m and 3 m deep, with ten
+An indoor pool: an Olympic competition pool, 50 by 25 m and 3 m deep, with ten
 2.5 m lanes marked on its floor, and a diving well, 25 by 25 m and 5 m
 deep, with a 6 by 6 m pit to 15 m against its west wall, under a platform
 tower and four springboards. The hall around them has stands, a glazed
@@ -281,7 +281,7 @@ lane ropes, so a vehicle has the pool's whole width.
 | Sea states | 0 |
 
 The world's origin is the middle of the water, x along the pools; lane 0
-is the southern one, its centre at y -11.25, and every lane is 2.5 m north
+is the southern one, its center at y -11.25, and every lane is 2.5 m north
 of the last. The hall lives on
 [Gazebo Fuel](https://app.gazebosim.org/honurobotics/fuel/models/aquatic_centre):
 the first launch downloads it, about 3 MB, and later ones use the cache.
@@ -296,7 +296,7 @@ the first launch downloads it, about 3 MB, and later ones use the cache.
   on the sea: the vehicles are trimmed for sea water, and in fresh water
   the neutral BlueROV2 would sink.
 - **The water is a skin.** Gazebo draws no water volume, so seen from
-  under the surface the walls and the floor take the water's colour, but
+  under the surface the walls and the floor take the water's color, but
   there is no haze.
 - **Every collision is a box.** The pools' walls and floors, the deck, the
   stands, the tower, the springboards, the starting blocks and the hall's

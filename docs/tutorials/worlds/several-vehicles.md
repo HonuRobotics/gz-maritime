@@ -1,10 +1,13 @@
 # Several vehicles on one ocean
 
-One simulation, three vehicles of three kinds, each one commanded on its
-own. This walkthrough runs the multi vehicle demo on the Sydney Regatta
-lake and shows what to look at: the ROS graph of each vehicle under its
-name, a sensor and an actuator of one vehicle, a gamepad bound to one
-vehicle, and a second copy of a vehicle joining the others.
+This tutorial shows how several vehicles share one simulation, each one
+commanded on its own. It starts from [First simulation](../first-simulation.md)
+and runs the multi vehicle demo on the Sydney Regatta lake.
+
+Along the way it looks at the ROS graph of each vehicle under its
+name, a sensor and an actuator of one vehicle, and a gamepad bound to one
+vehicle. A second BlueBoat then joins the first three
+vehicles.
 
 ```{figure} ../../how-to/images/several-vehicles.jpg
 :alt: The BlueBoat afloat on the Sydney Regatta course, the BlueROV2 surfaced in front of it and the X500 hovering beyond, the wooded shore behind
@@ -27,8 +30,8 @@ ros2 launch kai_bringup multi_vehicle_demo.launch.py
 Gazebo opens on the lake. The launch is nothing more than the simulation
 launch followed by the spawn launch three times, one per vehicle, each
 through the vehicle's own generator with a name and a pose: `blueboat` at
-the waterline off the start point, `bluerov2` six metres ahead and one
-metre under, `x500` on the landing pad. Nothing in it is specific to these
+the waterline off the start point, `bluerov2` six meters ahead and one
+meter under, `x500` on the landing pad. Nothing in it is specific to these
 three: any vehicle joins the same way
 ([Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md)). `world:=open_water.sdf` runs the
 same demo around the origin of the open water world; the demo knows where
@@ -197,10 +200,9 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
 - **Waves are drawn, not felt.** See
   [Waves and physics today](../../explanation/waves.md#waves-and-physics-today).
 - **The X500 does not fly.** It has no flight controller here; its rotors
-  spin on command and it stays on the pad. Autopilots are a separate topic.
-- **Composition must match.** The spawn launch loads its nodes into the
-  simulation launch's container. Run both with the same `use_composition`,
-  or a spawn waits for a container that never comes.
+  spin on command and it stays on the pad. See [Autopilots](../autopilot/index.md).
+- **Composition must match** between the simulation and spawn launches: see
+  [A second instance in the same world](../../how-to/several-vehicles.md#a-second-instance-in-the-same-world).
 - **Several simulations** side by side need
   [settings of their own](../../how-to/several-vehicles.md#several-simulations);
   several vehicles in one simulation need none of that.

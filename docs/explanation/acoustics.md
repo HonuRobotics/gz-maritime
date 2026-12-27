@@ -1,11 +1,15 @@
 # Acoustics
 
+gz-maritime simulates the behavior of acoustic pingers and receivers, not the acoustics: pingers ping on a schedule at a frequency, and a receiver on a vehicle
+reports the direction each ping it hears came from, after the delay of the
+speed of sound, within a band and a reach, with noise. There is no
+propagation model: no bending, no reverberation, no waveform.
+
+The code and its full list of tags are in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md).
+
 ## Pingers in the world, receivers on vehicles
 
-VRX's acoustic pinger plugin lived on the receiving boat and held the pinger
-as a position of its own: each boat had its own copy of the pinger, a
-scoring plugin kept the copies in step over a topic, and a pinger hung under
-a buoy did not move with it. `gz_acoustics` turns that round, the way the
+`gz_acoustics` puts the pinger in the world and the receiver on the vehicle, the way the
 buoyancy and wind marks do:
 
 - **A pinger is a thing in the world.** A model plugin writes it as a
@@ -14,7 +18,7 @@ buoyancy and wind marks do:
 - **A receiver is a sensor.** A gz-sensors custom sensor on any link, found
   by the world's acoustics system on any model, spawned at any time; its
   reading is in its own frame.
-- **Behaviour, not acoustics.** A ping is an event on a schedule, carried at
+- **Behavior, not acoustics.** A ping is an event on a schedule, carried at
   the speed of sound to each receiver, and heard or not by a few rules
   (water, reach, band, field of view, dropout, overlap), each of which can
   be switched off.
@@ -54,8 +58,10 @@ the boat closes on a pinger that hangs deeper than the hydrophone.
 
 ## Coming from VRX
 
-VRX's `AcousticPingerPlugin` kept the pinger as a position inside the boat's
-plugin and published range, bearing and elevation at a fixed rate. Here:
+VRX's `AcousticPingerPlugin` lived on the receiving boat and held the pinger
+as a position of its own: each boat had its own copy of the pinger, a
+scoring plugin kept the copies in step over a topic, and a pinger hung under
+a buoy did not move with it. It published range, bearing and elevation at a fixed rate. Here:
 
 - the pinger is a model, or a plugin on any link, and moves with it; there
   can be any number, and every vehicle hears the same ones;

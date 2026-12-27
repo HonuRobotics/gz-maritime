@@ -2,7 +2,7 @@
 
 Looking into the sun is the hard case for a camera on the water: the sun
 itself and its glare inside the lens. A renderer's camera has a perfect
-lens. Give it a real one.
+lens. The glare plugin gives it a real one.
 
 ## Add the glare
 

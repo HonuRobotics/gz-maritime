@@ -2,8 +2,9 @@
 
 A camera on a small boat rides close to the water, and in rain or spray
 its lens is rarely clear. The `gz_lens_drops` package puts drops of water
-on a camera sensor's images. How the drops look, move and dry is in
-[Water on the lens](../../explanation/optics.md#water-on-the-lens).
+on a camera sensor's images.
+
+How the drops look, move and dry is in [Water on the lens](../../explanation/optics.md#water-on-the-lens).
 
 It works with a plain `camera` sensor and the ogre2 render engine, and it
 needs a GPU, as every camera does. Only the sensor's images show the drops;
@@ -57,8 +58,7 @@ and what the plugin [reports](../../reference/plugins/lens-drops.md#state).
 ## Ground truth for perception
 
 With `<mask>true</mask>`, the plugin also publishes `.../lens_drops/mask`.
-Its format is in the [reference](../../reference/plugins/lens-drops.md#mask). Use it to train or
-score a raindrop detector against the camera's images.
+Its format is in the [reference](../../reference/plugins/lens-drops.md#mask). Use it to train or score a raindrop detector against the camera's images.
 
 ## Things to know
 

@@ -1,12 +1,14 @@
 # See through the water
 
+This tutorial shows what water does to a camera's image, and changes the water while the simulation runs. It starts from a [built workspace](../setup.md) and ends with one scene seen in different waters, beside the same scene as in air.
+
 Under water, a camera sees the water as much as what is in it: far objects
-fade into a veil of the water's colour, red goes first, and everything gets
+fade into a veil of the water's color, red goes first, and everything gets
 darker the deeper you go.
 
 ## Run the demo
 
-The demo world `kai_gazebo/worlds/underwater_camera_demo.sdf` has colour
+The demo world `kai_gazebo/worlds/underwater_camera_demo.sdf` has color
 charts at 0.5 to 16 m in front of a camera, to see each water type:
 
 ```bash
@@ -50,6 +52,8 @@ gz topic -e -t /world/default/water_optics_info -n 1
 prints the water type, the visibility, and per channel the numbers a camera
 uses. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters)
 lists every element and the presets.
+
+## Next
 
 To give your own world its water and your own vehicle a camera, continue with
 [Add an underwater camera](../../how-to/sensors/underwater-camera.md).
