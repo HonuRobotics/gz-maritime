@@ -1,6 +1,6 @@
 # USV survey examples: profiling and sidescan sonar
 
-This tutorial surveys the seabed from a BlueBoat, and shows what each of its two sonars sees and how their data become maps. The boat carries
+Survey the seabed from a BlueBoat, see what each of its two sonars sees, and turn their data into maps. The boat carries
 
 * a downward looking profiling multibeam sonar for bathymetric mapping, with parameters that match a Cerulean Surveyor 240-16
 * a sidescan sonar, with parameters that match a Cerulean Omniscan 450 SS
@@ -194,3 +194,4 @@ ros2 run gz_sonar soundings_cloud.py survey.npz cloud.ply
 The soundings around the wreck, colored by height: 92,220 points for the whole survey. The forward hull stands a little above the seabed, the stern section about 2 m, and the mast highest of all.
 ```
 
+Next: [Add a sonar to your vehicle](../../how-to/sensors/sonar-add.md).

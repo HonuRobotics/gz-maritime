@@ -65,7 +65,7 @@ grep -qx 'CONFIG_UXRCE_DDS_CLIENT_USE_DDS_V3=y' boards/px4/sitl/default.px4board
   || echo 'CONFIG_UXRCE_DDS_CLIENT_USE_DDS_V3=y' >> boards/px4/sitl/default.px4board
 ```
 
-Only the ROS 2 link, *PX4 from ROS 2*, uses it; nothing else changes. The
+Only the ROS 2 link uses it; nothing else changes. The
 `grep` keeps the line from being added twice. The PX4 checkout is left
 modified, on purpose: `git status` in it shows this file.
 

@@ -1,10 +1,12 @@
 # Mount an accessory on a vehicle
 
+Mount a model of your own, such as a lidar or a camera, on a vehicle without
+touching its package.
+
 A vehicle's package models what its maker sells: a BlueBoat comes with its
 Ping echosounder, an X500 with its GPS mast. What you bolt on yourself, a
 lidar, a stereo camera, a hydrophone array, belongs to neither the vehicle
-nor to you alone: it is a model of its own. This page mounts such a model
-on a vehicle without touching the vehicle's package.
+nor to you alone: it is a model of its own.
 
 ## An accessory is a model
 
@@ -110,3 +112,5 @@ added. A vehicle model that merges `robot.urdf`, as the
 
 The [RobotX 2026 launch](../../reference/competition-sites.md#robotx-2026) uses this for its boat
 and its UAV.
+
+Next: [Use your own world](../own-world.md).

@@ -13,15 +13,12 @@ domain each. To try it first with the shipped demo, see
 
 ## Names and overrides
 
-Every instance of a vehicle goes by one name, which is at once its Gazebo
-model name, its topic namespace (`/<name>/...` for every sensor and
-thruster topic, on both the Gazebo and the ROS side, joint states included)
-and its TF prefix (`<name>/` in front of every frame and every sensor
-`frame_id`), so two instances have separate TF trees. A name is letters,
-digits and underscores, starting with a letter, because it also has to be a
-valid ROS name; the generator refuses anything else.
-[One name per instance](../explanation/world-and-vehicle.md#one-name-per-instance)
-explains the design.
+Every instance goes by one name
+([One name per instance](../explanation/world-and-vehicle.md#one-name-per-instance)),
+for its model, its topics on both the Gazebo and the ROS side, joint states
+included, and its frames. A name is letters, digits and underscores, starting
+with a letter, because it also has to be a valid ROS name; the generator
+refuses anything else.
 
 The launch argument is the name. `sim.launch.xml` always passes `name:=`,
 the default name above unless you give one, to `configure_vehicle.py --name`, which

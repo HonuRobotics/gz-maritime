@@ -1,6 +1,6 @@
 # Imaging (forward-looking) sonar from the ROV
 
-This tutorial shows what a forward imaging sonar sees and how to read its data in ROS 2. It starts from a built workspace ([setup](../setup.md)). At the end, four targets on the seabed show in the sonar's fan, and slide across it as the ROV turns.
+See what a forward imaging sonar sees, and read its data in ROS 2. It starts from a built workspace ([setup](../setup.md)). At the end, four targets on the seabed show in the sonar's fan, and slide across it as the ROV turns.
 
 A BlueROV2 with a Sonoptix ECHO hovers 2.5 m above a sandy seabed, with a glass float, a steel cylinder, a concrete block and a tire ahead of it. The model behind the sonar is explained in [Sonar](../../explanation/sonar.md).
 
@@ -76,3 +76,4 @@ A turn to port, so the targets slide across the fan and out of it; publish `data
 The turn from both sides: the ROV in Gazebo on the left, its sonar fan on the right, played at about half speed. As the ROV turns to port, the targets slide to starboard across the fan and out of it.
 ```
 
+Next: [USV survey examples](sonar-survey.md).

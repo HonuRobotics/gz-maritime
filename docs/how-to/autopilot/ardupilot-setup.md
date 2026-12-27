@@ -193,7 +193,7 @@ The Iris holding altitude under ArduCopter.  The
 firmware (ardu), the gazebo plugin and the ground station(mavproxy) are all talking on the standard example
 ```
 
-The two vehicles differ only in what you hand `sim_vehicle.py`; the next tutorials are [Drive the BlueBoat with ArduRover](../../tutorials/autopilot/blueboat-ardurover.md) for the BlueBoat and [Dive the BlueROV2 with ArduSub](../../tutorials/autopilot/bluerov2-ardusub.md) for the BlueROV2.
+Next, one of: [Drive the BlueBoat with ArduRover](../../tutorials/autopilot/blueboat-ardurover.md), [Dive the BlueROV2 with ArduSub](../../tutorials/autopilot/bluerov2-ardusub.md) or [Fly the X500 with ArduPilot](../../tutorials/autopilot/x500-ardupilot.md).
 
 ## Troubleshooting
 
@@ -205,7 +205,7 @@ The two vehicles differ only in what you hand `sim_vehicle.py`; the next tutoria
 
 **`sim_vehicle.py: command not found`** — `setup-ardupilot.sh` has not been sourced in this shell. The prereq script only adds `Tools/autotest` to `PATH` if you accept its prompt, which under drydock you should not.
 
-**`you need to install pexpect with 'python3 -m pip install pexpect'`** — the prereq script has not been run, or its venv is not active. If `venv-ardupilot` does not exist, the script has not run; it is what creates it. `source ~/maritime_ws/thirdparty/ardupilot/venv-ardupilot/bin/activate` and try again. Resist the suggestion in the message: a system-wide pip install is refused on Ubuntu 26.04, and forcing it past that puts ArduPilot's pinned dependencies alongside ROS's.
+**`you need to install pexpect with 'python3 -m pip install pexpect'`** — the prereq script has not been run, or its venv is not active. If `venv-ardupilot` does not exist in the ArduPilot checkout, create it and run the script as in [Build the ArduPilot firmware](#build-the-ardupilot-firmware). Otherwise `source ~/maritime_ws/thirdparty/ardupilot/venv-ardupilot/bin/activate` and try again. Resist the suggestion in the message: a system-wide pip install is refused on Ubuntu 26.04, and forcing it past that puts ArduPilot's pinned dependencies alongside ROS's.
 
 **Gazebo starts but the vehicle never arms, and MAVProxy reports no heartbeat from the physics backend** — the two processes are not talking. SITL sends to UDP 9002 and the plugin listens there; check that the model's `<fdm_addr>` is `127.0.0.1` and that both are running inside the same container.
 

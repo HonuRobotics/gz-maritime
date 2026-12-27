@@ -85,7 +85,7 @@ The panel steers the current and the wind to these presets.
 
 What the panel lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
-The reach and the pings are drawn on the water by default, where a boat's
+When turned on, the reach and the pings are drawn on the water, where a boat's
 hydrophone listens. For a vehicle under the water, pick **a depth** or **a
 receiver's depth** in the panel: the circles are then cut at that depth, or
 at the receiver's, following it, which is the slice the vehicle really
@@ -107,10 +107,10 @@ the `filename` is optional:
     <property type="string" key="state">docked</property>
   </gz-gui>
   <display>trails</display>  <!-- off, arrows or trails -->
-  <max_speed>1</max_speed>   <!-- m/s of the last colour, and the slider's span -->
+  <max_speed>1</max_speed>   <!-- m/s of the last color, and the slider's span -->
   <extent>40</extent>        <!-- side of the area, m -->
   <spacing>5</spacing>       <!-- between two arrows, m -->
-  <center_x>0</center_x>     <!-- centre of the area -->
+  <center_x>0</center_x>     <!-- center of the area -->
   <center_y>0</center_y>
   <scale>4</scale>           <!-- m of arrow per m/s -->
   <particles>400</particles> <!-- trails -->

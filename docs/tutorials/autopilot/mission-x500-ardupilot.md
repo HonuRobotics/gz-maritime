@@ -1,4 +1,4 @@
-# Fly a mission with ArduPilot
+# Fly an X500 mission with ArduPilot
 
 Send the simulated X500 round a square of waypoints and back under
 ArduCopter, from a script or from a ground station. It is the same mission

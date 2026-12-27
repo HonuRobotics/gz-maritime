@@ -198,7 +198,7 @@ the instance key is `of:`). "unknown macro name: xacro:<type>" means a
 mistyped part type. The same banner from the build or the launch (the config
 check that runs after the expansion) lists entries or ad hoc slots that
 matched nothing, duplicate instance names and unknown keys. Fix the config;
-see [Configuring the BlueBoat](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/configuration.html).
+see [BlueBoat configuration](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/configuration.html).
 
 ### The boat appears rolled 90 degrees in RViz, parts detached
 

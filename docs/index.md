@@ -27,7 +27,7 @@ The four main sections are the four kinds of documentation in [Diátaxis](https:
 
 | Section | What is in it |
 |---|---|
-| [Tutorials](tutorials/index.md): learning | End to end: setup and a first simulation, then sensors, the conditions, worlds and fleets, your own vehicle, and autopilots. |
+| [Tutorials](tutorials/index.md): learning | End to end: setup and a first simulation, then sensors, the conditions, worlds and fleets, and autopilots. |
 | [How-to guides](how-to/index.md): goals | One task or feature each, for adapting the simulator to your own vehicle, world or code. |
 | [Explanation](explanation/index.md): understanding | The models behind the simulation, why they are built this way, and their limits. |
 | [Reference](reference/index.md): information | Launch files, worlds, plugin parameters, services, topics, vehicles. |

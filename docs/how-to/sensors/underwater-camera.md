@@ -6,8 +6,8 @@ the effect first, run the demo in
 
 ## Give a world its water
 
-Add the water optics system to the world and name the kind of water, by its
-Jerlov type:
+The `kai_gazebo` worlds already have the water optics system: in a copy of one, change its `<jerlov>`.
+In a world without it, add the system and name the kind of water, by its Jerlov type:
 
 ```xml
 <plugin filename="gz-maritime-water-optics-system"

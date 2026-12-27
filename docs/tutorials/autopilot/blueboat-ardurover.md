@@ -51,13 +51,13 @@ arm throttle
 rc 3 1700
 ```
 
-| Command | Expected | 
-|---|---|---|
-| `rc 3 1700` | +surge, both thrusters equal | 
-| `rc 1 1700`  | spins to starboard on the spot (pivot turn)
-| `rc 1 1300`  | spins to port on the spot (pivot turn)
-| `rc 3 1300` | drives astern | 
-| `rc all 1500` | stops | 
+| Command | Expected |
+|---|---|
+| `rc 3 1700` | +surge, both thrusters equal |
+| `rc 1 1700` | spins to starboard on the spot (pivot turn) |
+| `rc 1 1300` | spins to port on the spot (pivot turn) |
+| `rc 3 1300` | drives astern |
+| `rc all 1500` | stops |
 
 To see what the autopilot is actually commanding while you move the sticks, echo the same topics:
 
@@ -66,4 +66,4 @@ gz topic -e -t /blueboat/prop_port/cmd
 gz topic -e -t /blueboat/prop_stbd/cmd
 ```
 
-
+Next: [Waypoint mission for BlueBoat](mission-blueboat.md).

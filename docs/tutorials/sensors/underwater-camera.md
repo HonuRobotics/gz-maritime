@@ -1,6 +1,6 @@
 # See through the water
 
-This tutorial shows what water does to a camera's image, and changes the water while the simulation runs. It starts from a [built workspace](../setup.md) and ends with one scene seen in different waters, beside the same scene as in air.
+See what water does to a camera's image, and change the water while the simulation runs. It starts from a [built workspace](../setup.md). At the end you have seen one scene in different waters, beside the same scene as in air.
 
 Under water, a camera sees the water as much as what is in it: far objects
 fade into a veil of the water's color, red goes first, and everything gets
@@ -30,7 +30,7 @@ gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
   -p 'params {key: "jerlov" value {type: STRING string_value: "IB"}}'
 ```
 
-The types are listed in [Give a world its water](../../how-to/sensors/underwater-camera.md#give-a-world-its-water).
+The types are listed in the [reference](../../reference/plugins/water-optics.md#water-optics-parameters).
 
 ## Change the visibility
 

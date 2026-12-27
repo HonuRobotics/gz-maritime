@@ -1,6 +1,6 @@
 # Several vehicles on one ocean
 
-This tutorial shows how several vehicles share one simulation, each one
+Run several vehicles in one simulation, each one
 commanded on its own. It starts from [First simulation](../first-simulation.md)
 and runs the multi vehicle demo on the Sydney Regatta lake.
 
@@ -183,7 +183,8 @@ another name.
 ## 7. Change the sea
 
 The lake is a rowing course, so keep the sea state between 0 and 2
-([its facts](../../reference/competition-sites.md#sydney-international-regatta-centre)):
+([Sydney International Regatta Centre](../../reference/competition-sites.md#sydney-international-regatta-centre));
+the call is in [Services and topics](../../reference/services-and-topics.md#examples):
 
 ```bash
 gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \

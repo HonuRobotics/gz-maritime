@@ -23,8 +23,8 @@ them unchanged. To try a few, follow
   the model draws that many 200 m tiles around itself in every direction,
   sharing one wave field, and the terrain hides them wherever there is land.
   Open water keeps the model's own radius, a 1 km square. The sites' water
-  models also fade the waves out over the last tile (`<fadeEdges>`) and carry
-  a shelter map (`<textures><shelterMap>`, with `<shelterOrigin>` and
+  models also fade the waves out over the last tile (`<fadeEdges>`), and those
+  of the VRX and VORC sites carry a shelter map (`<textures><shelterMap>`, with `<shelterOrigin>` and
   `<shelterSize>` in its `<parameters>`): a grayscale image over a world
   rectangle, white where the open sea's full waves reach, black against a
   quay. Buoyancy does not depend on any of that:
@@ -68,7 +68,9 @@ The seabed is optional, for underwater vehicles, sonars and DVLs, or a hull
 grounding on the shallows. It is off by default; uncomment its include at
 the end of the site's world file or its lite tier and the first launch
 downloads it too. A DVL also needs `gz-sim-dvl-system`, which only
-`robotx_2026.sdf` loads ([RobotX 2026](#robotx-2026)).
+`robotx_2026.sdf` loads ([RobotX 2026](#robotx-2026)), and a `gz_sonar` sonar
+needs `gz-maritime-sonar-system`, which none of them load
+([Load the sonar system](../how-to/sensors/sonar-add.md#load-the-sonar-system)).
 
 ## Sydney International Regatta Centre
 

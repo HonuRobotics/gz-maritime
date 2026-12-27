@@ -1,4 +1,4 @@
-# Fly a mission with PX4
+# Fly an X500 mission with PX4
 
 Send the simulated X500 round a square of waypoints and back, from a ground
 station or from a script.

@@ -1,10 +1,12 @@
 # A real camera's image
 
+Add a real camera's noise, rolling shutter and other effects to a camera
+sensor's images.
+
 A renderer's camera gives a clean image: every row from the same instant,
 no grain, even to the corners, every pixel as drawn. A camera on a robot
 does not, and a perception pipeline tuned on clean images meets the
-difference on the first day at sea. The camera pipeline plugin adds these
-effects to a camera sensor's images.
+difference on the first day at sea.
 
 ## Add the pipeline to a camera
 

@@ -1,5 +1,7 @@
 # Sun glare in a camera's lens
 
+Add the sun's glare to a camera sensor's images.
+
 Looking into the sun is the hard case for a camera on the water: the sun
 itself and its glare inside the lens. A renderer's camera has a perfect
 lens. The glare plugin gives it a real one.

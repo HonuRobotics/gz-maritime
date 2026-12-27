@@ -127,4 +127,4 @@ system.
 
 A sonar is a custom sensor driven by the world's sonar system rather than a stock gz-sim sensor: see [Add a sonar](../sensors/sonar-add.md).
 
-Next: [Use your own world](../own-world.md).
+Next: [Mount an accessory on a vehicle](accessories.md).

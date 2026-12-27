@@ -97,7 +97,7 @@ A site does not need all four kinds. The vehicle sites have no Tutorials or Expl
 
 ```mermaid
 graph LR
-  GZ["gz-maritime (front door)<br/>Tutorials, How-to guides,<br/>Explanation, Reference,<br/>Competitions"]
+  GZ["gz-maritime (front door)<br/>Tutorials, How-to guides,<br/>Explanation, Reference,<br/>Design, Competitions"]
   BR["bluerobotics_models<br/>BlueBoat and BlueROV2:<br/>manuals, how-to guides,<br/>reference, design"]
   HB["holybro_models<br/>X500: manual, how-to guides,<br/>reference, design"]
   BR -- "setup, tutorials,<br/>shared guides" --> GZ

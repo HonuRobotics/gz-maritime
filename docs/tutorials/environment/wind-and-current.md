@@ -1,8 +1,8 @@
 # Change and see the wind and the current
 
-Change the wind and the ocean current while the simulation runs, and see what they do at a vehicle. The tutorial starts after [First simulation](../first-simulation.md).
+Change the wind and the ocean current while the simulation runs, and see what they do at a vehicle. It starts from [First simulation](../first-simulation.md).
 
-By the end the current and the wind stream across the water as trails, Gazebo draws the water and the wind the boat meets, and a demo steps through four conditions: Calm, Tidal ebb, Fresh breeze and Squall.
+At the end the current and the wind stream across the water as trails, Gazebo draws the water and the wind the boat meets, and a demo steps through four conditions: Calm, Tidal ebb, Fresh breeze and Squall.
 
 Every world in `kai_gazebo` docks these three panels on the right of the Gazebo GUI:
 **Ocean current**, **Wind** and **Scenarios**. The first two show their
@@ -13,7 +13,7 @@ socks. The third steers both fields to named conditions and runs a demo. They ne
 they work the same with `gz sim` on its own and with every launch.
 
 ```{figure} ../../how-to/images/wind-and-current.jpg
-:alt: The open water world with cyan current trails and magenta wind trails streaming across the water towards the landing pad, and the Ocean current panel on the right with its compass
+:alt: The open water world with cyan current trails and magenta wind trails streaming across the water toward the landing pad, and the Ocean current panel on the right with its compass
 
 Flow trails: a 0.5 m/s current setting 060 (cyan) and a 10 m/s wind from
 250 with direction gusts (magenta), drifting across the water.
@@ -42,7 +42,7 @@ How fast it steers, and when it stops, is in [GUI panels](../../reference/gui-pa
 
 Each panel keeps its field's own convention:
 
-- **Ocean current:** speed (m/s), the direction it **sets towards** in
+- **Ocean current:** speed (m/s), the direction it **sets toward** in
   degrees clockwise from north (90 flows east), and the water level (m).
 - **Wind:** speed (m/s) at the wind's reference height, the direction it
   **comes from** in degrees clockwise from north (270 blows east), and the

@@ -18,7 +18,7 @@ What a world says to the ocean current system.
 
 | Markup | Meaning |
 |---|---|
-| `<speed>`, `<direction>` | The current: m/s, and the direction it sets towards in degrees clockwise from north (90, setting east, flows towards +x). The opposite convention from the wind, which is given by where it comes from. Also keys on the ocean current topic, below. |
+| `<speed>`, `<direction>` | The current: m/s, and the direction it sets toward in degrees clockwise from north (90, setting east, flows toward +x). The opposite convention from the wind, which is given by where it comes from. Also keys on the ocean current topic, below. |
 | `<model>` | The current model the recipe names, `standard` by default: uniform and horizontal. A new model is one class registered under a name; nothing else changes. |
 | `<water_level>` | World z of the water's surface, 0 by default: where the load on marked shapes cuts them, and where a model that varies with depth puts the surface; `standard` does not read it. |
 | `<parameters>` | The parameters a model owns, one element each, such as `<source>`, the file of a gridded current. Opaque to the system, which only stores and replicates them; the model accepts or refuses them. A leaf is its text; an element with children or attributes of its own, such as `<layer><depth>10</depth></layer>`, is its SDF text, for the model to parse. A name that repeats is a list, numbered in order: three `<constituent>` elements are `constituent.0`, `constituent.1` and `constituent.2`. `standard` takes none. |
@@ -42,7 +42,7 @@ integrates over its own extent with repeated queries.
 
 The ocean current is set in the world file and changes while the simulation
 runs on the topic `/world/default/ocean_current/set`: a `gz.msgs.Param` with
-`speed` (m/s), `direction` (degrees the current sets towards, clockwise
+`speed` (m/s), `direction` (degrees the current sets toward, clockwise
 from north, kept in [0, 360)) or `water_level` (m), in any combination, each
 a double or an integer; any other key is a parameter the model owns and takes
 a string or a number. The simulation launch bridges it from ROS as
@@ -57,7 +57,7 @@ at once. The current is published on `/world/default/ocean_current_info` as
 ### Direction and units
 
 - **Speed** in meters per second.
-- **Direction** the current sets towards, in degrees clockwise from true
+- **Direction** the current sets toward, in degrees clockwise from true
   north, as charts draw it and tide tables predict it: 0 sets north, 90 sets
   east. The wind is given the other way round, by where it comes from: a
   wind from 270 and a current setting 090 move a boat the same way.

@@ -2,7 +2,7 @@
 
 Fly one waypoint mission on the simulated BlueBoat in ArduRover's `AUTO` mode.
 
-It starts where [Drive the BlueBoat with ArduRover](blueboat-ardurover.md) ends. At the end the boat has reached all six waypoints and loiters at home, and its times and errors can be compared with [a correct run](#what-a-correct-run-looks-like).
+It starts after [Drive the BlueBoat with ArduRover](blueboat-ardurover.md), with both of that page's shells stopped. At the end the boat has reached all six waypoints and loiters at home, and its times and errors can be compared with [a correct run](#what-a-correct-run-looks-like).
 
 ## Prerequisites
 

@@ -1,8 +1,7 @@
 # First simulation
 
-This is a first run of the simulator, starting from a
-[built workspace](setup.md). It starts the ocean, puts the custom USV on it and
-drives it, and ends with two boats on a sea with waves.
+Start the ocean, put the custom USV on it and drive it. It starts from a
+[built workspace](setup.md). At the end two boats are on a sea with waves.
 
 Run every command in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
 
@@ -144,6 +143,8 @@ expected for now: see
 
 ## Next
 
+- [Sensors](sensors/index.md): sonar, an acoustic pinger and an underwater camera.
+- [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4.
 - [Several vehicles on one ocean](worlds/several-vehicles.md): a boat, an
   ROV and a drone in one simulation, each commanded on its own.
 - [Sail the competition sites](worlds/site-worlds.md): the same boat on

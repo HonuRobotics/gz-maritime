@@ -126,3 +126,5 @@ Gazebo**: the workspace was not sourced, or was sourced after
 line above. ArduPilot keeps publishing either way.
 
 **`ArduPilot not found`**: `ARDUPILOT_DIR` is not set in this shell.
+
+Next: [Fly an X500 mission with ArduPilot](mission-x500-ardupilot.md).

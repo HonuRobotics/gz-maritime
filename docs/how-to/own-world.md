@@ -57,7 +57,7 @@ in [Buoyancy](../reference/plugins/buoyancy.md#unmarked-collisions).
 
 ## The water's optics
 
-Every shipped world sets its water with a Jerlov type, the site's: `IB`
+Every world in `kai_gazebo` sets its water with a Jerlov type, the site's: `IB`
 for open ocean, `1C` for a clear coast, `3C` for a harbor or a lake, `5C`
 for a murky lake, `I` for a pool. Pick the one closest to yours, or give a
 `<visibility>` in meters:
@@ -79,7 +79,7 @@ are, by design, and orthographic cameras are drawn as in air.
 ## The world name
 
 The wave service includes the world's name:
-`/world/<name>/wave/set_parameters`. Every world shipped here is named
+`/world/<name>/wave/set_parameters`. Every world in `kai_gazebo` is named
 `default`, whatever its file is called, so the commands in these docs work
 on all of them. Keep that name in your own world and they will work there
 too; if you pick another, commands you type yourself have to use it. The
@@ -168,6 +168,6 @@ Generate the model first and point at it instead of the installed one:
 ros2 run blueboat_gazebo configure_vehicle.py --config my_vehicle.yaml --out-dir ~/my_models/blueboat
 ```
 
-See [Configure an installed vehicle](https://honurobotics.github.io/bluerobotics_models/lyrical/design/binary-install.html).
+See [Change the fitted parts](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/change-parts.html).
 
 Next: [Troubleshooting](troubleshooting.md).

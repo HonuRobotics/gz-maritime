@@ -38,5 +38,6 @@ current there and applies the drag there.
 When a hull speeds up it also drags some water along, which makes it feel
 heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
 link's `<inertial>`. A URDF can't express that element, and a merged include
-can't add it to a link that comes from the URDF. For a small, slow boat it is
+can't add it to a link that comes from the URDF; the Hydrodynamics plugin takes
+it as `<xDotU>` and the like instead. For a small, slow boat it is
 safe to leave out.

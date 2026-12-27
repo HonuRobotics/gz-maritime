@@ -9,7 +9,7 @@ Start here, in order, from a fresh machine to driving a boat on the ocean:
 
 Then, in any order:
 
-- [Sensors](sensors/index.md): imaging sonar from an ROV, a sonar survey from a boat, and finding an acoustic pinger.
+- [Sensors](sensors/index.md): imaging sonar from an ROV, a sonar survey from a boat, finding an acoustic pinger, and seeing through the water.
 - [Change and see the wind and the current](environment/wind-and-current.md): steer the conditions while the simulation runs.
 - [Worlds and fleets](worlds/index.md): the competition sites, the pool, and several vehicles at once.
 - [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4, then fly a waypoint mission.

@@ -3,8 +3,8 @@
 These are typically technical notes intended to clarify how a part of the simulation works and why it is built the way it is.  Each page gives the approach and points to the design document or the code for the detail.
 
 - [The world and the vehicle](world-and-vehicle.md): what a world provides, what a vehicle brings, and how a vehicle floats in a world.
-- [Waves](waves.md): one wave field shared by physics, the renderer and the sensors.
-- [Buoyancy](buoyancy.md): buoyancy that follows the waves.
+- [Waves](waves.md): one wave field shared by physics, the renderer and future sensors.
+- [Buoyancy](buoyancy.md): flat water, and buoyancy that follows the waves.
 - [Hydrodynamics](hydrodynamics.md): damping, where the drag acts, and added mass.
 - [Underwater optics and cameras](optics.md): seeing through the water.
 - [Sonar](sonar.md): one engine for imaging, profiling and sidescan sonar.

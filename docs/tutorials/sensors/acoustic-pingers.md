@@ -1,8 +1,8 @@
 # Find an acoustic pinger
 
-Watch a boat find a buoy by the sound of its acoustic pinger, read what its receiver hears, and switch which buoy pings. The tutorial starts after [First simulation](../first-simulation.md).
+Watch a boat find a buoy by the sound of its acoustic pinger, read what its receiver hears, and switch which buoy pings. It starts from [First simulation](../first-simulation.md).
 
-By the end the boat has turned from the green buoy to the red one, and Gazebo draws each pinger's reach, its pings and the bearings the boats heard.
+At the end the boat has turned from the green buoy to the red one, and Gazebo draws each pinger's reach, its pings and the bearings the boats heard.
 
 RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
@@ -80,5 +80,3 @@ draws all three; every other `kai_gazebo` world starts with the drawing off. The
 drawings are the GUI's only: a camera on a vehicle does not see them.
 
 To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/acoustics.md#coming-from-vrx).
-
-Next: [Use your own world](../../how-to/own-world.md).

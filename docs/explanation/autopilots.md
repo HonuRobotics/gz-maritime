@@ -8,7 +8,7 @@ The design is in the SITL specs for the [BlueBoat and BlueROV2](https://honurobo
 
 ## PX4 or ArduPilot
 
-The X500 flies without an autopilot, from ROS 2, and under either of two:
+The X500 takes motor commands from ROS 2 without an autopilot, and flies under either of two:
 [PX4](https://px4.io) and [ArduPilot](https://ardupilot.org). Both are
 optional, both can be installed on one computer, and neither changes the
 default model.
@@ -55,7 +55,7 @@ The controller stack can obviously be optimized - as it always can.  However, th
 
 ## Why ArduPilot's Python packages go in a venv
 
-On Ubuntu 24.04 and later, ArduPilot's prerequisites installer, run in [Set up ArduPilot SITL](../how-to/autopilot/ardupilot-setup.md#build-the-ardupilot-firmware), puts its Python dependencies into a virtual environment at `~/venv-ardupilot` rather than into the system Python. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and ArduPilot pins `empy==3.3.4` while ROS 2's `ament` uses empy 4.x, so installing their list system-wide would break colcon in a way that is unpleasant to diagnose.
+On Ubuntu 24.04 and later, ArduPilot's prerequisites installer, run in [Set up ArduPilot SITL](../how-to/autopilot/ardupilot-setup.md#build-the-ardupilot-firmware), puts its Python dependencies into a virtual environment rather than into the system Python. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and ArduPilot pins `empy==3.3.4` while ROS 2's `ament` uses empy 4.x, so installing their list system-wide would break colcon in a way that is unpleasant to diagnose.
 
 The venv is created with `--system-site-packages`, so ROS stays visible from inside it. Activate it before `waf` and before `sim_vehicle.py`: a build outside it fails on a missing `pexpect` import.
 

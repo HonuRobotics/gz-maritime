@@ -7,11 +7,11 @@ it runs, and several copies of the same one.
 
 ## What a world provides, what a vehicle brings
 
-The world provides, and every world shipped here does
+The world provides, and every world in `kai_gazebo` does
 ([Use your own world](../how-to/own-world.md)):
 
 - the physics, user commands and scene broadcaster systems;
-- the sensor systems: IMU, magnetometer, NavSat, air pressure and rendered
+- the sensor systems: IMU, magnetometer, GPS, air pressure and rendered
   sensors, with `<spherical_coordinates>` for the GPS and the magnetic
   field;
 - the gz-maritime buoyancy system, reading marked collisions and naming

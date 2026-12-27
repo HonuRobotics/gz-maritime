@@ -1,10 +1,9 @@
 # Sail the competition sites
 
 Besides the open water world, gz-maritime ships five real competition venues
-and an indoor pool. This tour is for a reader who has driven the custom USV on
-open water ([First simulation](../first-simulation.md)) and wants to see it
-somewhere else. It puts the boat in Honolulu, changes the sea, moves to Marina
-Bay in Singapore, and ends with a Blue Robotics vehicle in the pool.
+and an indoor pool. Put the custom USV in Honolulu, change the sea, and move to Marina Bay in
+Singapore. It starts from [First simulation](../first-simulation.md). At the
+end a Blue Robotics vehicle is in the pool.
 
 Every venue, with its start points, water and downloads, is in
 [Competition sites and the pool](../../reference/competition-sites.md).
@@ -48,9 +47,10 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
   --req 'params {key: "sea_state" value {type: INT32 int_value: 2}}'
 ```
 
-A rowing lake never sees more than wind chop; higher codes are open sea and look
-wrong between shores. Sand Island and La Spezia take any code: it sets the
-open sea, and their sheltered water gets a share of it. The call and its
+Sand Island and La Spezia take any code: it sets the
+open sea, and their sheltered water gets a share of it. A rowing lake never
+sees more than wind chop; higher codes are open sea and look wrong between
+shores. The call and its
 range are in [Services and topics](../../reference/services-and-topics.md#examples).
 
 ## 4. Try another site
@@ -77,7 +77,7 @@ The last stop needs the simulation stopped again. It is an indoor pool: an Olymp
 well with a pit.
 
 The water is clear and still, with hard walls and a floor, so it suits what the open
-sea makes hard to see: an underwater vehicle's depth hold, a sonar
+sea makes hard to see: an underwater vehicle's depth hold, an echosounder
 against a known floor, a surface vehicle in a straight lane.
 
 ```{figure} ../../how-to/images/aquatic-centre.jpg
