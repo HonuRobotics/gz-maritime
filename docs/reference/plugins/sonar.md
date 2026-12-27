@@ -83,12 +83,12 @@ These set how finely the engine samples the scene, not anything about the sonar,
 |---|---|---|---|---|---|
 | `rays_per_beam` | Rays across one beam width; a whole number, at most 32 | 4 | 4 | 8 | The largest lever: the cameras' width and the work per ping scale with it. Below 4, small targets and edges fall between rays and shadows lose detail; 2 is the practical minimum |
 | `elevation_rays` | Rays across the vertical field of view, counted at a span of 2; a whole number, at most 2048 | 64 | 16 | 400 | Fewer rays leave gaps in range on surfaces seen at grazing angles, which the footprints from neighboring rays only partly fill |
-| `threads` | Most threads one ping of this sonar runs on, its own worker included; a whole number from 1. Unset, a ping uses the whole shared pool and takes its turn at it | unset | unset | unset | A ping waits its turn behind any other sonar's ping, which for a sidescan or profiler beside an imaging sonar is far longer than its own work; 1 keeps the ping on the sonar's own worker and never waits, which suits those small fans, and is slow for an imaging sonar |
+| `threads` | Most threads one ping of this sonar runs on, its own worker included; a whole number from 1 to 1024. Unset, a ping uses the whole shared pool and takes its turn at it | unset | unset | unset | A ping waits its turn behind any other sonar's ping, which for a sidescan or profiler beside an imaging sonar is far longer than its own work; 1 keeps the ping on the sonar's own worker and never waits, which suits those small fans, and is slow for an imaging sonar |
 | `elevation_span` | How far the rays reach out of the fan, in half-widths of the vertical beam; the ray count scales with it. From 0.1 to 10, with `vertical_fov` times `elevation_span` under 170° | 3 | 2 | 2 | Wider shows more of the faint seabed below the beam; 3 costs about 50 % more rays than 2 |
 
 ### Limits and errors
 
-The reader is strict. Every value is checked when the sensor loads, and a sensor with a bad one is refused with an error that names it, while the rest of the world runs: a value that is not a finite number (or `true` or `false` for a flag), a count that is not a whole number from 1 to its limit above, a range window without 0 ≤ min < max, or a number outside its range. Angles are in radians: `horizontal_fov` from 0.0001 to 2π, `vertical_fov` and `beam_width` from 0.0001 to π, `angle_noise` up to π/2, so a field of view given in degrees is refused rather than read as nineteen turns. `elevation_span` is from 0.1 to 10, and `vertical_fov` times `elevation_span` stays under 170°. `frequency` is from 1 kHz to 10 MHz, `range/max` from 0.1 m to 10 km, `pulse_length` from 0.1 µs to 0.1 s, `sound_speed` from 1300 to 1700 m/s, and levels within 300 dB of zero. The values together are then sized up before anything is built: the fan (horizontal field of view plus four beam widths) may not pass a full circle, and may have at most 32 768 azimuth columns of rays, 2 million rays and 33 million column samples (columns times `samples`); the cameras that draw it may be at most six, 8192 pixels a side and 67 million pixels in all. The error says which limit and which parameters to reduce. An element it does not know is ignored with a warning, since it is most likely a misspelling.
+The reader is strict. Every value except `water_column` is checked when the sensor loads, and a sensor with a bad one is refused with an error that names it, while the rest of the world runs: a value that is not a finite number (or `true` or `false` for a flag), a count that is not a whole number from 1 to its limit above, a range window without 0 ≤ min < max, or a number outside its range. Angles are in radians: `horizontal_fov` from 0.0001 to 2π, `vertical_fov` and `beam_width` from 0.0001 to π, `angle_noise` up to π/2, so a field of view given in degrees is refused rather than read as nineteen turns. `elevation_span` is from 0.1 to 10, and `vertical_fov` times `elevation_span` stays under 170°. `frequency` is from 1 kHz to 10 MHz, `range/max` from 0.1 m to 10 km, `pulse_length` from 0.1 µs to 0.1 s, `sound_speed` from 1300 to 1700 m/s, and levels within 300 dB of zero. The values together are then sized up before anything is built: the fan (horizontal field of view plus four beam widths) may not pass a full circle, and may have at most 32 768 azimuth columns of rays, 2 million rays and 33 million column samples (columns times `samples`); the cameras that draw it may be at most six, 8192 pixels a side and 67 million pixels in all. The error says which limit and which parameters to reduce. An element it does not know is ignored with a warning, since it is most likely a misspelling.
 
 ## World system
 
@@ -98,10 +98,11 @@ A world system, `gz::sim::maritime::Sonar` in `gz-maritime-sonar-system` (the co
 
 Nothing has to be marked for the sonar to see it. Every surface gets values from the first of these that sets them:
 
-1. Elements on the visual the ray hit.
-2. Elements directly under its model, which apply to all of the model's visuals, so a model of many parts is marked once.
-3. The world's `<default>` in the sonar system.
-4. The built-in default: −20 dB Lambert, no specular term.
+1. Attributes on the visual the ray hit.
+2. Attributes on its model, which apply to all of the model's visuals, so a model of many parts is marked once.
+3. The world's `<seabed>` in the sonar system, for the models it names.
+4. The world's `<default>` in the sonar system.
+5. The built-in default: −20 dB Lambert, no specular term.
 
 So an unmarked model is a plain diffuse scatterer, and marking is only needed for the objects a task depends on: targets, lookalikes, the wreck.
 
@@ -136,12 +137,14 @@ The values are illustrative, not calibrated. The shipped worlds use −27 dB for
 
 The full set of acoustic properties, with a sense of scale for each. The figures are order-of-magnitude guides for choosing values, to be checked against the cited sources before anything is calibrated.
 
-On a visual, or directly under a model:
+On a visual or a model:
 
 - `gz:acoustic_lambert`: diffuse backscatter strength, 10 log₁₀ μ, in dB. Lambert-equivalent values for the generic bottom types of [APL-UW TR 9407](https://apps.dtic.mil/sti/pdfs/ADB199453.pdf) (1994; approved for public release in 1997) (Table 3, pp. IV-23 to IV-25, and Figure 2, p. IV-26), read at 30 kHz and 20° grazing: about +1 dB for rough rock, −6 for rock, −10 for cobble, −13 for sandy gravel, −18 to −19 for sand and −23 to −28 for silt. The handbook covers 10 to 100 kHz, below these sonars' 240 to 700 kHz, where its values run a few dB stronger, so applying them here is an extrapolation. The built-in default for objects is −20 dB.
 - `gz:acoustic_specular`: strength of the glint near normal incidence, 10 log₁₀ R², in dB, with R the reflection coefficient at normal incidence, which the impedance contrast between water and the surface sets (APL-UW TR 9407, Eq. 37, p. IV-27). From about −20 dB, a faint glint off a rough surface, to around 0 dB for smooth, hard surfaces such as glass, metal plate or concrete; at 0 dB a sphere has the target strength of a rigid one, so the 0.2 m glass float at −3 dB is about −23 dB. Off unless set.
 - `gz:acoustic_specular_width`: angular width of that glint, in radians ([Jackson and Richardson, High-Frequency Seafloor Acoustics](https://link.springer.com/chapter/10.1007/978-0-387-36945-7_6)). From 0.02 to 0.03 (1 to 2°) for very smooth surfaces to 0.17 to 0.35 (10 to 20°) for rough ones; about 0.07 (4°) suits most man-made objects.
 - `gz:acoustic_transparent`: the sonar does not see this surface. `true` or `false`.
+
+A value that is not a finite number (or not `true` or `false`, for `gz:acoustic_transparent`) is logged as an error and ignored.
 
 In the world's sonar system:
 

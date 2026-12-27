@@ -37,7 +37,7 @@ ros2 launch blueboat_gazebo sim.launch.xml name:=boat_b x:=4 yaw:=1.57
 ros2 launch x500_gazebo sim.launch.xml name:=uav_b x:=2 yaw:=1.57
 ```
 
-The node names of bluerobotics_models' own launch
+The node names of each vehicle's own launch
 (`robot_state_publisher`, `ros_gz_bridge`) carry no instance name, since
 that launch runs one vehicle; gz-maritime's spawn launch, below, runs each
 instance's nodes in its namespace.

@@ -88,7 +88,7 @@ is still worth it once you go further.
 The snippets in each step are taken from the custom USV's files.
 
 1. [Describe the vehicle](vehicle-description.md): the URDF, with its frames, mass, collision shapes and waterline.
-2. [Compose the Gazebo model](gazebo-composition.md): buoyancy registration, thrusters, damping and sensors on top of the URDF.
+2. [Compose the Gazebo model](gazebo-composition.md): the marked displacement volume, thrusters, damping and sensors on top of the URDF.
 3. [Spawn and drive](spawn-and-drive.md): the spawn launch, the bridge, and driving.
 4. [Add sensors](sensors.md): IMU, GPS, magnetometer and cameras.
 5. [Mount an accessory on a vehicle](accessories.md)

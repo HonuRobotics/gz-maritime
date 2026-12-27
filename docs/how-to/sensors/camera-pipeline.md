@@ -40,7 +40,7 @@ For a [rolling shutter](../../explanation/optics.md#the-rolling-shutter), give t
 ## Change it while the world runs
 
 ```bash
-gz topic -t /world/default/model/my_boat/link/camera_link/sensor/camera/pipeline/set \
+gz topic -t /world/default/model/my_boat/link/camera_sensor/sensor/camera/pipeline/set \
   -m gz.msgs.Param \
   -p 'params { key: "compression" value { type: DOUBLE double_value: 0.7 } }'
 ```

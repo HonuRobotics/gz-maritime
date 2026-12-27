@@ -97,7 +97,7 @@ behind the animated sea: look from an underwater camera, or hide the water.
 
 ## Adding the panels to a world
 
-Add either panel, or both, to the world's `<gui>` block; every element but
+Add any of the panels to the world's `<gui>` block; every element but
 the `filename` is optional:
 
 ```xml
@@ -149,9 +149,9 @@ the `filename` is optional:
 
 The wind panel takes the same elements as the current panel, with its own
 defaults (20 m/s top speed, 0.3 m per m/s, 4 s lifetime, no speed-up). The
-drawing goes through Gazebo's `MarkerManager`, which every world here loads;
-a world of your own needs it in its `<gui>` too. Both panels are also in the
-GUI's plugin menu (top right, **Ocean Current Panel** and **Wind Panel**)
+drawing goes through Gazebo's `MarkerManager`, which every world in `kai_gazebo` loads;
+a world of your own needs it in its `<gui>` too. All four panels are also in the
+GUI's plugin menu (top right, for example **Ocean Current Panel** and **Wind Panel**)
 for a world that does not list them. The package `gz_maritime_gui` installs
 them and puts their folder on `GZ_GUI_PLUGIN_PATH` when the workspace is
 sourced.

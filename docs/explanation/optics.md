@@ -59,8 +59,9 @@ it adds the model to Ogre's PBS pixel shader, where every fragment knows its
 view-space position and so its range (the technique POSIM uses; no code
 taken from it). gz-rendering's own shader pieces and Hlms listener are
 chained, not replaced. It matches the reference camera to 0.01 of a step on
-average. What PBS does not shade (the sky, the water surface, markers) is
-drawn as in air.
+average. The water surface and unlit materials (particles) have their own shaders and are
+seen through the water too; where nothing is in view, a camera under water sees the veil.
+Terrain is drawn as in air.
 
 **The surface from below** shows Snell's window: the sky through a
 48.6 degree cone overhead, a mirror of the water outside it. The surface

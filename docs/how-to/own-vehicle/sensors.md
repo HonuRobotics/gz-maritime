@@ -37,8 +37,8 @@ Every sensor follows the same four steps:
    ([The bridge configuration](spawn-and-drive.md#the-bridge-configuration)).
 
 The IMU is shown in [Compose the Gazebo model](gazebo-composition.md#sensors).
-The other three sensors on the custom USV differ only in their `<sensor>`
-element:
+The magnetometer, GPS and anemometer on the custom USV differ only in their
+`<sensor>` element:
 
 ```{literalinclude} ../../../kai_custom_vehicle/models/custom_usv/model.sdf.xacro
 :language: xml

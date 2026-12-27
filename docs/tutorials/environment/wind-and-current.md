@@ -4,7 +4,7 @@ Change the wind and the ocean current while the simulation runs, and see what th
 
 By the end the current and the wind stream across the water as trails, Gazebo draws the water and the wind the boat meets, and a demo steps through four conditions: Calm, Tidal ebb, Fresh breeze and Squall.
 
-Every world here docks three panels on the right of the Gazebo GUI,
+Every world in `kai_gazebo` docks these three panels on the right of the Gazebo GUI:
 **Ocean current**, **Wind** and **Scenarios**. The first two show their
 field as the world has it now, let you steer it by hand or set it exactly,
 draw it on the water as flow trails or arrows colored by speed, and show
@@ -75,10 +75,10 @@ code, so a current model that varies with place shows its pattern. The colors, h
 
 Tick **On the vehicles** in a panel to draw, on every vehicle (every model
 that is not static and has a link, so a floating buoy counts too), the water
-and the wind at its origin:
+at its origin and the wind 2 m above it:
 
 - **Ocean current:** the water flowing past its hull at its origin, a solid
-  arrow 1 m above it: the current there less the vehicle's velocity over
+  arrow 1 m above it: the current there, taken at the water level, less the vehicle's velocity over
   the ground. A boat
   drifting with the current has none; a moored one, or one holding station,
   shows the whole current. Also its track over the ground, fading over the

@@ -7,7 +7,7 @@ The custom USV.
 ```
 
 A small twin-hull surface vehicle made for these docs. It is deliberately
-plain (box hulls, two propellers, three sensors) so that every file behind
+plain (box hulls, two propellers, five sensors) so that every file behind
 it is a short read, and you can copy its package, `kai_custom_vehicle`, as
 the starting point for your own vehicle.
 
@@ -17,7 +17,7 @@ the starting point for your own vehicle.
 | Mass | 12.1 kg: 12 kg hull and deck, plus 0.05 kg per propeller |
 | Draft | 3.9 cm |
 | Propulsion | Two propellers, steered by thrust difference; up to 20 N ahead and 15 N astern each, commanded as a fraction of that |
-| Sensors | IMU, magnetometer, GPS |
+| Sensors | IMU, magnetometer, GPS, anemometer, acoustic receiver |
 
 To run it and drive it, see [First simulation](../../tutorials/first-simulation.md)
 and [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md).
@@ -48,6 +48,8 @@ For the instance `custom_usv`; another name replaces the prefix.
 | `/custom_usv/magnetometer` | `sensor_msgs/msg/MagneticField` | from Gazebo | 50 Hz, in `custom_usv/imu_link` |
 | `/custom_usv/navsat` | `sensor_msgs/msg/NavSatFix` | from Gazebo | 5 Hz, in `custom_usv/gps_link` |
 | `/custom_usv/anemometer` | `geometry_msgs/msg/TwistStamped` | from Gazebo | 10 Hz, the apparent wind (linear part, m/s) in `custom_usv/gps_link` |
+| `/custom_usv/acoustic_receiver` | `ros_gz_interfaces/msg/ParamVec` | from Gazebo | One message per ping heard, in `custom_usv/hydrophone_link` |
+| `/custom_usv/acoustic_receiver/set` | `ros_gz_interfaces/msg/ParamVec` | to Gazebo | Retunes the receiver: `frequency` and `bandwidth` [Hz] |
 | `/custom_usv/joint_states` | `sensor_msgs/msg/JointState` | from Gazebo | Propeller joint angles |
 | `/clock` | `rosgraph_msgs/msg/Clock` | from Gazebo | Simulation time, bridged once by the simulation launch |
 
@@ -116,5 +118,5 @@ flowchart TB
 ## Limitations
 
 - The hydrodynamic damping values are placeholders, not measured.
-- The sensors are ideal: no noise, no bias, no drift.
+- The IMU, magnetometer and GPS are ideal: no noise, no bias, no drift.
 - It floats on the flat water level: waves are drawn but don't move it yet.

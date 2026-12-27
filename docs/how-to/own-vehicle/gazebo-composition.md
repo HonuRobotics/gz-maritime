@@ -12,7 +12,7 @@ on this page is taken from it.
 ```{mermaid}
 flowchart LR
   U["<b>custom_usv.urdf</b><br/>links, joints, mass,<br/>contact shapes, frames"]
-  M["<b>model.sdf</b><br/>the URDF, plus:<br/>marked displacement volume<br/>Thruster × 2: propulsion<br/>Hydrodynamics: damping<br/>IMU, magnetometer, GPS<br/>JointStatePublisher"]
+  M["<b>model.sdf</b><br/>the URDF, plus:<br/>marked displacement volume<br/>Thruster × 2: propulsion<br/>Hydrodynamics: damping<br/>IMU, magnetometer, GPS,<br/>anemometer, acoustic receiver<br/>JointStatePublisher"]
   U -->|merged into| M
 ```
 
@@ -236,10 +236,11 @@ kai_custom_vehicle/
 ├── package.xml
 ├── urdf/custom_usv.urdf.xacro, dimensions.xacro
 ├── models/custom_usv/model.sdf.xacro, model.config
-├── config/ros_gz_bridge.yaml.in
+├── config/ros_gz_bridge.yaml.in, acoustic_demo_bridge.yaml
 ├── rviz/custom_usv.rviz
-├── launch/sim.launch.xml, rviz.launch.xml, display.launch.xml
-├── scripts/instance_rviz.py
+├── launch/sim.launch.xml, rviz.launch.xml, display.launch.xml, acoustic_demo.launch.xml
+├── scripts/instance_rviz.py, pinger_homing.py
+├── test/
 └── hooks/resource_paths.dsv.in, resource_paths.sh.in
 ```
 

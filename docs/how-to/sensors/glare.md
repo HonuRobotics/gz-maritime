@@ -31,7 +31,7 @@ the plugin reports.
 ## Change it while the world runs
 
 ```bash
-gz topic -t /world/default/model/my_boat/link/camera_link/sensor/camera/glare/set \
+gz topic -t /world/default/model/my_boat/link/camera_sensor/sensor/camera/glare/set \
   -m gz.msgs.Param \
   -p 'params { key: "flare" value { type: DOUBLE double_value: 0.8 } }'
 ```

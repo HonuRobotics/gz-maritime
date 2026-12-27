@@ -48,8 +48,7 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
   --req 'params {key: "sea_state" value {type: INT32 int_value: 2}}'
 ```
 
-A rowing lake never sees more than wind chop, and a
-lagoon or a gulf at most a slight sea; higher codes are open sea and look
+A rowing lake never sees more than wind chop; higher codes are open sea and look
 wrong between shores. Sand Island and La Spezia take any code: it sets the
 open sea, and their sheltered water gets a share of it. The call and its
 range are in [Services and topics](../../reference/services-and-topics.md#examples).
@@ -78,7 +77,7 @@ The last stop needs the simulation stopped again. It is an indoor pool: an Olymp
 well with a pit.
 
 The water is clear and still, with hard walls and a floor, so it suits what the open
-sea makes hard to see: an underwater vehicle's depth hold, a sonar or a DVL
+sea makes hard to see: an underwater vehicle's depth hold, a sonar
 against a known floor, a surface vehicle in a straight lane.
 
 ```{figure} ../../how-to/images/aquatic-centre.jpg

@@ -38,6 +38,12 @@ git -C ardupilot_gazebo checkout 082a0fe231f6e63bc8d1598f1cba461d9e2ea7f5
 
 ## Build the Gazebo plugin
 
+Install the GStreamer development packages. The plugin requires them unconditionally, even though only the camera plugin uses them.
+
+```bash
+sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+```
+
 In a shell with the workspace sourced:
 
 ```bash
@@ -110,6 +116,7 @@ cat > ~/maritime_ws/thirdparty/setup-ardupilot.sh <<'EOF'
 # Source before running gz sim or sim_vehicle.py.
 AP=$HOME/maritime_ws/thirdparty/ardupilot
 AP_GZ=$HOME/maritime_ws/thirdparty/ardupilot_gazebo
+export ARDUPILOT_DIR=$AP
 
 # Activate the venv FIRST. Sourcing activate restores PATH to its pre-venv
 # value, so anything added before it is silently discarded.
@@ -132,6 +139,8 @@ Then source it in every shell doing SITL work, after the colcon workspace, since
 ```bash
 source ~/maritime_ws/thirdparty/setup-ardupilot.sh
 ```
+
+`ARDUPILOT_DIR` is where holybro_models' tools look for ArduPilot.
 
 ## Smoke test - Iris UAV
 
@@ -190,13 +199,13 @@ The two vehicles differ only in what you hand `sim_vehicle.py`; the next tutoria
 
 **`Could NOT find gz-sim8`** — `GZ_VERSION` is unset or not `jetty`. See above.
 
-**`gstreamer-1.0` not found at configure time** — the GStreamer development packages are missing: `sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev`. The plugin requires them unconditionally, even though only the camera plugin uses them.
+**`gstreamer-1.0` not found at configure time** — the GStreamer development packages are missing: install them as in [Build the Gazebo plugin](#build-the-gazebo-plugin).
 
 **`[Errno 2] No such file or directory: 'mavproxy.py'`**, or **`ModuleNotFoundError: No module named 'future'`** from `rline.py` — the prereq script's batch install left gaps. Run the verification above; both install cleanly on their own.
 
 **`sim_vehicle.py: command not found`** — `setup-ardupilot.sh` has not been sourced in this shell. The prereq script only adds `Tools/autotest` to `PATH` if you accept its prompt, which under drydock you should not.
 
-**`you need to install pexpect with 'python3 -m pip install pexpect'`** — the prereq script has not been run, or its venv is not active. If `venv-ardupilot` does not exist, the script has not run; it is what creates it. `source ~/venv-ardupilot/bin/activate` and try again. Resist the suggestion in the message: a system-wide pip install is refused on Ubuntu 26.04, and forcing it past that puts ArduPilot's pinned dependencies alongside ROS's.
+**`you need to install pexpect with 'python3 -m pip install pexpect'`** — the prereq script has not been run, or its venv is not active. If `venv-ardupilot` does not exist, the script has not run; it is what creates it. `source ~/maritime_ws/thirdparty/ardupilot/venv-ardupilot/bin/activate` and try again. Resist the suggestion in the message: a system-wide pip install is refused on Ubuntu 26.04, and forcing it past that puts ArduPilot's pinned dependencies alongside ROS's.
 
 **Gazebo starts but the vehicle never arms, and MAVProxy reports no heartbeat from the physics backend** — the two processes are not talking. SITL sends to UDP 9002 and the plugin listens there; check that the model's `<fdm_addr>` is `127.0.0.1` and that both are running inside the same container.
 

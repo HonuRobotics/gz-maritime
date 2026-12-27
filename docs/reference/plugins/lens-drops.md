@@ -39,7 +39,7 @@ Five times a second of simulation time, the plugin reports the lens on
 
 - the values;
 - `count` and `sliding`, the drops on the lens and how many slide;
-- `covered`, the share of the image with water;
+- `covered`, the share of the drop map with water;
 - `flux` and the gravity along the lens;
 - `draws`, how many times the drops were drawn;
 - `attached`, which turns true once the render pass is on the camera (a

@@ -57,7 +57,7 @@ wind, at the reference height.
   wind, blowing south; 270 is a west wind, blowing east.
 - **North** is the world's, from its `<spherical_coordinates>`, the same
   north its GPS and magnetometer use. With the `ENU` orientation and a
-  `heading_deg` of 0, which every world here has, north is the world's +y
+  `heading_deg` of 0, which every world in `kai_gazebo` has, north is the world's +y
   axis and east its +x axis.
 - **The ground truth** on `/world/default/wind_info` is the air's velocity
   in the world frame, not a direction: a west wind of 6 m/s reads

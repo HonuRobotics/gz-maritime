@@ -62,7 +62,7 @@ at once. The current is published on `/world/default/ocean_current_info` as
   east. The wind is given the other way round, by where it comes from: a
   wind from 270 and a current setting 090 move a boat the same way.
 - **North** is the world's, the same one the wind and the GPS use: with the
-  `ENU` orientation and a `heading_deg` of 0, which every world here has,
+  `ENU` orientation and a `heading_deg` of 0, which every world in `kai_gazebo` has,
   north is the world's +y axis and east its +x axis.
 - **The ground truth** on `/world/default/ocean_current_info` is the water's
   velocity in the world frame, not a direction: a 0.5 m/s current setting

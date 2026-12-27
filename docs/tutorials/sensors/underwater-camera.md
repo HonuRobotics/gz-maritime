@@ -12,11 +12,11 @@ The demo world `kai_gazebo/worlds/underwater_camera_demo.sdf` has color
 charts at 0.5 to 16 m in front of a camera, to see each water type:
 
 ```bash
-gz sim underwater_camera_demo.sdf
+gz sim -r underwater_camera_demo.sdf
 ```
 
-The water is coastal, Jerlov type `3C`. The GUI shows the plain camera and
-what it sees through the water side by side: the camera publishes
+The water is coastal, Jerlov type `3C`. The GUI shows the plain image in its "Camera in air" panel and
+what the camera sees through the water in "Camera under water": the camera publishes
 `demo/camera/underwater/image` beside the plain `demo/camera/image`.
 
 ```{figure} ../../design/images/uw-expected-chart.png

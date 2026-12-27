@@ -64,10 +64,11 @@ Island and La Spezia). Its site model is a separate download. Pass its file
 as `world:=`. [Marina Bay](#marina-bay)'s lite tier differs, and its section
 says how.
 
-The seabed is optional, for underwater vehicles, sonars and DVLs, or, at
-Sand Island, a hull grounding on the shallows. It is off by default; uncomment its include at
+The seabed is optional, for underwater vehicles, sonars and DVLs, or a hull
+grounding on the shallows. It is off by default; uncomment its include at
 the end of the site's world file or its lite tier and the first launch
-downloads it too.
+downloads it too. A DVL also needs `gz-sim-dvl-system`, which only
+`robotx_2026.sdf` loads ([RobotX 2026](#robotx-2026)).
 
 ## Sydney International Regatta Centre
 

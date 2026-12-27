@@ -53,7 +53,7 @@ Configured as one beam per side, narrow along track and wide in elevation, point
 
 ## Known limits
 
-- Waves do not move a vehicle yet: gz-maritime's waves are drawn but not coupled to buoyancy, so a sonar's platform does not roll or heave with them.
+- Waves do not move a sonar's platform in the shipped sonar worlds: they use the flat buoyancy, so a vehicle does not roll or heave with the waves ([Waves and physics today](waves.md#waves-and-physics-today)).
 - Several vehicles with sonars in one world work, but their cost has been measured only in the one case under [Sonar performance](sonar-performance.md).
 - The model has been checked against itself and against POSIM, not yet against recordings from the real devices (see [Testing](../design/sonar.md#testing)).
 - The shallow, near-isovelocity water lets the engine ignore refraction and propagation modeling: paths are straight, and sound speed is a single configured value. Multipath, the bounces off the surface and the seabed that matter for a sidescan in shallow water, is not modeled yet; the water surface is hidden from the sonar.

@@ -8,7 +8,7 @@ RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
 pings. The simulation covers the behavior of that, not the acoustics; the model and its limits are in [Acoustics](../../explanation/acoustics.md).
 
-Every world here runs the acoustics system, silent until a pinger shows up.
+Every world in `kai_gazebo` runs the acoustics system, silent until a pinger shows up.
 `marina_bay.sdf` and `marina_bay_lite.sdf` have the two pingers of the
 RobotX 2026 survey task on course B, and `acoustic_demo.sdf` is a world
 built to try them.
@@ -58,7 +58,7 @@ ros2 topic pub -1 /world/default/acoustics/pinger_red/set ros_gz_interfaces/msg/
 
 ## See them in the GUI
 
-Every world docks an **Acoustics** panel on the right of the Gazebo GUI.
+Every world in `kai_gazebo` docks an **Acoustics** panel on the right of the Gazebo GUI.
 It lists the pingers, each with a switch to turn it on or off, and the
 receivers, each with its last reading and a field to retune it in kHz. It
 draws, each with its own check box:
@@ -76,7 +76,7 @@ To draw them at a depth, or as spheres in 3D, see [GUI panels](../../reference/g
 
 Colors go with frequency, from orange at 25 kHz to violet at 40 kHz, so the
 37 kHz decoy is a different color from the course pingers. The demo world
-draws all three; every other world starts with the drawing off. The
+draws all three; every other `kai_gazebo` world starts with the drawing off. The
 drawings are the GUI's only: a camera on a vehicle does not see them.
 
 To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/acoustics.md#coming-from-vrx).

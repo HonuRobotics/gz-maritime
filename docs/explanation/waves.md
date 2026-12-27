@@ -41,8 +41,10 @@ The custom USV at sea state 3. The drawn sea rises and falls around the
 boat, but the boat stays on the flat water level.
 ```
 
-Vehicles float on the **flat** water level at z = 0. The moving sea is drawn,
-but its height doesn't push vehicles around yet, so in a rough sea the waves
+In gz-maritime's worlds, vehicles float on the **flat** water level at z = 0. The moving sea is drawn,
+but its height doesn't push vehicles around, so in a rough sea the waves
 pass through the hulls, as in the picture. That is why `open_water.sdf`
-starts calm, at sea state 1: the picture then matches the physics. Buoyancy
-that follows the waves is planned.
+starts calm, at sea state 1: the picture then matches the physics.
+[Buoyancy that follows the waves](buoyancy.md#buoyancy-that-follows-the-waves)
+exists as `gz_waves_buoyancy`. None of gz-maritime's worlds run it; the BlueBoat's `blueboat_waves.sdf` does
+([Launch and worlds](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/running.html)).
