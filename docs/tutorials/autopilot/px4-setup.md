@@ -106,7 +106,7 @@ source ~/maritime_ws/install/setup.bash
 source ~/maritime_ws/thirdparty/setup-px4.sh
 ```
 
-`PX4_DIR` is where this repository's tools look for PX4.
+`PX4_DIR` is where holybro_models' tools look for PX4.
 
 ## Check it
 

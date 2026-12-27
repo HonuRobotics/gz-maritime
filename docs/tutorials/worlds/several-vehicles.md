@@ -231,7 +231,7 @@ ros2 launch blueboat_gazebo sim.launch.xml name:=boat_b x:=4 yaw:=1.57
 
 Joint states are bridged as `/<name>/joint_states`, and every TF frame and
 sensor `frame_id` carries `<name>/` in front, so two instances have separate
-TF trees. The node names of this repository's own launch
+TF trees. The node names of bluerobotics_models' own launch
 (`robot_state_publisher`, `ros_gz_bridge`) carry no instance name, since
 that launch runs one vehicle; gz-maritime's spawn launch, below, runs each
 instance's nodes in its namespace.
@@ -282,7 +282,7 @@ topics: the [teleop stack](https://honurobotics.github.io/bluerobotics_models/ly
 `name:=boat_b` and runs under `/boat_b`, so a second stack on a second
 gamepad drives `boat_a` alongside it. The boats float there under any name because
 their displacement collisions are marked ([Buoyancy](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html)).
-In this repository's flat-water worlds, buoyancy is enabled by model name
+In bluerobotics_models' flat-water worlds, buoyancy is enabled by model name
 (`<enable>blueboat::hull_displacement</enable>`), so a renamed instance
 needs its own `<enable>` line in a copy of the world. `blueboat_waves.sdf`
 floats the marked collisions of any model, so there any name floats.
