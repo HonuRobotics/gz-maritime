@@ -18,7 +18,7 @@ Four pieces, which stay separate:
 |---|---|---|---|
 | ArduPilot firmware | the real flight code compiled for x86 — `ardurover`, plus `sim_vehicle.py` | source, built with `waf` | `~/maritime_ws/thirdparty/ardupilot` |
 | `ardupilot_gazebo` | a Gazebo system plugin that speaks ArduPilot's UDP protocol and drives model joints | source, built with `cmake` | `~/maritime_ws/thirdparty/ardupilot_gazebo` |
-| MAVProxy | command-line ground station; comes up with `sim_vehicle.py` | pip, by ArduPilot's prereq script | that script's Python environment |
+| MAVProxy | command-line ground station; comes up with `sim_vehicle.py` | pip | the ArduPilot venv |
 | QGroundControl | GUI ground station, what a BlueBoat operator uses | AppImage download | anywhere; not needed for the smoke test |
 
 ## Clone the sources
@@ -69,11 +69,14 @@ python3 -m venv --system-site-packages venv-ardupilot
 DO_PYTHON_VENV_ENV=0 Tools/environment_install/install-prereqs-ubuntu.sh
 
 source venv-ardupilot/bin/activate
+pip install MAVProxy future
 ./waf configure --board sitl
 ./waf rover
 ./waf sub
 ./waf copter
 ```
+
+On Ubuntu 26.04 the installer of this ArduPilot release stops with an error before it installs any Python package, which is why `pip install` follows it. The drydock container already has the system packages the build needs.
 
 ArduPilot's prerequisites installer, `install-prereqs-ubuntu.sh`, asks before each step. Answer yes to the package installs, and `N` when it offers to add `Tools/autotest` to `PATH` in your shell login file. `DO_PYTHON_VENV_ENV=0` already stops its other login edit, activating the venv in every terminal. Both edits would go to the host's `~/.profile` through the bind mount; the environment script below handles both instead.
 
@@ -92,7 +95,7 @@ The reason for the venv is in [Autopilots in the loop](../../explanation/autopil
 
 ### Verify the Python environment (optional)
 
-The prereq installer's single `pip install` can fail part-way without stopping the installer. The symptom shows up later: `sim_vehicle.py` stops at `Run MavProxy` with `No such file or directory: 'mavproxy.py'`. If you see that, or want to check now, run this in the venv — every `pip install` on this page goes there, never into the system Python:
+If the Python packages are missing, the symptom shows up later: `sim_vehicle.py` stops at `Run MavProxy` with `No such file or directory: 'mavproxy.py'`. If you see that, or want to check now, run this in the venv — every `pip install` on this page goes there, never into the system Python:
 
 ```bash
 source ~/maritime_ws/thirdparty/ardupilot/venv-ardupilot/bin/activate
@@ -201,7 +204,7 @@ Next, one of: [Drive the BlueBoat with ArduRover](../../tutorials/autopilot/blue
 
 **`gstreamer-1.0` not found at configure time** — the GStreamer development packages are missing: install them as in [Build the Gazebo plugin](#build-the-gazebo-plugin).
 
-**`[Errno 2] No such file or directory: 'mavproxy.py'`**, or **`ModuleNotFoundError: No module named 'future'`** from `rline.py` — the prereq script's batch install left gaps. Run the verification above; both install cleanly on their own.
+**`[Errno 2] No such file or directory: 'mavproxy.py'`**, or **`ModuleNotFoundError: No module named 'future'`** from `rline.py` — the Python packages are missing. Run the verification above.
 
 **`sim_vehicle.py: command not found`** — `setup-ardupilot.sh` has not been sourced in this shell. The prereq script only adds `Tools/autotest` to `PATH` if you accept its prompt, which under drydock you should not.
 

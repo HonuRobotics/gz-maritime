@@ -17,7 +17,7 @@ ros2 launch kai_bringup simulation.launch.xml
 The `open_water` world at its default, calm sea state.
 ```
 
-Gazebo opens the `open_water` world: a calm sea, a sky and nothing else. No
+Gazebo opens the `open_water` world: a calm sea, a sky and a landing pad. No
 vehicle is part of this world; vehicles are added to it. Stop it with
 Ctrl+C before the next step.
 
