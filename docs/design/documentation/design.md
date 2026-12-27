@@ -41,7 +41,7 @@ The structure follows Diátaxis, which ROS 2 and Gazebo are expected to adopt, s
 | Section | Oriented toward | What a page does |
 |---|---|---|
 | Tutorials | learning | Works through something people do with the simulator, end to end, from a stated starting point to a result |
-| How-to guides | goals | Addresses one task or feature, for a reader adapting the simulator to their own vehicle, world or code |
+| How-to guides | goals | Helps a reader get a task of their own done, however long it is |
 | Explanation | understanding | Says how something works, why it was built that way, and its limits |
 | Reference | information | Holds exact details to look up |
 
@@ -83,15 +83,15 @@ Two things sit outside the four kinds: the home page, and Competitions.
 
 ### Tutorial or How-to guide
 
-We had to develop a bit of detail on the difference betweent these two categories to be able to sue them for this project.  The two are easy to confuse, so the project uses this test.
+The two are easy to confuse. The project uses the Diátaxis distinction, learning versus working.
 
 | | Tutorial | How-to guide |
 |---|---|---|
-| Scope | End to end: a typical experience with the simulator | One task or one feature |
-| Reader | Someone using the simulator | A developer or power user |
-| Scenario | Runs what the project ships, with a result the page can promise | Changes something the reader owns |
+| Reader | Learning the simulator | Getting their own work done |
+| Scenario | Uses what the project ships, with a result the page can promise | Applies to the reader's own vehicle, world or setup |
+| Example | Drive the custom USV; fly a mission with the BlueBoat | Put your own vehicle on the ocean; install ArduPilot |
 
-When these point different ways, the [use cases](#use-cases) decide. An activity that is one of the named stories (drive a vehicle, change the conditions, run under an autopilot, your own vehicle, add sensors, worlds and several vehicles, prepare for VRX) is a tutorial. Anything else is a how-to guide.
+Length does not decide it: a how-to guide can be long. The [use cases](#use-cases) say which pages are needed, and learning versus working says where each one goes.
 
 A site does not need all four kinds. The vehicle description documenation have no Tutorials or Explanation section: their how-to pages are recipes for one vehicle's packages, and the tutorials and explanation live in gz-maritime.
 
@@ -146,9 +146,10 @@ In rough order, the evaluator's path first, then preparation for VRX, then the r
 - A practice that keeps pages current: the docs build on every pull request, the tutorials are re-run from a clean workspace before a release, and stale pages are removed.
 - Competition content as the VRX 2027 tasks are released.
 
-Pages to revise so that they fit their category, found when the tutorial and how-to test was applied:
+Pages to revise so that they fit their category. The existing pages were written before these categories, so some do not fit cleanly and still need to move or be split:
 
-- Your own vehicle: written partly as explanation, and "Compose the Gazebo model" is long and reads like reference. As a tutorial it should build the custom USV step by step with a promised result, with the depth moved to Explanation and Reference.
+- Your own vehicle: move to How-to guides, since the reader is working on their own vehicle. It is written partly as explanation, and "Compose the Gazebo model" is long and reads like reference; move that depth to Explanation and Reference.
+- Autopilots: move the ArduPilot and PX4 setup pages to How-to guides. The first runs and missions with the shipped vehicles stay in Tutorials.
 - Several vehicles on one ocean: the main walkthrough is a tutorial; the two appended sections (several simulations, several X500s) are specific tasks and belong in How-to guides.
 - See through the water: part tutorial on the shipped scene, part how-to guide for your own world and vehicle. Split it. The page carries a note saying so.
 - Sail the competition sites: part tour, part list of venues. The list belongs in Reference.
