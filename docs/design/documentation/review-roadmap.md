@@ -16,7 +16,7 @@ Links go to the pages themselves, including those on the two vehicle sites. Old 
 | [Split](#split-pages---skim) | Skim | The text is unchanged |
 | [Merged](#merged-pages---skim) | Skim the appended sections | The text is unchanged |
 | [Moved with small edits](#moved-with-small-edits---skip) | Skip | Edits are inconsequential |
-| [Unchanged](#unchanged-pages---skip) | Skip | 46 moved as-is and 20 stayed, with no change to their text |
+| [Unchanged](#unchanged-pages---skip) | Skip | 47 moved as-is and 20 stayed, with no change to their text |
 
 ## Rewritten - Read
 
@@ -137,6 +137,7 @@ Pages that told the reader to run their commands in the drydock container now sa
 | gz-maritime | `how-to/underwater-camera.md` | [`how-to/sensors/underwater-camera.md`](../../how-to/sensors/underwater-camera.md) |
 | gz-maritime | `how-to/lens-drops.md` | [`how-to/sensors/lens-drops.md`](../../how-to/sensors/lens-drops.md) |
 | gz-maritime | `how-to/glare.md` | [`how-to/sensors/glare.md`](../../how-to/sensors/glare.md) |
+| gz-maritime | `how-to/camera-pipeline.md` | [`how-to/sensors/camera-pipeline.md`](../../how-to/sensors/camera-pipeline.md) |
 | gz-maritime | `how-to/sonar-imaging.md` | [`tutorials/sensors/sonar-imaging.md`](../../tutorials/sensors/sonar-imaging.md) |
 | gz-maritime | `how-to/sonar-survey.md` | [`tutorials/sensors/sonar-survey.md`](../../tutorials/sensors/sonar-survey.md) |
 | gz-maritime | `how-to/sonar-add.md` | [`how-to/sensors/sonar-add.md`](../../how-to/sensors/sonar-add.md) |

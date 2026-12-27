@@ -42,6 +42,7 @@ redirects = {
     'how-to/accessories': '../tutorials/own-vehicle/accessories.html',
     'how-to/acoustic-pingers': '../tutorials/sensors/acoustic-pingers.html',
     'how-to/aquatic-centre': '../tutorials/worlds/aquatic-centre.html',
+    'how-to/camera-pipeline': 'sensors/camera-pipeline.html',
     'how-to/faq': 'troubleshooting.html',
     'how-to/gazebo-composition': '../tutorials/own-vehicle/gazebo-composition.html',
     'how-to/glare': 'sensors/glare.html',

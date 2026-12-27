@@ -125,7 +125,9 @@ With `<sensor>` the sensor's scoped name, for example
   - `attached`, true once the render pass is on the camera, also if its
     shader then fails (the log says so);
   - `drawing`, whether the pass was on for the last frame: off with a dry
-    lens or `enabled` false.
+    lens or `enabled` false;
+  - `plugin_cameras`, how many cameras of gz_sensors_rosidl_buffer have the
+    pass too (see `gz_camera_effects`' README).
 - **`<sensor>/lens_drops/mask`**, with `<mask>true</mask>` only: a
   `gz.msgs.Image`, `L_INT8`, at the drop map's size. It is 255 where a drop
   is and 0 elsewhere. It is published once per frame the camera draws the

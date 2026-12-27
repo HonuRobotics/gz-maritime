@@ -13,6 +13,7 @@ The sonar tutorials, which come first, are in [Tutorials](../../tutorials/sensor
 - [See through the water](underwater-camera.md)
 - [Put rain on a camera's lens](lens-drops.md)
 - [Sun glare in a camera's lens](glare.md)
+- [A real camera's image](camera-pipeline.md)
 
 The stock sensors (IMU, GPS, magnetometer, cameras) are added in [Add sensors](../../tutorials/own-vehicle/sensors.md).
 
@@ -26,4 +27,5 @@ render-a-ping
 underwater-camera
 lens-drops
 glare
+camera-pipeline
 ```
