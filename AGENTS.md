@@ -296,7 +296,7 @@ changes**. Follow the step-by-step recipe in **`WAVES_DESIGN.md` §9**, using
 
 - Follow `docs/design/documentation/design.md`: the four page kinds and the goals.
 - Write US English (center, behavior, modeling), in docs, comments and commit messages.
-- When a docs page moves or is renamed, update every link to it, in this repository and in the other two (gz-maritime, bluerobotics_models, holybro_models), so the three sites stay consistent with each other. Do not add redirects for the old paths while the project is in active development: honu-docs does not support them yet (HonuRobotics/honu-docs#5), and they return once the docs are released.
+- When a docs page moves or is renamed, update every link to it, in this repository and in the other two (gz-maritime, bluerobotics_models, holybro_models), so the three sites stay consistent with each other. That includes READMEs, `CONTRIBUTING.md`, and source comments and messages, which the link check does not cover. The home page of each site keeps its URL; every page below it may move. Do not add redirects for old paths: outside links to a moved page may go stale.
 
 ## Deeper docs
 

@@ -10,9 +10,7 @@ It covers three documentation sites, [gz-maritime](https://github.com/HonuRoboti
 - Every page is one of the four [Diátaxis](https://diataxis.fr/) kinds, and the sidebar sections carry those names: Tutorials, How-to guides, Explanation, Reference.
 - gz-maritime is the front door. Setup, the tutorials and anything that applies to every vehicle live there. Each vehicle repository documents only its own vehicles.
 - The project is installed from source, and one page describes that installation. The environment underneath (Ubuntu, and binary installs of ROS 2 and Gazebo) is up to the developer; the drydock container is one option.
-- The work is in two phases. 
-  - Phase 1 put the existing pages into this structure with as little change to their text as possible. 
-  - Phase 2 improves the content and fills the gaps.
+- These pages are a first public draft: each page is in its section and reads as its kind, and some pages are still missing. See [State of the first draft](#state-of-the-first-draft).
 
 ## Design Goals
 
@@ -113,7 +111,7 @@ graph LR
 - ehukai, the wave library, has a README and no site.
 - honu-docs holds the machinery only: the theme, the version switcher, the edit links and the build workflow. It carries no content rules, so another project can use it with its own conventions. Each repository pins a honu-docs release tag, so a change to the tooling cannot break its required docs check; moving to a new release is a pull request in each repository.
 
-Pages link to another site with a full URL. A page that could live in two places lives in gz-maritime. There are no redirects for moved pages while the project is in active development: the three sites only need to agree with each other. They come back when the docs are released.
+Pages link to another site with a full URL. A page that could live in two places lives in gz-maritime. The home page of each site keeps its URL, and every page below it may move. There are no redirects: the three sites and the repositories agree with each other, and an outside link to a page that moved may go stale.
 
 ### Site Navigation
 
@@ -127,44 +125,18 @@ The project is installed from source, with all the repositories in one workspace
 ### Competitions
 
 The VRX 2027 tasks are not released yet. The section has one page, which says what VRX 2027 is and points to the [RobotX page](https://robotx.org/programs/vrx-2027/) 
-## Implementation
 
-### Phase 1: restructure
+## State of the first draft
 
-Phase 1 moved every existing page into this structure, across the three repositories, changing its text as little as possible, so that the review can concentrate on the layout. Long pages were split with their text moved verbatim, a few pages were merged by appending one to the other, and the pages that duplicated the one setup were dropped.
+The refactor put the existing pages into this structure, split the ones that mixed kinds, and edited each to read as its kind. It added no new content.
 
-### Phase 2: content
+- Missing pages, and pages whose content is thin, are tracked from [gz-maritime #42](https://github.com/HonuRobotics/gz-maritime/issues/42).
+- "Render a ping without Gazebo" is a how-to guide for contributors to the sonar engine, the only such page. It sits under Sensors until the site has a place for contributor guides.
+- The BlueBoat and BlueROV2 tuning pages are how-to guides for a developer of the models, and stay with the code they check.
+- The VRX 2027 page grows as the tasks are released.
+- The docs build on every pull request. Re-running the tutorials from a clean workspace is done by hand.
 
-In rough order, the evaluator's path first, then preparation for VRX, then the rest:
-
-- First simulation with the BlueBoat, and separate tutorials for driving a vehicle from ROS 2 and for changing the conditions (sea state, wind, current, visibility).
-- A short "what the simulator needs and why" table on the setup page.
-- New pages: a waves guide, a visibility guide, wind and ocean current explanation, and an ehukai reference page.
-- Even depth across the Explanation pages: each states the approach, the kind of model and its limits, and links to the code or the design document.
-- A practice that keeps pages current: the docs build on every pull request, the tutorials are re-run from a clean workspace before a release, and stale pages are removed.
-- Competition content as the VRX 2027 tasks are released.
-
-Pages to revise so that they fit their category. The existing pages were written before these categories, so some do not fit cleanly and still need to move or be split:
-
-- Your own vehicle: move to How-to guides, since the reader is working on their own vehicle. It is written partly as explanation, and "Compose the Gazebo model" is long and reads like reference; move that depth to Explanation and Reference.
-- Autopilots: move the ArduPilot and PX4 setup pages to How-to guides. The first runs and missions with the shipped vehicles stay in Tutorials.
-- Several vehicles on one ocean: the main walkthrough is a tutorial; the two appended sections (several simulations, several X500s) are specific tasks and belong in How-to guides.
-- See through the water: part tutorial on the shipped scene, part how-to guide for your own world and vehicle. Split it. The page carries a note saying so.
-- Sail the competition sites: part tour, part list of venues. The list belongs in Reference.
-- Dive in the aquatic centre: short, and could fold into the competition sites tutorial.
-- Tone: a tutorial is written for someone using the simulator, with a stated start and an expected result. Several currently assume a developer.
-- The vehicle sites: the two tuning pages call themselves walkthroughs but are verification procedures for a developer; revise them to read as how-to guides.
-- Render a ping without Gazebo: moved from Design to How-to guides, under Sensors, as the closest match. It is a how-to guide for contributors working on the sonar engine, the only such page, and the site has no place yet for contributor guides.
-- Sonar performance: moved from Design to Explanation as the closest match. It is a set of measurements with recommendations; revise it to read as a technical note, or fold it into the Sonar explanation.
-- Technical notes: the full theory of operation for sonar still sits inside its design document. Decide which theory belongs in Explanation and which stays in the design.
-- How-to guides is a thin section after the moves, and gains pages as these splits are done.
-- Reference pages that also explain or give steps: for example, Ocean current discusses the modeling choices, and Custom USV has "Run it" and "Drive it".
-- Parameters documented only outside Reference: the GUI panels (in the wind and current tutorial), the lens drops (in the how-to guide) and the sonar (in the design).
-- The Waves and Sonar explanations are only pointers, while the "Waves and physics today" text is in the Your own vehicle tutorial.
-- Find an acoustic pinger, Change and see the wind and the current, PX4 or ArduPilot, and the BlueBoat waypoint mission each mix several kinds.
-- The sea state command, the custom USV spawn and "one name per instance" are repeated on three or four pages. Give each one home.
-
-Release notes are out of scope: they belong to the release process, not to this refactor.
+Release notes belong to the release process and are not part of these docs.
 
 ## Open questions
 
