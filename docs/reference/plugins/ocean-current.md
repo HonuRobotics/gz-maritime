@@ -59,7 +59,7 @@ at once. The current is published on `/world/default/ocean_current_info` as
 - **Speed** in meters per second.
 - **Direction** the current sets toward, in degrees clockwise from true
   north, as charts draw it and tide tables predict it: 0 sets north, 90 sets
-  east. The wind is given the other way round, by where it comes from: a
+  east. The wind is given the other way around, by where it comes from: a
   wind from 270 and a current setting 090 move a boat the same way.
 - **North** is the world's, the same one the wind and the GPS use: with the
   `ENU` orientation and a `heading_deg` of 0, which every world in `kai_gazebo` has,

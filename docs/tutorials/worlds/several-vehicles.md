@@ -192,7 +192,7 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
   --req 'params {key: "sea_state" value {type: INT32 int_value: 2}}'
 ```
 
-## What to know
+## Things to know
 
 - **The demo is also a test.** `kai_bringup`'s end to end test runs it
   headless on the open water world and checks where each vehicle sits, the

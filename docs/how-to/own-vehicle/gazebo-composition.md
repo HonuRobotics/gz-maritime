@@ -226,7 +226,7 @@ The IMU is then:
 The bridge turns this into `/<name>/joint_states`, which the instance's
 `robot_state_publisher` reads to spin the propellers in RViz.
 
-## Build it
+## Build the package
 
 The package looks like this:
 

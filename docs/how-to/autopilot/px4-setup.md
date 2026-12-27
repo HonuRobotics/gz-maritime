@@ -69,7 +69,7 @@ Only the ROS 2 link uses it; nothing else changes. The
 `grep` keeps the line from being added twice. The PX4 checkout is left
 modified, on purpose: `git status` in it shows this file.
 
-## Build
+## Build PX4
 
 ROS first, so the build finds Lyrical's Gazebo, then the environment:
 
@@ -114,7 +114,7 @@ If you also use ArduPilot, keep a shell for each: each has a Python
 environment of its own, and a shell holds one at a time. Source `setup-px4.sh` in PX4's shells and
 `setup-ardupilot.sh` in ArduPilot's.
 
-## Check it
+## Check the PX4 build
 
 ```bash
 $PX4_DIR/build/px4_sitl_default/bin/px4 -h

@@ -64,7 +64,7 @@ several can add `-N`, which goes on to `sim_vehicle.py` and skips the build.
 | MAVLink, second port | TCP 5762 | TCP 5772 |
 
 `ardupilot_mission.py --instance 1` addresses the second. Both were flown
-here at once, at real time: one round the square, the other up to 4 m and
+here at once, at real time: one around the square, the other up to 4 m and
 down.
 
 ## One of each autopilot
@@ -88,15 +88,15 @@ ros2 run ros_gz_sim create -name uav_p -file $HOME/uav_p/model.sdf -z 0.25
 ros2 run x500_gazebo px4_sitl.py --world x500_ground_1ms --name uav_p
 ```
 
-Flown here at once: the PX4 one round the square with `px4_mission.py`,
+Flown here at once: the PX4 one around the square with `px4_mission.py`,
 the ArduPilot one up to 4 m and down beside it.
 
 ## Things to know
 
-- **A 4 ms world does not do.** ArduCopter runs its loop at 400 Hz on a
+- **A 4 ms world does not work.** ArduCopter runs its loop at 400 Hz on a
   1000 Hz IMU; in `x500_ground.sdf` it refuses to arm, with
   `PreArm: Main loop slow (250Hz < 400Hz)`.
-- **Instance numbers are yours to keep straight**: two models with one
+- **Each model needs an instance number of its own**: two models with one
   number wait on one port, for one ArduPilot.
 - **A second quad spawned as above has no ROS bridge of its own**: the
   launch bridges the first. For a bridge and `robot_state_publisher` per

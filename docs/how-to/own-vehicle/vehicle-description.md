@@ -133,7 +133,7 @@ No `<gazebo>` tags and no plugins either. The same file then works in RViz,
 on the real vehicle's `robot_state_publisher`, and as the base of the
 simulation model.
 
-## Check it
+## Check the URDF
 
 ```bash
 xacro $(ros2 pkg prefix --share kai_custom_vehicle)/urdf/custom_usv.urdf.xacro > /tmp/custom_usv.urdf
@@ -144,7 +144,7 @@ ros2 launch kai_custom_vehicle display.launch.xml
 `check_urdf` should report `root Link: base_link`. In RViz, move the sliders:
 each propeller should spin about the boat's forward axis.
 
-## Build it
+## Build the URDF with the package
 
 `xacro_add_files` expands the xacro when the package builds and installs the
 resulting URDF next to the Gazebo model, so `model://custom_usv` is complete

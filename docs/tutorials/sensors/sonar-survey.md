@@ -128,7 +128,7 @@ The Monohansett was chosen because it is a well-studied shipwreck: it has been s
 - Photogrammetry. Ken Merryman's 3D model, from 1,475 photographs (2021), on [3DShipwrecks](https://3dshipwrecks.org/shipwreck-monohansett/) and [Sketchfab](https://sketchfab.com/3d-models/monohansett-c72d7879931541c4946b1a2b71102b26), gives the wreck's real shape.
 - Another simulator. [OceanSim](https://arxiv.org/abs/2503.01074) (*OceanSim: A GPU-Accelerated Underwater Robot Perception Simulation Framework*) uses a reconstruction of the Monohansett as one of its scenes.
 
-This page does not make that comparison yet. Two differences matter when it is made: the real wreck lies in about 5.5 m of water and this world puts it at 8 m, and the real sidescan runs at a higher frequency and from an AUV rather than a surface boat. The datasets are linked, not copied into this repository: their licenses permit use, but not all of them permit redistribution.
+The comparison has not been made yet. Two differences matter for it: the real wreck lies in about 5.5 m of water and this world puts it at 8 m, and the real sidescan runs at a higher frequency and from an AUV rather than a surface boat. The datasets are linked, not copied into this repository: their licenses permit use, but not all of them permit redistribution.
 
 ### Launch
 

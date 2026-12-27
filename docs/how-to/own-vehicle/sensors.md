@@ -4,7 +4,7 @@ Add an IMU, a GPS, a camera or another sensor to your vehicle.
 
 A sensor in Gazebo has two halves. A **world system** does the simulating, and
 your **model** says where the sensor is and what to publish. The world
-already has its half; this page is about yours.
+already has its half.
 
 ## What the world provides
 

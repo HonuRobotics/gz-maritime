@@ -178,7 +178,7 @@ the first, and stop by sending `0.0` to both
 ## Change the sea while it runs
 
 Call the [wave service](../../reference/services-and-topics.md#examples) with a
-sea state from 0 (glassy) to 9. Remember that vehicles float on the flat
+sea state from 0 (glassy) to 9. Vehicles float on the flat
 water level, not on the drawn waves
 ([Waves and physics today](../../explanation/waves.md#waves-and-physics-today)).
 

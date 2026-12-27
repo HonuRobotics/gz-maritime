@@ -72,7 +72,7 @@ The example: ping 100 of the imaging sonar world, at the default noise floor and
 
 Speckle and noise make every ping different, as on a real sonar, but they are drawn from a seeded random generator: with the same seed, and the vehicle moving the same way, every ping is the same bytes in every run. A different seed, set as `<seed>` in the world's sonar system, gives a different run that is just as repeatable. The randomness is fixed by the seed; what the sonar sees still depends on where the vehicle is, so a whole run repeats exactly only when the vehicle's motion does.
 
-That makes the noise something you control rather than something that happens to you:
+Controlling the noise is useful for:
 
 - Training data. Render the same scene under many seeds to get many independent realizations of speckle and noise over the same geometry, with the same truth labels, so a detector learns the objects rather than one noise pattern. Keep some seeds for validation and testing only, so the test set differs from training in its noise as well as its scenes, and rerun any one seed to reproduce a case the model got wrong.
 - Scoring a virtual competition. Fix one seed per scenario and every team's vehicle faces the same noise, so differences in score come from the teams, not from luck; publish practice seeds and keep the scoring seeds private, and rerun a seed to audit a result.

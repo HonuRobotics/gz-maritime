@@ -92,7 +92,7 @@ It then costs its full rate with nobody listening, so set it only where it is ne
 
 The answer can be wrong: a subscriber that dies without unsubscribing (killed with `SIGKILL`, or a script that ends by `os._exit`) still counts, so the sonar keeps pinging although `gz topic -i` lists no subscriber. The log then says `pinging` and never `no subscriber, not pinging`. Turn the sonar off with its `enable` service, or restart the server.
 
-## Check
+## Check the sonar topic
 
 ```bash
 ros2 topic echo --once /my_vehicle/sonar_forward/image --field image.beam_count

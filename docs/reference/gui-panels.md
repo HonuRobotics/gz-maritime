@@ -11,7 +11,7 @@ Four panels in the Gazebo GUI show and change the ocean current, the wind and th
 ### Steering
 
 The panel steers the field to where you point in small steps, the direction
-the short way round, no faster than the current at 0.5 m/s and 90° a
+the short way around, no faster than the current at 0.5 m/s and 90° a
 second, the wind at 5 m/s and 90° a second of wall clock, so the trails,
 the vehicles and the numbers under the compass turn smoothly. Each step is
 still a step for the server: it is not a ramp of the field in simulation
