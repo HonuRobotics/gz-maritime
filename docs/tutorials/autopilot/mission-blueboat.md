@@ -159,7 +159,7 @@ The plots below visualize the data.  The graphs are illustrative; the project do
 
 ### Assessment
 
-The controller stack can obviously be optimized - as it always can.  However, that is not the point.  The goal is a "digital cousin", simulated closed-loop dyanmics that mimic the actual vessel with the SILT Ardu controller and guidance running.   Because the closed-loop behavior is similar that of the hardware, and SITL uses that real-time code and parameter set, we have reasoanble confidnece that any modifications to the controller in sim, can be evaluted in sim and then seemlessly transitioned to hardware. 
+The controller stack can obviously be optimized - as it always can.  However, that is not the point.  The goal is a "digital cousin", simulated closed-loop dynamics that mimic the actual vessel with the SILT Ardu controller and guidance running.   Because the closed-loop behavior is similar that of the hardware, and SITL uses that real-time code and parameter set, we have reasonable confidence that any modifications to the controller in sim, can be evaluated in sim and then seamlessly transitioned to hardware. 
 
 ## Troubleshooting
 

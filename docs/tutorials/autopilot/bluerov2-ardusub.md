@@ -84,7 +84,7 @@ Directions below are in the vehicle's own frame, [REP 103](https://www.ros.org/r
 
 
 The verification passes when each RC channel, commanded on its own, produces the
-motion described above.  This is similar to the open-loop experiments without Ardu decribed in [parameters.md]
+motion described above.  This is similar to the open-loop experiments without Ardu described in [parameters.md]
 
 The sign convention can be confusing, because two coordinate conventions do not agree:
 
@@ -92,7 +92,7 @@ The sign convention can be confusing, because two coordinate conventions do not 
 * ROS uses x forward, y **left**, z up - FLU, per [REP 103](https://www.ros.org/reps/rep-0103.html).
 
 
-The exmaple commands are a quarter of full stick, but are just exmples. 
+The example commands are a quarter of full stick, but are just examples. 
 
 To see what the autopilot is commanding while you move the sticks, echo the thruster topics:
 

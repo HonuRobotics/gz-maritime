@@ -7,4 +7,4 @@ else. The full architecture, requirements and the guide to adding a wave
 model are in
 [WAVES_DESIGN.md](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/WAVES_DESIGN.md).
 
-Note: We'll probasbly move the md into the docs in Part 2 of docs refactor. 
+Note: We'll probably move the md into the docs in Part 2 of docs refactor. 

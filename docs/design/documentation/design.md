@@ -93,7 +93,7 @@ The two are easy to confuse. The project uses the Diátaxis distinction, learnin
 
 Length does not decide it: a how-to guide can be long. The [use cases](#use-cases) say which pages are needed, and learning versus working says where each one goes.
 
-A site does not need all four kinds. The vehicle description documenation have no Tutorials or Explanation section: their how-to pages are recipes for one vehicle's packages, and the tutorials and explanation live in gz-maritime.
+A site does not need all four kinds. The vehicle sites have no Tutorials or Explanation section: their how-to pages are recipes for one vehicle's packages, and the tutorials and explanation live in gz-maritime.
 
 ### Three sites, one front door
 
@@ -160,6 +160,11 @@ Pages to revise so that they fit their category. The existing pages were written
 - Sonar performance: moved from Design to Explanation as the closest match. It is a set of measurements with recommendations; revise it to read as a technical note, or fold it into the Sonar explanation.
 - Technical notes: the full theory of operation for sonar still sits inside its design document. Decide which theory belongs in Explanation and which stays in the design.
 - How-to guides is a thin section after the moves, and gains pages as these splits are done.
+- Reference pages that also explain or give steps: for example, Ocean current discusses the modeling choices, and Custom USV has "Run it" and "Drive it".
+- Parameters documented only outside Reference: the GUI panels (in the wind and current tutorial), the lens drops (in the how-to guide) and the sonar (in the design).
+- The Waves and Sonar explanations are only pointers, while the "Waves and physics today" text is in the Your own vehicle tutorial.
+- Find an acoustic pinger, Change and see the wind and the current, PX4 or ArduPilot, and the BlueBoat waypoint mission each mix several kinds.
+- The sea state command, the custom USV spawn and "one name per instance" are repeated on three or four pages. Give each one home.
 
 Release notes are out of scope: they belong to the release process, not to this refactor.
 

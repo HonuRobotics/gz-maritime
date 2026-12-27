@@ -2,7 +2,7 @@
 
 Setting up ArduPilot optional.
 
-Not necessary to simuate many robots, but ArduPilot is the default for many low-level control and navigation solutions.  Therefore, as reference implmentations, we illustrate how to integrate the Gazebo robot simuation with ArduPilot software in the loop (SITL).
+Not necessary to simulate many robots, but ArduPilot is the default for many low-level control and navigation solutions.  Therefore, as reference implementations, we illustrate how to integrate the Gazebo robot simulation with ArduPilot software in the loop (SITL).
 
 Set up ArduPilot SITL and the Gazebo plugin, so a vehicle in these models can be driven by the same autopilot firmware it runs on the water. 
 
