@@ -43,11 +43,12 @@ source ~/maritime_ws/thirdparty/setup-ardupilot.sh
 gz sim -v3 -r $(ros2 pkg prefix --share blueboat_gazebo)/worlds/blueboat_sitl.sdf
 ```
 
-Then the autopilot, with the map and the pinned home:
+Then the autopilot, with the map and the pinned home. The `cp` puts the mission file in the current directory, where MAVProxy finds it by name:
 
 ```bash
 source ~/maritime_ws/install/setup.bash
 source ~/maritime_ws/thirdparty/setup-ardupilot.sh
+cp $(ros2 pkg prefix --share blueboat_gazebo)/missions/lawnmower.waypoints .
 AP=$HOME/maritime_ws/thirdparty/ardupilot/Tools/autotest
 sim_vehicle.py -v Rover -f rover-skid --model JSON --console --map -w \
   --custom-location=1.287684290,103.856013589,0,90 \
@@ -61,10 +62,10 @@ Wait until the console reports `EKF3 IMU0 is using GPS`, about 40 s after start.
 
 ### Load the mission
 
-At the MAVProxy prompt (note, you will need to adjust the absolute path to your repo location!):
+At the MAVProxy prompt:
 
 ```
-wp load /home/CHANGE_TO_YOUR_USER/maritime_ws/install/share/blueboat_gazebo/missions/lawnmower.waypoints
+wp load lawnmower.waypoints
 wp list
 ```
 Expect `Loaded 7 waypoints`, then `Flight plan received` in the console, and the six legs drawn on the map.
