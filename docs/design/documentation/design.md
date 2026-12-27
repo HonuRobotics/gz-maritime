@@ -113,7 +113,7 @@ graph LR
 - ehukai, the wave library, has a README and no site.
 - honu-docs holds the machinery only: the theme, the version switcher, the edit links and the build workflow. It carries no content rules, so another project can use it with its own conventions. During the refactor the repositories follow honu-docs `main` rather than a release tag, so a change to the tooling reaches every site without a change in each repository; they return to release tags when a second distribution branch exists.
 
-Pages link to another site with a full URL. A page that could live in two places lives in gz-maritime. Redirects for moved pages are optional while the project is in active development: the three sites only need to agree with each other.
+Pages link to another site with a full URL. A page that could live in two places lives in gz-maritime. There are no redirects for moved pages while the project is in active development: the three sites only need to agree with each other. They come back when the docs are released.
 
 ### Site Navigation
 
