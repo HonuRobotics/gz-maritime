@@ -2,9 +2,9 @@
 
 The waves, the wind and the ocean current belong to the world, and every vehicle in it meets the same ones. Each is set in the world file before a run, and can be changed while the simulation runs.
 
-- [Waves](waves.md):  BlueBoat on synthetic waves, then make the sea rougher and calmer.
-- [Wind](wind.md): foces on custom USV with local anemometor (wind sensor) output.
-- [Current](current.md): forces do to water currents.
+- [Waves](waves.md): a BlueBoat on synthetic waves, as the sea gets rougher and calmer.
+- [Wind](wind.md): forces on the custom USV, with the output of its anemometer (wind sensor).
+- [Current](current.md): forces on the custom USV due to water currents.
 
 ```{toctree}
 :hidden:
