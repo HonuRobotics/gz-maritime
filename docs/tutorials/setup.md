@@ -1,6 +1,6 @@
 # Set up the workspace
 
-The project is installed from source, with every repository in one colcon workspace. This page is the one description of that installation.
+The project is installed from source, with each of the project repositories in one colcon workspace. This page is the one description of that installation.
 
 ## Minimum requirements
 
@@ -11,11 +11,9 @@ The requirements are typically installed from binary packages following the ROS 
 | Ubuntu 26.04 | The platform ROS 2 Lyrical targets. |
 | [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/), from binary packages | Launch files and the ROS side of every vehicle. |
 | [Gazebo Jetty](https://gazebosim.org/docs/jetty), installed as ROS 2 Lyrical's `ros_gz` dependency (the default pairing) | The simulator. No separate Gazebo install is needed. |
-| A GPU | For the Gazebo GUI and camera-like sensors. Physics and the IMU, GPS and magnetometer run without one. |
+| A GPU | For the Gazebo GUI and camera-like sensors. Physics and the IMU, GPS and magnetometer run without one. |% CLAUDE: Is this required or recommended?
 
-The environment underneath (for example a native Ubuntu install, a Docker container or a pixi environment) is deliberately not specified further for now.
-
-One option for a portable, repeatable development environment is [drydock](#option-the-drydock-container), a container that provides the dependencies.
+The environment underneath (for example a native Ubuntu install, a Docker container or a pixi environment) is deliberately not specified further for now.One possible option for a portable, repeatable development environment is [drydock](#option-the-drydock-container), a container that provides the dependencies.
 
 ```{note}
 These docs use `~/maritime_ws` as the workspace path, with `src/`, `tools/` and `thirdparty/` inside it, and every command on every page is written against that layout. New users should follow the convention so that commands copy and paste as written. The location is a local decision: experienced users can put the workspace anywhere and substitute their own path.
@@ -25,13 +23,16 @@ These docs use `~/maritime_ws` as the workspace path, with `src/`, `tools/` and 
 
 ```bash
 mkdir -p ~/maritime_ws/src
-mkdir -p ~/maritime_ws/tools
-mkdir -p ~/maritime_ws/thirdparty
-touch ~/maritime_ws/tools/COLCON_IGNORE
+```
+
+If you plan to use the autopilots (% CLAUDE: link to autopilots tutorial), also create a directory within the workspace
+
+```bash
+mkdir -p ~/maritime_ws/thirdparty  
 touch ~/maritime_ws/thirdparty/COLCON_IGNORE
 ```
 
-## Clone the source
+## Clone the source repositoies
 
 ```bash
 cd ~/maritime_ws/src
@@ -63,9 +64,9 @@ colcon build --merge-install
 source install/setup.bash
 ```
 
-The build should finish cleanly. There may be CMake deprecation warnings, which can be ignored.
+The build should finish cleanly. There may be CMake deprecation warnings, which can be safely ignored.
 
-Source `install/setup.bash` in every new terminal: besides ROS, it tells Gazebo where to find the worlds, models and plugins.
+Source `install/setup.bash` in every new terminal: besides ROS, it tells Gazebo where to find the worlds, models and plugins. % CLAUDE: cite a ROS 2 turorial and  say something like "See LINK for basics of managing ROS2 workspaces..
 
 ## Option: the drydock container
 
@@ -74,6 +75,8 @@ The [drydock](https://github.com/HonuRobotics/drydock) project provides one way 
 On the host, after [Create the workspace](#create-the-workspace) and [Clone the source](#clone-the-source):
 
 ```bash
+mkdir -p ~/maritime_ws/tools
+touch ~/maritime_ws/tools/COLCON_IGNORE
 cd ~/maritime_ws/tools
 git clone https://github.com/HonuRobotics/drydock.git
 cd drydock
