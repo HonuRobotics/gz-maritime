@@ -120,8 +120,8 @@ Next:
 - [Sensors](sensors/index.md): sonar, an acoustic pinger and an underwater camera.
 - [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4.
 - [Environmental forcing](environment/index.md): change the sea state, the wind and the current.
-- [Several vehicles on one ocean](worlds/several-vehicles.md): a second boat, then a boat, an ROV and a drone in one simulation, each commanded on its own.
-- [Sail the competition sites](worlds/site-worlds.md): the same boat on
+- [Multiple vehicles and domains](worlds/several-vehicles.md): a second boat, then a boat, an ROV and a drone in one simulation, each commanded on its own.
+- [Competition worlds](worlds/site-worlds.md): the same boat on
   five real venues, from a rowing lake to the RobotX 2026 bay in Singapore.
 - [Dive in the aquatic center](worlds/site-worlds.md#dive-in-the-aquatic-center): an indoor pool
   with a 15 m pit, for the BlueROV2 and the BlueBoat.

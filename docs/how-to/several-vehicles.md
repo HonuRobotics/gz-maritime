@@ -3,7 +3,7 @@
 Run several copies of a vehicle in one world, or several simulations side by
 side. Copies in one world need a name each; simulations need a partition and a
 domain each. To try it first with the shipped demo, see
-[Several vehicles on one ocean](../tutorials/worlds/several-vehicles.md).
+[Multiple vehicles and domains](../tutorials/worlds/several-vehicles.md).
 
 | Vehicle | Default name | Launch | Generator |
 |---|---|---|---|

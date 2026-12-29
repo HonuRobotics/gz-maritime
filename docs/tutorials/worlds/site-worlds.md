@@ -1,4 +1,4 @@
-# Sail the competition sites
+# Competition worlds
 
 Besides the open water world, gz-maritime ships five real competition venues
 and an indoor pool. Put the custom USV in Honolulu, change the sea, and move to Marina Bay in

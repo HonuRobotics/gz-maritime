@@ -3,8 +3,7 @@
 - [Competition worlds](site-worlds.md)
 - [Multiple vehicles and domains](several-vehicles.md)
 
-
-For more details on custom worlds, see the [use your own world](../../how-to/own-world.md) how-to.
+For more details on custom worlds, see the [Use your own world](../../how-to/own-world.md) how-to guide.
 
 ```{toctree}
 :hidden:

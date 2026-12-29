@@ -8,7 +8,7 @@ RobotX Challenge 2026 is held. It also ships an indoor pool, the aquatic center.
 All of them keep the same world contract as `open_water.sdf`
 ([Worlds](worlds.md)), so every launch file, spawn command and service works on
 them unchanged. To try a few, follow
-[Sail the competition sites](../tutorials/worlds/site-worlds.md).
+[Competition worlds](../tutorials/worlds/site-worlds.md).
 
 ## What the competition sites share
 

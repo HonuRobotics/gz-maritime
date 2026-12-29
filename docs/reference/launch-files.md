@@ -50,7 +50,7 @@ Source: [`spawn_vehicle.launch.xml`](https://github.com/HonuRobotics/gz-maritime
 The simulation part plus one vehicle of each type through their own
 generators: a BlueBoat, a BlueROV2 six meters ahead and one meter down, an
 X500 on the landing pad. Needs bluerobotics_models and holybro_models in
-the workspace. [Several vehicles on one ocean](../tutorials/worlds/several-vehicles.md)
+the workspace. [Multiple vehicles and domains](../tutorials/worlds/several-vehicles.md)
 walks through it.
 
 ```bash

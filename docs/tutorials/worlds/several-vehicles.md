@@ -1,4 +1,4 @@
-# Several vehicles on one ocean
+# Multiple vehicles and domains
 
 Run several vehicles in one simulation, each one commanded on its own. It starts from [First simulation](../first-simulation.md): add a second boat to it, then run the multi vehicle demo on the Sydney Regatta lake.
 
