@@ -16,7 +16,7 @@ already has its half.
 | `gz-maritime-wind-system` | `anemometer` sensors: `type="custom"` with `gz:type="anemometer"` |
 | `gz-maritime-water-pressure-system` | `water_pressure` sensors: `type="custom"` with `gz:type="water_pressure"`, the absolute pressure at the sensor's depth, for a depth sensor. Not in every world yet; see `gz_water_pressure`, and its [parameters](../../reference/plugins/water-pressure.md#water-pressure-parameters). |
 | `gz-maritime-acoustics-system` | `acoustic_receiver` sensors: `type="custom"` with `gz:type="acoustic_receiver"`; see [Add an acoustic pinger and a receiver](../sensors/acoustic-pingers.md) |
-| `gz-sim-sensors-system` | Rendered sensors: `camera`, `depth_camera`, `gpu_lidar` and so on. These need a GPU. |
+| `gz-sim-sensors-system` | Rendered sensors: `camera`, `depth_camera`, `gpu_lidar` and so on. A GPU is recommended for these. |
 
 The world also sets `<spherical_coordinates>`: where on Earth the origin is
 (Portuguese Ledge, Monterey Bay). The GPS reports positions relative to that
