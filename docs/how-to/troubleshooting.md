@@ -122,7 +122,7 @@ the links if its **TF Prefix** property is the instance name; without it
 the display reports "No transform from [base_link] to [custom_usv/base_link]"
 and draws nothing. `ros2 launch kai_custom_vehicle rviz.launch.xml name:=<name>`
 starts RViz on a config with all three set
-([Look at it in RViz](../tutorials/first-simulation.md#4-look-at-it-in-rviz)).
+([Look at it in RViz](../tutorials/first-simulation.md#look-at-it-in-rviz)).
 For your own vehicle, set the same three things in your RViz config.
 `display.launch.xml`, which runs without Gazebo, uses no prefix.
 

@@ -220,5 +220,5 @@ Each runs from a world, launch files and the example scripts in the repo.
 | [Imaging (forward-looking) sonar from the ROV](../tutorials/sensors/sonar-imaging.md) | 1, 2, 3 |
 | [Add a sonar to your vehicle](../how-to/sensors/sonar-add.md) | all |
 | [Sonar features: acoustic properties and truth labels](../how-to/sensors/sonar-features.md) | 1, 3 |
-| [USV survey examples: profiling and sidescan sonar](../tutorials/sensors/sonar-survey.md), part 1: a pass over the seabed | 4 |
-| [USV survey examples: profiling and sidescan sonar](../tutorials/sensors/sonar-survey.md#part-2-map-a-shipwreck), part 2: map a shipwreck | 4 |
+| [USV survey examples: profiling and sidescan sonar](../tutorials/sensors/sonar-survey.md): a pass over the seabed | 4 |
+| [USV survey examples: profiling and sidescan sonar](../tutorials/sensors/sonar-survey.md#map-a-shipwreck): map a shipwreck | 4 |

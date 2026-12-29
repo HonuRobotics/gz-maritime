@@ -8,7 +8,7 @@ end a Blue Robotics vehicle is in the pool.
 Every venue, with its start points, water and downloads, is in
 [Competition sites and the pool](../../reference/competition-sites.md).
 
-## 1. Start a site
+## Start a site
 
 Pass the site to the simulation launch:
 
@@ -25,7 +25,7 @@ The Sand Island world at its opening view, across the harbor.
 First use needs the network. The sites come from Fuel the first
 time they load; after that they are cached.
 
-## 2. Spawn a vehicle
+## Spawn a vehicle
 
 Spawn the custom USV at the start point the site recommends:
 
@@ -39,7 +39,7 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_a x:=60 y:=120 yaw:=
 Any other vehicle spawns the same way, see
 [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md).
 
-## 3. Change the sea state
+## Change the sea state
 
 ```bash
 gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
@@ -53,7 +53,7 @@ sees more than wind chop; higher codes are open sea and look wrong between
 shores. The call and its
 range are in [Services and topics](../../reference/services-and-topics.md#examples).
 
-## 4. Try another site
+## Try another site
 
 The custom USV's own launch starts a site and spawns the boat in one go.
 Stop the first simulation, then start Marina Bay, with the boat on course A:
@@ -71,7 +71,7 @@ The Marina Bay world at its opening view, over the Promontory.
 [RobotX 2026](../../reference/competition-sites.md#robotx-2026) is the same
 bay set up as at the challenge.
 
-## 5. Dive in the aquatic center
+## Dive in the aquatic center
 
 The last stop needs the simulation stopped again. It is an indoor pool: an Olympic competition pool and a diving
 well with a pit.

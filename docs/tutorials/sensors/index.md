@@ -7,10 +7,10 @@
 - Imaging sonar, for example a forward-looking sonar
   - [Imaging (forward-looking) sonar from the ROV](sonar-imaging.md)
 - Profiling sonar, for example a mapping multibeam
-  - [Soundings from a pass over the seabed](sonar-survey.md#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets)
+  - [Soundings from a pass over the seabed](sonar-survey.md#single-pass-over-the-undulating-seabed-with-discrete-targets)
   - [A point cloud of a shipwreck](sonar-survey.md#the-soundings-as-a-point-cloud)
 - Sidescan sonar
-  - [Sidescan over the seabed](sonar-survey.md#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets)
+  - [Sidescan over the seabed](sonar-survey.md#single-pass-over-the-undulating-seabed-with-discrete-targets)
   - [A mosaic of a shipwreck](sonar-survey.md#the-sidescan-mosaic)
 
 The profiling and sidescan sonars share one tutorial, [USV survey examples](sonar-survey.md): a BlueBoat carries both, and one survey gives the data for each.

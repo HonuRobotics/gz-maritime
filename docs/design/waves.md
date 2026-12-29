@@ -528,7 +528,7 @@ changes** — you add one self-contained provider package, mirroring
 package contributes its server source plugin, its GUI registrar, and its world
 wiring.
 
-### Step 1: Create the package
+### Create the package
 
 ```
 gz_waves_provider_<name>/
@@ -543,7 +543,7 @@ gz_waves_provider_<name>/
 
 Use the Honu Robotics Apache-2.0 header on every file.
 
-### Step 2: Implement `IWaveField` + a factory
+### Implement `IWaveField` + a factory
 
 Subclass `IWaveField` (`#include "gz/sim/waves/WaveSimulation.hh"`) and implement
 `Elevation`, `ParticleVelocity`, `Normal`, `Jacobian`, `SetParameters`, `Kind()`
@@ -560,7 +560,7 @@ sea-state and ramp behavior). Export the factory:
 std::shared_ptr<IWaveField> Make<Name>WaveField();   // default-constructed engine
 ```
 
-### Step 3: Source system (server)
+### Source system (server)
 
 ```cpp
 #include "gz/sim/systems/WavesSystemBase.hh"
@@ -589,7 +589,7 @@ GZ_ADD_PLUGIN_ALIAS(gz::sim::systems::<Name>Waves, "gz::sim::systems::<Name>Wave
 Document your SDF parameter surface in the class doc comment (and the
 `<sea_state>` precedence note), the way the FFT/Gerstner systems do.
 
-### Step 4: GUI registrar
+### GUI registrar
 
 A bare `System`, **no** `ISystem`, **no** SDF; register the factory from a
 file-scope static initializer (so it runs at `dlopen`):
@@ -612,7 +612,7 @@ GZ_ADD_PLUGIN(gz::sim::systems::<Name>WavesGui, gz::sim::System)
 GZ_ADD_PLUGIN_ALIAS(gz::sim::systems::<Name>WavesGui, "gz::sim::systems::<Name>WavesGui")
 ```
 
-### Step 5: CMake + package.xml (mirror Gerstner)
+### CMake + package.xml (mirror Gerstner)
 
 Build **three** libraries — the engine (exported, no `GZ_ADD_PLUGIN`), the
 `-system` plugin, and the `-gui` plugin — each linking
@@ -622,13 +622,13 @@ Build **three** libraries — the engine (exported, no `GZ_ADD_PLUGIN`), the
 engine needs). See `gz_waves_provider_gerstner/CMakeLists.txt` verbatim as the
 template — copy it and rename.
 
-### Step 6: Tests
+### Tests
 
 Add `<name>_test.cc`: link `gz_waves::gz_waves` + your engine library, and check
 the registry route (`CreateWaveSimulation("<name>", …)` → `Kind() == "<name>"`),
 `SetParameters`/sampling, serialization round-trip, and any engine-specific math.
 
-### Step 7: Wire it into a world
+### Wire it into a world
 
 Add the GUI registrar next to `WaterVisual` in the `water_surface` model's
 `<visual>` (so the renderer can rebuild it):

@@ -6,7 +6,7 @@ At the end the boat has ridden a slight sea and a rough one, and rests on still 
 
 Run every command in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
 
-## 1. Start the boat on the waves
+## Start the boat on the waves
 
 ```bash
 ros2 launch blueboat_gazebo sim.launch.xml \
@@ -15,7 +15,7 @@ ros2 launch blueboat_gazebo sim.launch.xml \
 
 The world starts at sea state 3, a slight sea. The boat heaves, pitches and rolls with the waves, about 0.2 m up and down.
 
-## 2. Make it rougher
+## Make it rougher
 
 From a second terminal, set sea state 5, a rough sea:
 
@@ -27,7 +27,7 @@ gz service -s /world/blueboat_waves/wave/set_parameters --reqtype gz.msgs.Param 
 
 The service replies `data: true` and the waves build over a few seconds. The boat now moves nearly 1 m up and down.
 
-## 3. Return to still water
+## Return to still water
 
 Send the same command with `int_value: 0`. The sea flattens and the boat comes to rest at its waterline.
 

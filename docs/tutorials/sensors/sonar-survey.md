@@ -9,14 +9,14 @@ It starts from a built workspace ([setup](../setup.md)). At the end you have a s
 
 There are two parts:
 
-1. [Single pass over the undulating seabed with discrete targets](#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets): the USV makes one straight pass over a gently undulating sandy seabed about 8 m down, past a steel drum under its track, a concrete block to port and a glass float to starboard, and both sonars see the same pass.
-2. [Map a shipwreck](#part-2-map-a-shipwreck): a lawnmower survey over a shipwreck, made into a sidescan mosaic and a point cloud of the soundings, with and without positioning noise.
+- [Single pass over the undulating seabed with discrete targets](#single-pass-over-the-undulating-seabed-with-discrete-targets): the USV makes one straight pass over a gently undulating sandy seabed about 8 m down, past a steel drum under its track, a concrete block to port and a glass float to starboard, and both sonars see the same pass.
+- [Map a shipwreck](#map-a-shipwreck): a lawnmower survey over a shipwreck, made into a sidescan mosaic and a point cloud of the soundings, with and without positioning noise.
 
 The sonar model is explained in [Sonar](../../explanation/sonar.md).
 
 Run everything from `~/maritime_ws`, with the workspace sourced.
 
-## Part 1: Single pass over the undulating seabed with discrete targets
+## Single pass over the undulating seabed with discrete targets
 
 ```{figure} ../../how-to/images/sonar-survey-scene.svg
 :alt: Section and plan views of the survey: a BlueBoat on 8 m of water with a sidescan beam to each side and a downward profiler fan, and a steel drum under the track, a concrete block 12 m to port and a glass float 10 m to starboard
@@ -104,7 +104,7 @@ Close-ups. The concrete block, 12 m to port, returns brightly from the face towa
 The profiler's soundings, placed in the world with the boat's pose. They follow the seabed to within 0.1 m (95 % of them), and rise by about 0.6 m, the drum's height, over the drum, the only target under the track.
 ```
 
-## Part 2: Map a shipwreck
+## Map a shipwreck
 
 In this second demo, the same BlueBoat, with both profiling multibeam and sidescan sonars, executes a lawnmower survey over a shallow shipwreck on a flat sandy seabed. One survey gives two maps: a sidescan mosaic (2D image), which shows the wreck and its shadows, and the profiler's soundings as a 3D point cloud, which gives its shape. Because the simulation knows the wreck's geometry exactly, the maps can be checked against that ground truth, and positioning noise can be added to show how it affects them.
 
@@ -143,7 +143,7 @@ The boat starts at the corner of the survey area, south-west of the wreck.
 
 ### Survey and record
 
-In one terminal, record; in another, drive (the topics are those of Part 1):
+In one terminal, record; in another, drive (the topics are those in [Watch the sonars](#watch-the-sonars)):
 
 ```bash
 ros2 run gz_sonar record_survey.py sonar_shipwreck survey.npz 900

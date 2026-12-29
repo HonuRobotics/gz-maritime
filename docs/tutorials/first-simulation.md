@@ -5,7 +5,7 @@ Start the ocean, put the custom USV on it and drive it. It starts from a
 
 Run every command in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
 
-## 1. The ocean on its own
+## The ocean on its own
 
 ```bash
 ros2 launch kai_bringup simulation.launch.xml
@@ -21,7 +21,7 @@ Gazebo opens the `open_water` world: a calm sea, a sky and a landing pad. No
 vehicle is part of this world; vehicles are added to it. Stop it with
 Ctrl+C before the next step.
 
-## 2. Put a boat on it
+## Put a boat on it
 
 ```bash
 ros2 launch kai_custom_vehicle sim.launch.xml
@@ -44,7 +44,7 @@ gz model -m custom_usv -p          # z close to 0: floating at the waterline
 ros2 topic list | grep custom_usv  # propeller commands and sensors
 ```
 
-## 3. Drive it
+## Drive it
 
 Each propeller takes a command between -1 and 1: the fraction of its full
 thrust to apply, 1 full ahead, -1 full astern, 0 stop. It keeps the last
@@ -78,7 +78,7 @@ one. Ctrl+C alone does not stop the boat, `0.0` does; and the longer the
 second command waits, the further the boat turns before it goes straight.
 ```
 
-## 4. Look at it in RViz
+## Look at it in RViz
 
 ```bash
 ros2 launch kai_custom_vehicle rviz.launch.xml
@@ -96,7 +96,7 @@ the boat's namespace, so the launch starts RViz on a config pointed at that
 instance, with simulation time. For another boat, pass its name:
 `name:=boat_b`.
 
-## 5. Add a second boat
+## Add a second boat
 
 While the first one runs, put another on the ocean from a new terminal.
 gz-maritime's spawn launch takes a name and the vehicle's three files:
@@ -111,7 +111,7 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=4 \
 A second, identical boat appears 4 m to the left of the first, and the
 command returns once it is in: its bridge and state publisher run inside
 the simulation's process. Each boat has its own topics, so the same two
-terminals as in step 3, on `boat_b`'s topics, drive only that boat.
+terminals as in [Drive it](#drive-it), on `boat_b`'s topics, drive only that boat.
 Terminal 1:
 
 ```bash
@@ -126,7 +126,7 @@ ros2 topic pub -r 5 /boat_b/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25}"
 
 A third boat is the same spawn command with another name.
 
-## 6. Make waves
+## Make waves
 
 The sea state can change while the simulation runs
 ([its range](../reference/services-and-topics.md#examples)):
@@ -150,7 +150,7 @@ expected for now: see
   ROV and a drone in one simulation, each commanded on its own.
 - [Sail the competition sites](worlds/site-worlds.md): the same boat on
   five real venues, from a rowing lake to the RobotX 2026 bay in Singapore.
-- [Dive in the aquatic center](worlds/site-worlds.md#5-dive-in-the-aquatic-center): an indoor pool
+- [Dive in the aquatic center](worlds/site-worlds.md#dive-in-the-aquatic-center): an indoor pool
   with a 15 m pit, for the BlueROV2 and the BlueBoat.
 - [The custom USV](../reference/vehicles/custom-usv.md): its topics, frames and
   files.

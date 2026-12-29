@@ -173,7 +173,7 @@ ros2 topic pub -r 5 /custom_usv/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25
 
 Commands latch until the next one arrives, so start the second right after
 the first, and stop by sending `0.0` to both
-([First simulation](../../tutorials/first-simulation.md#3-drive-it)).
+([First simulation](../../tutorials/first-simulation.md#drive-it)).
 
 ## Change the sea while it runs
 

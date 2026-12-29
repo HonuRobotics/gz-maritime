@@ -21,7 +21,7 @@ and [holybro_models](https://github.com/HonuRobotics/holybro_models) built
 in the workspace, and every terminal sourced. The Sydney site downloads
 from Fuel the first time it loads, about 12 MB.
 
-## 1. Bring it up
+## Bring it up
 
 ```bash
 ros2 launch kai_bringup multi_vehicle_demo.launch.py
@@ -37,7 +37,7 @@ three: any vehicle joins the same way
 same demo around the origin of the open water world; the demo knows where
 to put its vehicles in those two worlds.
 
-## 2. One name each
+## One name each
 
 Every instance goes by one name, which is its Gazebo model name, its topic
 prefix, its ROS namespace and its TF prefix. That is what keeps three
@@ -94,7 +94,7 @@ The frames carry the name too, in TF and in every message header:
 ros2 run tf2_ros tf2_echo blueboat/base_link blueboat/ping_beam
 ```
 
-## 3. Read a sensor
+## Read a sensor
 
 The X500's barometer, which works because the world runs the air pressure
 system:
@@ -114,7 +114,7 @@ ros2 topic echo --once /blueboat/ping/range
 ros2 run rqt_image_view rqt_image_view /bluerov2/camera/image
 ```
 
-## 4. Command an actuator
+## Command an actuator
 
 The boat's propellers take a fraction of full thrust in [-1, 1] on their
 command topics. Half ahead on both, one terminal each:
@@ -139,7 +139,7 @@ ros2 topic pub --once /x500/command/motor_speed actuator_msgs/msg/Actuators "{ve
 
 They spin, and with no flight controller in the loop that is all they do.
 
-## 5. Drive one with a gamepad
+## Drive one with a gamepad
 
 The teleop stack of bluerobotics_models binds to one instance and runs
 under its name ([Teleoperate with a gamepad](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/teleop.html)).
@@ -160,7 +160,7 @@ Each stack publishes only under its name, `/blueboat/cmd_vel` and the two
 motor commands, or `/bluerov2/cmd_vel` and the six thruster commands, so
 the pad never reaches the other vehicle.
 
-## 6. Add a second boat
+## Add a second boat
 
 Two of a kind work the same way as two kinds. While the demo runs, spawn
 another BlueBoat beside the first under a new name:
@@ -180,7 +180,7 @@ ros2 launch bluerobotics_teleop teleop.launch.py vehicle:=blueboat name:=boat_b
 The first boat sits still. A third boat is the same two commands with
 another name.
 
-## 7. Change the sea
+## Change the sea
 
 The lake is a rowing course, so keep the sea state between 0 and 2
 ([Sydney International Regatta Centre](../../reference/competition-sites.md#sydney-international-regatta-centre));
