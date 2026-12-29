@@ -1,6 +1,6 @@
 # Gz Maritime
 
-Maritime simulation for Gazebo and ROS 2: a moving ocean, an open water world, and everything you need to put your own boat or underwater vehicle on it.
+Maritime simulation of multi-domain vehicles for Gazebo and ROS 2
 
 ```{figure} images/home.jpg
 :alt: Three BlueBoats riding the swell of the gulf of La Spezia, the city and its hills behind
@@ -8,12 +8,14 @@ Maritime simulation for Gazebo and ROS 2: a moving ocean, an open water world, a
 Three BlueBoats riding the waves in the gulf of La Spezia, at sea state 3.
 ```
 
-What you get:
+What you get: % CLAUDE: Revise this from what gz-maritime "is" at a high level and weave in the user cases (intended users)
 
 - **An ocean.** Two wave models, a fast analytic one and a high-fidelity spectral one, driven by a single "sea state" setting you can change while the simulation runs.
 - **An open water world** with seawater buoyancy and the systems that IMU, GPS and magnetometer sensors need.
 - **Your own vehicles.** A vehicle marks which of its shapes float, so the world never has to know about it in advance, and several can share one simulation. A small example boat shows every step.
 - **ROS 2 bring-up.** One launch file starts Gazebo, and one puts any vehicle on it, as many times as you like, with its topics bridged to ROS 2.
+
+% CLAUDE: Note that the project is a general-purpose maritime simulation project, but also supports the specific platforms, sensors and tasks of VRX
 
 ## Where to start
 
@@ -23,7 +25,7 @@ What you get:
 
 ## About these docs
 
-The four main sections are the four kinds of documentation in [Diátaxis](https://diataxis.fr/), each named with what it is oriented toward: learning, goals, understanding and information. Use the sidebar to browse; nothing has to be read in order except the sequences marked "in order".
+The four main sections are the four kinds of documentation in [Diátaxis](https://diataxis.fr/): learning, goals, understanding and information. Use the sidebar to browse; nothing has to be read in order except the sequences marked "in order".
 
 | Section | What is in it |
 |---|---|
