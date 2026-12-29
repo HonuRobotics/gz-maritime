@@ -8,7 +8,7 @@ Maritime simulation of multi-domain vehicles for Gazebo and ROS 2.
 Vehicles at Marina Bay, and below them, scenes and sensor output from the worlds and tutorials in these docs.
 ```
 
-The project provides general-purpose maritime simulation capabilites. It enables simulation af UxVs (USVs, UUVs, UAVs, UMVs etc), alone or together in authentic worlds, along with the capabilities to generate the environmental condistions: e.g, waves, wind, current and underwater visibility. The prjoect includs worlds, example vehicles, sensor plugins and the launch files that connect them to ROS 2.
+The project provides general-purpose maritime simulation capabilities. It enables simulation of UxVs (USVs, UUVs, UAVs, UMVs, etc.), alone or together in authentic worlds, and generates the environmental conditions, e.g., waves, wind, current and underwater visibility. The project includes worlds, example vehicles, sensor plugins and the launch files that connect them to ROS 2.
 
 The project is intended for:
 
