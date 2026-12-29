@@ -1,11 +1,13 @@
 # First simulation
 
-Start the ocean, put the custom USV on it and drive it. It starts from a
-[built workspace](setup.md). At the end two boats are on a sea with waves.
+1. Start an open ocean world, 
+2. Spawn a simple USV (provided in `gz-martime`)
+3. Teleoperate the USV
 
-Run every command in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
 
-## The ocean on its own
+Start from the [built workspace](setup.md) and exectute the commands in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
+
+## Launch `open_water` world
 
 ```bash
 ros2 launch kai_bringup simulation.launch.xml
@@ -18,10 +20,14 @@ The `open_water` world at its default, calm sea state.
 ```
 
 Gazebo opens the `open_water` world: a calm sea, a sky and a landing pad. No
-vehicle is part of this world; vehicles are added to it. Stop it with
-Ctrl+C before the next step.
+vehicle is part of this world; vehicles are added to it. 
 
-## Put a boat on it
+The example launch file (% CLAUDE: link) is a minimal implementation that users can extend.  The launch file exposes a few arguments such as the chosen SDF world, GUI (on/off) and whether to use composable nodes (% CLAUDE: link to ROS info on composable notes).
+
+
+Stop the simulation with Ctrl+C before the next example, which will re-launch Gazebo.
+
+## Launch `open_water` world and spawn the a USV
 
 ```bash
 ros2 launch kai_custom_vehicle sim.launch.xml
@@ -37,14 +43,17 @@ The **custom USV** is a 1 m catamaran made for these docs. The world file
 doesn't mention it: the boat's own model marks the shapes that float it
 ([how that works](../explanation/world-and-vehicle.md#floating-vehicles-the-world-doesnt-know)).
 
-Check it from a second terminal:
+% CLAUDE: Color commantary on the example.  How is the USV build (xacro?), what plugins are added (with internal links to learn more)
+
+Check the ROS2 network from a second terminal:
 
 ```bash
 gz model -m custom_usv -p          # z close to 0: floating at the waterline
 ros2 topic list | grep custom_usv  # propeller commands and sensors
 ```
 
-## Drive it
+
+## Teleoperate
 
 Each propeller takes a command between -1 and 1: the fraction of its full
 thrust to apply, 1 full ahead, -1 full astern, 0 stop. It keeps the last
@@ -78,7 +87,9 @@ one. Ctrl+C alone does not stop the boat, `0.0` does; and the longer the
 second command waits, the further the boat turns before it goes straight.
 ```
 
-## Look at it in RViz
+## View in RVIZ
+
+In parallel with the running simulation
 
 ```bash
 ros2 launch kai_custom_vehicle rviz.launch.xml
@@ -90,13 +101,13 @@ ros2 launch kai_custom_vehicle rviz.launch.xml
 The custom USV in RViz, on the config the launch writes for it.
 ```
 
-RViz shows the boat and its frames. In a simulation every frame carries the
+RViz shows the boat and its frames (coordinate systems). In a simulation every frame carries the
 boat's name (`custom_usv/base_link`) and the description is published in
 the boat's namespace, so the launch starts RViz on a config pointed at that
 instance, with simulation time. For another boat, pass its name:
 `name:=boat_b`.
 
-## Add a second boat
+## Spawn a second boat
 
 While the first one runs, put another on the ocean from a new terminal.
 gz-maritime's spawn launch takes a name and the vehicle's three files:
