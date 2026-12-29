@@ -50,7 +50,4 @@ gz topic -e -t /world/default/water_optics_info -n 1
 prints the water type, the visibility, and per channel the numbers a camera
 uses. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters) explains the main settings and links to the full list.
 
-## Next
-
-To give your own world its water and your own vehicle a camera, continue with
-[Add an underwater camera](../../how-to/sensors/underwater-camera.md).
+Next: [Add an underwater camera](../../how-to/sensors/underwater-camera.md), to give your own world its water and your own vehicle a camera.

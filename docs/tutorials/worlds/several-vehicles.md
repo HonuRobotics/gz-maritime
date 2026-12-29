@@ -1,8 +1,6 @@
 # Several vehicles on one ocean
 
-Run several vehicles in one simulation, each one
-commanded on its own. It starts from [First simulation](../first-simulation.md)
-and runs the multi vehicle demo on the Sydney Regatta lake.
+Run several vehicles in one simulation, each one commanded on its own. It starts from [First simulation](../first-simulation.md): add a second boat to it, then run the multi vehicle demo on the Sydney Regatta lake.
 
 Along the way it looks at the ROS graph of each vehicle under its
 name, a sensor and an actuator of one vehicle, and a gamepad bound to one
@@ -21,7 +19,42 @@ and [holybro_models](https://github.com/HonuRobotics/holybro_models) built
 in the workspace, and every terminal sourced. The Sydney site downloads
 from Fuel the first time it loads, about 12 MB.
 
-## Bring it up
+## Spawn a second boat
+
+Start the ocean with one custom USV, as in [First simulation](../first-simulation.md):
+
+```bash
+ros2 launch kai_custom_vehicle sim.launch.xml
+```
+
+While it runs, spawn another from a new terminal. gz-maritime's spawn launch takes a name and the vehicle's three files:
+
+```bash
+ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=4 \
+  xacro:=$(ros2 pkg prefix --share kai_custom_vehicle)/models/custom_usv/model.sdf.xacro \
+  bridge:=$(ros2 pkg prefix --share kai_custom_vehicle)/config/ros_gz_bridge.yaml.in \
+  urdf:=$(ros2 pkg prefix --share kai_custom_vehicle)/urdf/custom_usv.urdf.xacro
+```
+
+A second, identical boat appears 4 m to the left of the first, and the command returns once it is in: its bridge and state publisher run inside the simulation's process. Each boat has its own topics, so the same two terminals as in [Teleoperate](../first-simulation.md#teleoperate), on `boat_b`'s topics, drive only that boat.
+
+Terminal 1:
+
+```bash
+ros2 topic pub -r 5 /boat_b/motor_port/cmd std_msgs/msg/Float64 "{data: 0.25}"
+```
+
+Terminal 2:
+
+```bash
+ros2 topic pub -r 5 /boat_b/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25}"
+```
+
+A third boat is the same spawn command with another name.
+
+Stop the simulation with Ctrl+C before the demo, which launches Gazebo again.
+
+## Launch the multi vehicle demo
 
 ```bash
 ros2 launch kai_bringup multi_vehicle_demo.launch.py
@@ -160,7 +193,7 @@ Each stack publishes only under its name, `/blueboat/cmd_vel` and the two
 motor commands, or `/bluerov2/cmd_vel` and the six thruster commands, so
 the pad never reaches the other vehicle.
 
-## Add a second boat
+## Add a second BlueBoat
 
 Two of a kind work the same way as two kinds. While the demo runs, spawn
 another BlueBoat beside the first under a new name:

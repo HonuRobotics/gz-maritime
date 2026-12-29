@@ -35,9 +35,17 @@ The sea state is a WMO code from 0 to 9. In this world, use 0 to 6; past 6 the w
 
 ## In the other worlds
 
-The command works in the [worlds with a drawn sea](../../reference/worlds.md), with `default` in place of `blueboat_waves` in the service name. In those worlds vehicles float on the flat water level, so the waves pass through the hulls; see [Waves and physics today](../../explanation/waves.md#waves-and-physics-today).
+The same service changes the sea in the [worlds with a drawn sea](../../reference/worlds.md), where the world's name is `default`. With the custom USV from [First simulation](../first-simulation.md) running, set sea state 3:
 
-## Next
+```bash
+gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
+  --reptype gz.msgs.Boolean --timeout 2000 \
+  --req 'params {key: "sea_state" value {type: INT32 int_value: 3}}'
+```
+
+In these worlds vehicles float on the flat water level, so the waves pass through the hulls instead of lifting the boats. That is expected for now; see [Waves and physics today](../../explanation/waves.md#waves-and-physics-today).
+
+Next:
 
 - [Change and see the wind and the current](wind-and-current.md)
 - [Waves](../../explanation/waves.md): the wave models and their limits.
