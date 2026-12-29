@@ -63,7 +63,7 @@ target_link_libraries(gz-maritime-underwater-camera-system
 
 install(DIRECTORY include/ DESTINATION include)
 # The validation tools: a chart world to reproduce real footage, and the
-# comparison with it (UNDERWATER_CAMERA_PLAN.md, phase 6).
+# comparison with it (docs/how-to/sensors/underwater-camera-validation.md).
 install(PROGRAMS tools/chart_validation.py tools/make_chart_world.py
   tools/save_frame.py
   DESTINATION lib/${PROJECT_NAME})

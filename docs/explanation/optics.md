@@ -6,7 +6,7 @@ The model runs in two places: a reference camera on the CPU, which is slower and
 
 Two effects happen at the camera itself: [water on the lens](#water-on-the-lens) and [the rolling shutter](#the-rolling-shutter). How the drops behave is an estimate, not measured on a real camera.
 
-The design is in [UNDERWATER_CAMERA_PLAN.md](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/UNDERWATER_CAMERA_PLAN.md), and the code in [`gz_water_optics`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_water_optics), [`gz_underwater_camera`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_underwater_camera), [`gz_underwater_rendering`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_underwater_rendering), [`gz_lens_drops`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_lens_drops) and [`gz_camera_effects`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_camera_effects).
+The design is in [Underwater camera design](../design/underwater-camera.md), and the code in [`gz_water_optics`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_water_optics), [`gz_underwater_camera`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_underwater_camera), [`gz_underwater_rendering`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_underwater_rendering), [`gz_lens_drops`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_lens_drops) and [`gz_camera_effects`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_camera_effects).
 
 ## Seeing through the water
 

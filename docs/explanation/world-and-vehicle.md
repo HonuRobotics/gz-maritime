@@ -56,8 +56,7 @@ same names. That has two consequences:
 ## One name per instance
 
 Several vehicles in one simulation need separate topics, ROS names and TF
-trees. The [multi-vehicle plan](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/MULTI_VEHICLE_PLAN.md)
-lays the rules out; `kai_bringup` and the custom USV follow them:
+trees. `kai_bringup` and the custom USV follow these rules:
 
 - the **simulation part** of a launch (server, GUI, `/clock`) is separate
   from the **spawn part** (one instance: model, bridge, state publisher),

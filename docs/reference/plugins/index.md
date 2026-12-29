@@ -2,6 +2,7 @@
 
 What each system reads from a model and from a world, and what it can be told while the simulation runs.
 
+- [Waves](waves.md)
 - [Buoyancy](buoyancy.md)
 - [Wind](wind.md)
 - [Ocean current](ocean-current.md)
@@ -20,6 +21,7 @@ What each system reads from a model and from a world, and what it can be told wh
 :hidden:
 :maxdepth: 1
 
+waves
 buoyancy
 wind
 ocean-current

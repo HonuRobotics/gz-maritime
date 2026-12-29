@@ -20,7 +20,7 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
   --req 'params {key: "sea_state" value {type: INT32 int_value: 3}}'
 ```
 
-The other wave parameters are documented in the source, in [`FftWavesSystem.cc`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_provider_fft/src/FftWavesSystem.cc).
+The other wave parameters are in [Waves](plugins/waves.md#wave-parameters).
 
 Spawn a model, and move it:
 

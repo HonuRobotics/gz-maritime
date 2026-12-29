@@ -6,8 +6,7 @@ exactly, draw it on the water as flow trails or arrows coloured by speed,
 and show the water and the wind each vehicle meets; the wind panel also
 flies wind socks. `ScenarioPanel` steers both fields to named conditions
 and runs a demo. `AcousticsPanel` shows the acoustic pingers and what the
-receivers hear, and switches the pingers (see below). Planned in
-[MARITIME_GUI_PLAN.md](../MARITIME_GUI_PLAN.md); how to use them is in the
+receivers hear, and switches the pingers (see below). How to use them is in the
 docs, [Change and see the wind and the current](../docs/tutorials/environment/wind-and-current.md).
 
 ## What they do
@@ -138,6 +137,24 @@ later from the plugin menu missed it; after about a second without a recipe
 it asks the world's `/world/<world>/state` service once, reads the recipe
 from a private copy, and switches to the GUI's own ECM on the next change.
 It never writes into the GUI's ECM.
+
+## Design notes
+
+- **One plugin per field**, so a world or a user takes only the field it has,
+  each panel docks and closes on its own, and a panel whose world lacks its
+  field says so.
+- **Markers, not visuals or render thread code.** A visual is fixed when it
+  is loaded, and every camera sensor would see it.
+- **`/marker` is a one way service.** gz-gui 10 never answers a two way
+  request on it.
+- **Never use marker id 0.** `MarkerManager` gives it a new random id, so
+  every redraw adds a marker instead of replacing one.
+- **`set` publishers are advertised as soon as the world's name is known.** A
+  message published right after advertising is lost before the subscriber is
+  discovered.
+- **A ramp belongs in the server.** A change on a `set` topic is a step. To
+  spare a vehicle with added mass a force spike, the system would have to
+  interpolate the recipe in simulation time, for every client.
 
 ## Layout
 

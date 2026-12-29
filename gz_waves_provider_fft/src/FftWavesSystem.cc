@@ -24,12 +24,13 @@ namespace gz::sim::systems
 /// Apache-2.0 Ehukai spectral library (TMA/JONSWAP/PM spectra, default
 /// TMA + Hasselmann spreading + capillary dispersion). Loaded by SDF as
 /// `gz-sim-waves-fft-system`. The ECM/source plumbing lives in WavesSystemBase;
-/// this names the engine and owns the FFT parameter surface below.
+/// this names the engine and owns the FFT parameter surface below, which is the
+/// reference for these parameters: the docs link here.
 ///
 /// ## SDF parameters
 ///
-/// `<update_rate>` is at plugin level; the rest live in a `<wave>` block. All
-/// are also runtime-settable via the `/world/<name>/wave/set_parameters`
+/// `<update_rate>` is at plugin level; the rest live in a `<wave>` block, and
+/// those are also runtime-settable via the `/world/<name>/wave/set_parameters`
 /// service (`gz.msgs.Param`).
 ///
 /// | Tag | Type | Default | Meaning |
@@ -55,6 +56,7 @@ namespace gz::sim::systems
 /// | `<filter_soft>` | double [m] | 0 | Band-pass transition width (0 = auto) |
 /// | `<filter_min>` | double [0,1] | 0 | Band-pass suppression floor |
 /// | `<filter_invert>` | bool | false | Band-stop (notch) instead of band-pass |
+/// | `<tiles_radius>` | int | 0 | How far the sea is drawn: (2r+1)^2 copies of the visual's 200 m tile; 0 keeps the visual's own setting |
 ///
 /// ### Sea state vs. manual height
 ///

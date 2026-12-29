@@ -29,8 +29,17 @@ buoyancy and wind marks do:
   choosing which one pings in a task belongs to whoever runs the task, such
   as a competition server, which only has to send `set` messages.
 
-The plan, the survey of other simulators it draws on and what is left are
-in [ACOUSTIC_PINGER_PLAN.md](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/ACOUSTIC_PINGER_PLAN.md).
+## Modeled on the competition beacons
+
+The beacons used in RobotX, RoboSub and RoboBoat ping at 25 to 40 kHz, 0.5 to 2 times a second, and only one is active on a course. Their frequencies come in 0.5 kHz steps, active beacons are at least 2 kHz apart, and the frequency and the rate change from day to day. That is why the simulation works in pings:
+
+- **One reading per ping.** A receiver has no update rate of its own. Each reading carries the frequency of its ping, so a team can practice listening on one frequency and ignoring the beacon of the next course.
+- **Turns.** Two pingers with the same period and different offsets ping in turn.
+- **Direction first.** A passive receiver on a freely running pinger measures a direction, not a distance. A team that tunes against a simulated range would arrive with hardware that cannot give one.
+
+A reading is a `gz.msgs.Param` with VRX's keys, so code written for VRX still works and `ros_gz_bridge` carries it as it is.
+
+Left out for now: sound blocked by hulls or terrain, since gz-sim gives a system no cheap ray query; time differences per hydrophone; and transponders that answer, such as USBL. Acoustic data links are not part of it: Gazebo has its own system for those, `AcousticComms`.
 
 ## What gives a range away
 

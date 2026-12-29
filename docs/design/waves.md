@@ -1,27 +1,22 @@
-# Kai Wave Simulation — Design & Contributor Reference
+# Waves design
 
-This document is the single reference for the Kai wave simulation packages
-(`gz_waves*`): the layer that connects a pluggable wave field engine to Gazebo
-physics and rendering. It captures the **requirements**, the **architecture and
-design decisions**, the **per-package implementation details**, and a
-step-by-step **guide to contributing a new wave field engine**.
+This is the design of the wave simulation packages (`gz_waves*`), which connect a pluggable wave field engine to Gazebo's physics and rendering. It is written for contributors: the requirements, the architecture and the reasons for it, how each package is built, and [how to add a wave field engine](#how-to-contribute-a-new-wave-field-engine).
+
+The short version is in [Waves](../explanation/waves.md), and the settings are in [Waves](../reference/plugins/waves.md) in the Reference.
 
 ## Terminology
 
-The wave literature, and our own earlier notes, use several near-synonyms
-loosely ("backend", "wave model", "wave rendering model", "generator"). This
-document fixes the following vocabulary and uses it consistently:
+The wave literature uses several near-synonyms loosely ("backend", "wave model", "generator"). This page uses these:
 
 | Term | Meaning |
 |------|---------|
 | **wave field** | The *output*: the water-surface state (elevation η, particle velocity, surface normal, and the folding/Jacobian metric) over space and time. It is what consumers read; it is **not** the thing that produces it. |
-| **wave field engine (WFE)** | A concrete `IWaveField` implementation that *produces* a wave field (e.g. the analytic Gerstner engine, the spectral FFT engine). Supersedes the looser "backend" and "wave (rendering) model"; "rendering model" especially misleads, since an engine drives physics too, not just the visual. |
+| **wave field engine (WFE)** | A concrete `IWaveField` implementation that *produces* a wave field (e.g. the analytic Gerstner engine, the spectral FFT engine). It drives physics as well as the visual, so we avoid "rendering model". |
 | **provider** | The package that ships a WFE plus its server/GUI plumbing (`gz_waves_provider_*`). |
-| **consumer** | Anything that *reads* the wave field through the core API (vessel buoyancy/hydrodynamics, the renderer, future sensors). `WaveBuoyancy` is the illustrative consumer used throughout. |
+| **consumer** | Anything that *reads* the wave field through the core API (vessel buoyancy/hydrodynamics, the renderer, future sensors). `WaveBuoyancy` is the example used here. |
 
 **What defines a WFE.** A wave field engine synthesizes the surface as a sum of
-components, η(x, t) = Σ aₙ cos(kₙ·x − ωₙ t + φₙ). Per the VRX waves roadmap
-(`vrx4_waves_roadmap.md`), the method is defined by **five independent choices**,
+components, η(x, t) = Σ aₙ cos(kₙ·x − ωₙ t + φₙ). The method is defined by **five independent choices**,
 three of them statistical:
 
 | Choice | Determines | Options |
@@ -32,7 +27,7 @@ three of them statistical:
 | **Frequency sampling** *(statistical)* | the frequencies ωₙ | deterministic (evenly spaced) vs. random (drawn within bands) |
 | **Phase sampling** *(statistical)* | the phases φₙ | deterministic vs. random (uniform) |
 
-The choices are independent, though the roadmap notes only a handful of
+The choices are independent, though only a handful of
 combinations are physically sensible (e.g. the fully deterministic legacy sea, or
 the random amplitude Gaussian sea that Ehukai draws). The engines shipped
 today are two points in this space, and their package names are a **pragmatic
@@ -44,12 +39,12 @@ choices are coupled:
 - `gz_waves_provider_fft`: IFFT, Gerstner chop, random amplitude, evenly spaced
   frequency, random phase (the Gaussian sea). The transform, spectra, sampling,
   and kinematics all live in the **external Ehukai library**; the Kai package
-  is a thin wrapper (§6).
+  is a thin wrapper ([FFT engine](#fft-engine-gz_waves_provider_fft)).
 
 The `IWaveField` contract itself is **agnostic** to all five choices: a new engine
 (in this repo or wrapping an external library) may implement any sensible
 combination. (Whether the package *names* should move from this shorthand toward
-the roadmap's design-choice vocabulary is an open design question.)
+these design choices is an open design question.)
 
 ## Packages
 
@@ -62,13 +57,10 @@ vendored.
 | `gz_waves` | Engine-agnostic **core**: the `IWaveField` contract, the engine registry, the `Wavefield` ECM component, the `Eval` query facade, and `WavesSystemBase` (the source-plugin base). |
 | `gz_waves_provider_gerstner` | Analytic **Gerstner** WFE + source system + GUI registrar. |
 | `gz_waves_provider_fft` | Spectral **FFT** WFE (wraps Ehukai) + source system + GUI registrar. |
-| `gz_waves_rendering` | Engine-agnostic **WaterVisual** renderer + the Ogre2 C-ABI bridge + the `water_surface` model; wires a runnable demo world. |
+| `gz_waves_rendering` | Engine-agnostic **WaterVisual** renderer + the Ogre2 C-ABI bridge + the `water_surface` model. |
+| `gz_waves_buoyancy` | The physics **consumer**: hydrostatic buoyancy under the drawn surface, for a world that runs it instead of the flat buoyancy. Its [README](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_buoyancy/README.md) has the model and its limits. |
 
-All new source files carry the **Honu Robotics** Apache-2.0 copyright header.
-
----
-
-## 1. Requirements
+## Requirements
 
 ### Functional
 
@@ -106,9 +98,7 @@ All new source files carry the **Honu Robotics** Apache-2.0 copyright header.
 - **N6 — House style + tests.** Gazebo code conventions throughout, with unit
   tests covering each package.
 
----
-
-## 2. Architecture overview
+## Architecture overview
 
 Three decoupled layers communicate **only** through one ECM component,
 `components::Wavefield`, attached to the world entity. The component carries the
@@ -146,11 +136,9 @@ serialized** — replication carries the recipe, and each consumer reconstructs
 its engine through the registry. This is what keeps the core and the renderer
 engine-agnostic (N1, N3).
 
----
+## The core contract (`gz_waves`)
 
-## 3. The core contract (`gz_waves`)
-
-### 3.1 `IWaveField` — the wave field engine interface
+### `IWaveField`: the wave field engine interface
 
 `include/gz/sim/waves/WaveSimulation.hh`. A concrete engine implements:
 
@@ -189,7 +177,7 @@ may compute it only then, so a consumer that reads the view for the heights
 `TileSize` is `{double x, double y}` (a periodic tile that starts at the world
 origin: element (i, j) is the water at (i·tile/N, j·tile/N)).
 
-### 3.2 Engine registry — token → factory
+### Engine registry: token → factory
 
 ```cpp
 using WaveEngineFactory = std::function<std::shared_ptr<IWaveField>()>;
@@ -204,24 +192,14 @@ returns `nullptr` (with a logged error) for an unknown token or a null-returning
 factory. This indirection is what lets a consumer build an engine it doesn't
 link against (the renderer's whole premise).
 
-### 3.3 `WaveParameters` — the recipe
+### `WaveParameters`: the recipe
 
 `include/gz/sim/waves/Wavefield.hh`. One struct shared by all engines; each
 engine reads the subset it understands.
 
-*Shared:* `model{"PMS"}`, `number{3}`, `period{5.0}`, `direction{0.0}`,
-`angle{0.4}`, `scale{1.1}`, `steepness{0.0}`, `phase{0.0}`, `tau{2.0}`,
-`gain{1.0}`, `gravity{9.8}` (populated from world `<gravity>`), `seaState{-1}`,
-`tilesRadius{0}` (how far WaterVisual draws the sea around each water model, in
-200 m tiles; 0 leaves the visual's own setting).
-*Gerstner-only:* `amplitude{0.0}` (CWR model).
-*FFT-only:* `tileSize{200.0}`, `gridSize{128}`, `seed{0}`, `choppiness{-1.0}`,
-`spectrum{"tma"}`, `spreading{"hasselmann"}`, `dispersion{"capillary"}`,
-`depth{100.0}`, `fetch{300.0}`, `swell{0.0}`, `troughDamping{0.0}`, and the
-band-pass filter set (`filterMinWavelength`, `filterMaxWavelength`,
-`filterSoftWidth`, `filterMin{0.0}`, `filterInvert{false}`).
+The fields, with their units and defaults, are documented on the struct. `gravity` is populated from the world's `<gravity>`. The tags each engine reads are listed in the comment on its source system, [`FftWavesSystem.cc`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_provider_fft/src/FftWavesSystem.cc) and [`GerstnerWavesSystem.cc`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_provider_gerstner/src/GerstnerWavesSystem.cc).
 
-### 3.4 `Wavefield` ECM component
+### `Wavefield` ECM component
 
 `components::Wavefield` wraps `waves::WavefieldData`:
 
@@ -240,7 +218,7 @@ Serialization writes only `algorithm`, `generation`, every `params` field, and
 replicated copy is recipe-only — consumers rebuild the engine via
 `CreateWaveSimulation`, and compare `generation` to cheaply detect changes.
 
-### 3.5 `Eval` facade — null-safe queries
+### `Eval` facade: null-safe queries
 
 `include/gz/sim/waves/Eval.hh`. Free functions consumers use **instead of**
 touching `IWaveField`, so the engine type stays opaque (N3):
@@ -259,7 +237,7 @@ When `simulation` is null they return **still-water** defaults (elevation 0,
 velocity 0, normal +Z, Jacobian 1, foam 0), so a consumer that runs before the
 field exists degrades gracefully.
 
-### 3.6 Sea-state helpers
+### Sea-state helpers
 
 `SeaStateSpec { significantWaveHeight, peakPeriod, windSpeed }`,
 `SeaStateFromCode(int _code, SeaStateSpec &_out, double _g)`,
@@ -271,7 +249,7 @@ field exists degrades gracefully.
 `-1` (default/omitted) means manual via `<period>` + `<gain>`. Every other knob
 is independent and applies in both modes.
 
-### 3.7 `WavesSystemBase` — the source-plugin base
+### `WavesSystemBase`: the source-plugin base
 
 `include/gz/sim/systems/WavesSystemBase.hh`. A `System` +
 `ISystemConfigure`/`ISystemPreUpdate`/`ISystemReset` that does all the
@@ -310,9 +288,7 @@ serialization, the sea-state helpers, and the full Configure/PreUpdate/Reset +
 `set_parameters` path through a real `EntityComponentManager`, using a stub
 engine (no engine dependency, no cycle).
 
----
-
-## 4. Gerstner engine (`gz_waves_provider_gerstner`)
+## Gerstner engine (`gz_waves_provider_gerstner`)
 
 - **Engine** `GerstnerWaveSimulation` (`MakeGerstnerWaveField()` factory): a
   closed-form sum of up to N Gerstner components; deterministic; spatially
@@ -327,10 +303,8 @@ engine (no engine dependency, no cycle).
   snapped wavenumber.
 - **Source system** `gz-sim-waves-gerstner-system` (`GerstnerWaves : WavesSystemBase`):
   `EngineToken()` ⇒ `"gerstner"`, `EngineFactory()` ⇒ `&MakeGerstnerWaveField`.
-  Its doc block documents the Gerstner SDF surface: `<model>` (PMS/CWR),
-  `<number>`, `<period>`, `<amplitude>` (CWR), `<direction>`, `<angle>`,
-  `<scale>`, `<steepness>`, `<phase>`, `<tau>`, `<gain>`, `<sea_state>`.
-- **GUI registrar** `gz-sim-waves-gerstner-gui` (see §6.2).
+  Its doc block documents the Gerstner SDF surface.
+- **GUI registrar** `gz-sim-waves-gerstner-gui` ([GUI registrar pattern](#gui-registrar-pattern-per-engine)).
 - **Robustness.** A non-positive `<period>` is rejected (logs via `gzerr` and
   leaves the field flat) rather than dividing by zero into `NaN`/`Inf` through
   `2π/period` and the `1/ω⁵` spectrum tail.
@@ -338,11 +312,9 @@ engine (no engine dependency, no cycle).
   dispersion, sea-state scaling, serialization round-trip, the ramp, and the
   period guard.
 
----
+## Rendering (`gz_waves_rendering`)
 
-## 5. Rendering (`gz_waves_rendering`)
-
-### 5.1 `WaterVisual` — the renderer
+### `WaterVisual`: the renderer
 
 A `System` + `ISystemConfigure`/`ISystemPreUpdate`, loaded as
 `gz-sim-water-visual-system` (class `gz::sim::systems::WaterVisual`). It reads
@@ -358,11 +330,11 @@ it deliberately does **not** alias the component's `simulation`. From the code:
 > *"We deliberately do NOT alias `data.simulation`: that is a process-global
 > engine shared by every consumer (gz-sim's GuiRunner loads this system twice,
 > and the deserialize path drives the same instance on another thread). The
-> per-instance `mutex_` below cannot serialise a shared instance, so sharing it
+> per-instance `mutex_` below cannot serialize a shared instance, so sharing it
 > races `OnSceneUpdate`'s `Update()`/`Field()` on the render thread against this
 > thread — the cause of the intermittent `PreUpdate` segfault. A private
 > instance is touched only by `PreUpdate` + `OnSceneUpdate`, both under
-> `mutex_`, so it is fully serialised."*
+> `mutex_`, so it is fully serialized."*
 
 It rebuilds the private engine when `data.generation` changes, and each render
 frame pulls the grid via `Field()` and uploads it. The column-major
@@ -380,7 +352,7 @@ camera looks down on a choppy sea and what it sees, frame after frame, is
 compared with the field at each frame's time. It has to render, in software
 if there is no GPU, and is skipped when the camera gives no image.
 
-### 5.2 Engine-agnostic, via per-engine GUI registrars
+### Engine-agnostic, via per-engine GUI registrars
 
 `gz_waves_rendering` depends on **`gz_waves` only** — no engine `find_package`,
 no engine link, no engine `<depend>` (N1). Its test brings a small wave
@@ -402,19 +374,19 @@ process (loading them there yields a flat/white ocean because the factory is
 never registered). One registrar per engine the world might select; adding an
 engine never edits the rendering package.
 
-### 5.3 Ogre2 C-ABI bridge (N4)
+### Ogre2 C-ABI bridge (N4)
 
 All Ogre Next access is isolated in a **separate** `libwaves-ogre2-bridge.so`,
 loaded on demand via `dlopen`. Linking it directly would put
 `libgz-rendering-ogre2.so` in WaterVisual's `DT_NEEDED`, which collides with
 gz-rendering's own engine-plugin loader (same SONAME already in process ⇒ the
-engine never initialises and the GUI shows a default-material plane). The seam
+engine never initializes and the GUI shows a default-material plane). The seam
 is a small C-ABI: `waves_ogre2_heightmap_create` / `_upload` / `_ready` /
 `_set_tex_filtering` / `_destroy`. `HeightMapTexture` (a pimpl) calls it; the
 bridge packs (η, Dx, Dy, foam) into an `RGBA32F` GPU texture bound to the
 material's `heightMap` sampler.
 
-### 5.4 Targets, model, world
+### Targets, model, world
 
 CMake builds `waves-ogre2-bridge` and `gz-sim-water-visual-system` (the latter
 links `${CMAKE_DL_LIBS}`, not the bridge), and probes the Ogre Next header path
@@ -424,11 +396,9 @@ and the normal/skybox textures. `kai_gazebo/worlds/open_water.sdf` is wired as a
 self-contained ocean so `ros2 launch kai_bringup simulation.launch.xml` renders
 moving waves with no extra setup (R3, R7).
 
----
+## FFT engine (`gz_waves_provider_fft`)
 
-## 6. FFT engine (`gz_waves_provider_fft`)
-
-### 6.1 Engine + system
+### Engine + system
 
 **Kai vs. Ehukai.** For the FFT engine the external **Ehukai** library
 owns the wave-field *generation* across all five WFE choices: the inverse
@@ -443,7 +413,7 @@ illustrates that the `IWaveField` boundary lets an engine externalize as much or
 as little of the generation as it likes.
 
 - **Engine** `FFTWaveSimulation` (`MakeFFTWaveField()`): an inverse-FFT of an
-  empirically-modelled directional spectrum from the external **Ehukai**
+  empirically-modeled directional spectrum from the external **Ehukai**
   library (Horvath 2015, Apache-2.0). `Update` propagates the spectrum and runs
   the IFFT once per tick (cached by time, so multiple consumers share one FFT);
   output is calibrated so the RMS matches the Pierson–Moskowitz `Hs`. Periodic
@@ -480,10 +450,10 @@ as little of the generation as it likes.
   `pms`/`pm`, `jonswap`, `tma`; spreading `poscos2`/`poscossqr`, `mitsuyasu`,
   `hasselmann`, `donelanbanner`/`donelan`; dispersion `deep`,
   `finite`/`finite_depth`, `capillary`. A smooth band-pass (or notch) filter is
-  enabled by the `<filter_*>` wavelength parameters (see §8).
+  enabled by the `<filter_*>` wavelength parameters.
 - **Source system** `gz-sim-waves-fft-system` (`FftWaves : WavesSystemBase`):
   `EngineToken()` ⇒ `"fft"`. Its doc block carries the full FFT SDF table and the
-  `<sea_state>` precedence section (see §3.6 / §8). Note `<direction>` is parsed
+  `<sea_state>` precedence section. Note `<direction>` is parsed
   but not yet applied (Ehukai assumes wind along +X).
 - *Tests:* `fft_test.cc` covers finiteness/bounds, ramp-up, foam from the
   Jacobian, band-pass reshaping, spectrum selection, time evolution, `Field()`
@@ -496,7 +466,7 @@ as little of the generation as it likes.
   through `Jacobian()` and `Foam()`, after a prepared update and after a
   reconfigure.
 
-### 6.2 GUI registrar pattern (per engine)
+### GUI registrar pattern (per engine)
 
 A GUI registrar (`gz-sim-waves-<engine>-gui`) is a **bare `System` with no
 `ISystem` interface and no SDF**. It registers its factory from a **file-scope
@@ -516,7 +486,7 @@ The empty `System` body exists only so gz-sim has a plugin to load (which
 triggers the `dlopen`). Carrying no `Configure`/SDF deliberately avoids gz-sim's
 empty-plugin SDF re-parse warning.
 
-### 6.3 Ehukai dependency
+### Ehukai dependency
 
 `gz_waves_provider_fft` does `find_package(ehukai REQUIRED)` and links
 `ehukai::ehukai` (pulling in Eigen3 / TBB / Imath). Ehukai is an
@@ -526,9 +496,7 @@ skips its key, which would install Lyrical's older `ros-lyrical-ehukai`. It also
 lists the rosdep keys of Ehukai's system deps (`tbb`, and `libopenexr-dev` for
 Imath).
 
----
-
-## 7. Cross-cutting design decisions (rationale)
+## Cross-cutting design decisions (rationale)
 
 | Decision | Why |
 |----------|-----|
@@ -543,62 +511,15 @@ Imath).
 | **`generation` counter.** | Cheap change detection so consumers rebuild only on actual reconfiguration. |
 | **`WavesSystemBase` holds the plumbing.** | Each engine's source plugin is two small overrides; the SDF parse + service + throttle live once. |
 
----
+## Configuration
 
-## 8. Configuration reference
+A world loads **one** source system, which picks the engine. The `water_surface` model already loads a GUI registrar for each engine, so whichever one the world selects renders. `open_water.sdf` has the Gerstner engine as a commented `<plugin>` block.
 
-### Selecting the engine
+At run time, `/world/<name>/wave/set_parameters` takes any of the parameter names as keys. The change bumps `generation`, and consumers, `WaterVisual` included, rebuild on their own.
 
-In the world, load **one** source system and the matching GUI registrar:
+The markup and the main settings are in [Waves](../reference/plugins/waves.md) in the Reference.
 
-```xml
-<!-- server: pick the engine -->
-<plugin filename="gz-sim-waves-fft-system" name="gz::sim::systems::FftWaves">
-  <update_rate>30</update_rate>
-  <wave>
-    <sea_state>5</sea_state>   <!-- one-knob; or comment it for manual mode -->
-  </wave>
-</plugin>
-```
-
-The `water_surface` model already loads a GUI registrar for each engine, so
-whichever engine the world selects renders. `open_water.sdf` ships the
-alternative engines as commented `<plugin>` blocks — switch by commenting the
-active block and uncommenting the one you want.
-
-### Shared `<wave>` parameters (all engines)
-
-`<sea_state>` (int 0–9, default −1/off — overrides `<period>`+`<gain>`),
-`<period>` [s], `<gain>`, `<direction>` [rad], `<tau>` [s], plus `<update_rate>`
-[Hz] at plugin level. (Gerstner additionally: `<model>`, `<number>`,
-`<amplitude>`, `<angle>`, `<scale>`, `<steepness>`, `<phase>`.)
-
-### FFT-specific `<wave>` parameters
-
-| Tag | Type | Default | Meaning |
-|-----|------|---------|---------|
-| `<tile_size>` | double [m] | 200.0 | Periodic tile extent per axis. |
-| `<grid_size>` | uint | 128 | Grid samples/axis (power of two). |
-| `<seed>` | uint | 0 | Spectrum RNG seed. |
-| `<choppiness>` | double | −1.0 | Tessendorf horizontal-displacement multiplier (~[−2, 0]). |
-| `<spectrum>` | string | `tma` | `pms`, `jonswap`, `tma`. |
-| `<spreading>` | string | `hasselmann` | `poscos2`, `mitsuyasu`, `hasselmann`, `donelanbanner`. |
-| `<dispersion>` | string | `capillary` | `deep`, `finite`, `capillary`. |
-| `<depth>` | double [m] | 100 | Dispersion input. |
-| `<fetch>` | double [km] | 300 | Spectrum input. |
-| `<swell>` | double | 0 | Swell elongation. |
-| `<trough_damping>` | double [0,1] | 0 | Breaking-wave trough damping. |
-| `<filter_min_wl>` / `<filter_max_wl>` / `<filter_soft>` / `<filter_min>` / `<filter_invert>` | — | 0 / 0 / 0 / 0 / false | Band-pass (or notch) on wavelength. |
-
-### Runtime reconfiguration
-
-Call `/world/<name>/wave/set_parameters` (`gz.msgs.Param` → `gz.msgs.Boolean`)
-with any of the parameter keys (snake_case for multi-word). The change bumps
-`generation`; consumers (incl. WaterVisual) rebuild automatically.
-
----
-
-## 9. How to contribute a new wave field engine
+## How to contribute a new wave field engine
 
 A new wave field engine is a fresh `IWaveField` implementation. The renderer,
 the buoyancy consumer, and the core need **zero
@@ -607,7 +528,7 @@ changes** — you add one self-contained provider package, mirroring
 package contributes its server source plugin, its GUI registrar, and its world
 wiring.
 
-### Step 1 — Create the package
+### Step 1: Create the package
 
 ```
 gz_waves_provider_<name>/
@@ -622,7 +543,7 @@ gz_waves_provider_<name>/
 
 Use the Honu Robotics Apache-2.0 header on every file.
 
-### Step 2 — Implement `IWaveField` + a factory
+### Step 2: Implement `IWaveField` + a factory
 
 Subclass `IWaveField` (`#include "gz/sim/waves/WaveSimulation.hh"`) and implement
 `Elevation`, `ParticleVelocity`, `Normal`, `Jacobian`, `SetParameters`, `Kind()`
@@ -639,7 +560,7 @@ sea-state and ramp behavior). Export the factory:
 std::shared_ptr<IWaveField> Make<Name>WaveField();   // default-constructed engine
 ```
 
-### Step 3 — Source system (server)
+### Step 3: Source system (server)
 
 ```cpp
 #include "gz/sim/systems/WavesSystemBase.hh"
@@ -668,7 +589,7 @@ GZ_ADD_PLUGIN_ALIAS(gz::sim::systems::<Name>Waves, "gz::sim::systems::<Name>Wave
 Document your SDF parameter surface in the class doc comment (and the
 `<sea_state>` precedence note), the way the FFT/Gerstner systems do.
 
-### Step 4 — GUI registrar
+### Step 4: GUI registrar
 
 A bare `System`, **no** `ISystem`, **no** SDF; register the factory from a
 file-scope static initializer (so it runs at `dlopen`):
@@ -691,7 +612,7 @@ GZ_ADD_PLUGIN(gz::sim::systems::<Name>WavesGui, gz::sim::System)
 GZ_ADD_PLUGIN_ALIAS(gz::sim::systems::<Name>WavesGui, "gz::sim::systems::<Name>WavesGui")
 ```
 
-### Step 5 — CMake + package.xml (mirror Gerstner)
+### Step 5: CMake + package.xml (mirror Gerstner)
 
 Build **three** libraries — the engine (exported, no `GZ_ADD_PLUGIN`), the
 `-system` plugin, and the `-gui` plugin — each linking
@@ -701,13 +622,13 @@ Build **three** libraries — the engine (exported, no `GZ_ADD_PLUGIN`), the
 engine needs). See `gz_waves_provider_gerstner/CMakeLists.txt` verbatim as the
 template — copy it and rename.
 
-### Step 6 — Tests
+### Step 6: Tests
 
 Add `<name>_test.cc`: link `gz_waves::gz_waves` + your engine library, and check
 the registry route (`CreateWaveSimulation("<name>", …)` → `Kind() == "<name>"`),
 `SetParameters`/sampling, serialization round-trip, and any engine-specific math.
 
-### Step 7 — Wire it into a world
+### Step 7: Wire it into a world
 
 Add the GUI registrar next to `WaterVisual` in the `water_surface` model's
 `<visual>` (so the renderer can rebuild it):
@@ -732,43 +653,18 @@ source. Done — `WaterVisual`, buoyancy, and the core are untouched.
       each out-of-line definition/test, per-member access specifiers, Doxygen
       `\brief`/`\param`/`\return`, Honu Robotics copyright header.
 
----
+## Tests
 
-## 10. Build, run, test
-
-### Prerequisites
-
-- ROS Lyrical with Gazebo Jetty: the target platform, and currently the most
-  modern stable ROS and Gazebo combination. If your system defaults to a
-  different Gazebo version, install Gazebo Jetty before building.
-- Ehukai installed and on CMAKE_PREFIX_PATH (from HonuRobotics/ehukai),
-  required by the FFT package.
-- Remaining Gazebo dependencies via rosdep install --from-paths src --ignore-src -y.
-- A real GPU for the GUI: the Ogre2 render path does not initialise under software GL.
-- Container setup: [HonuRobotics/drydock](https://github.com/HonuRobotics/drydock)
-  provides all of the above as a Docker Compose environment.
+[Set up the workspace](../tutorials/setup.md) covers the build. A GPU is recommended for the GUI.
 
 ```bash
-# Build (Ehukai must be installed and on CMAKE_PREFIX_PATH for the FFT package)
-cd ~/kai_ws
-colcon build --merge-install
-
-# Run (FFT or Gerstner per open_water.sdf)
-source install/setup.bash
-ros2 launch kai_bringup simulation.launch.xml
-#   or directly:  gz sim -r src/gz-maritime/kai_gazebo/worlds/open_water.sdf
-
-# Tests
-./build/gz_waves/wave_core_test
-./build/gz_waves_provider_gerstner/gerstner_test
-./build/gz_waves_provider_fft/fft_test
-# the drawn sea against the wave field, through a depth camera (needs a GPU):
-colcon test --packages-select gz_waves_rendering
+colcon test --packages-select gz_waves gz_waves_provider_gerstner \
+  gz_waves_provider_fft gz_waves_rendering gz_waves_buoyancy
 ```
 
----
+`gz_waves_rendering` checks the drawn sea against the wave field through a depth camera, and is skipped when the camera gives no image.
 
-## 11. Status notes
+## Limits
 
 - `<direction>` is parsed by the FFT system but not yet applied (Ehukai
   assumes wind along +X), so the FFT sea travels towards +x in every world.
@@ -787,4 +683,4 @@ colcon test --packages-select gz_waves_rendering
   never advances it. It tags the world with the core's `WaveCoupling` tag,
   and there `gz_hydrodynamics` damps against the waves' water velocity too
   (`waves::WaterVelocity`, faded with depth). No `kai_gazebo` world runs it
-  yet.
+  yet; the BlueBoat's `blueboat_waves.sdf` does.

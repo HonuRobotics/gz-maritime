@@ -258,9 +258,7 @@ off, set its intensity to 0: it then costs nothing.
   agree.
 - **Lamps**: lights named `lamp` only, up to four, two at `<quality>low`
   (the others are lit by Ogre, with a warning); lit by Ogre's default BRDF without clear coat, and
-  with no shadows, in air too; their beams show only where something is
-  drawn behind them (the open water's background is not shaded). The
-  reference camera has no lamps. A light that is not a lamp is lit by Ogre
+  with no shadows, in air too. The reference camera has no lamps. A light that is not a lamp is lit by Ogre
   and, under water, fades with the daylight: by its depth, not over its own
   distance, so a torch 20 m down is much dimmer than a lamp there.
 - **ogre2 and GLSL only** (the pieces use GLSL's `fract`).

@@ -124,8 +124,8 @@
          neutral BlueROV2 would sink. Air (1 kg/m^3) above
          and air (1 kg/m^3) above. The interface is the FLAT z = 0 plane, not
          the wave surface: for vehicle physics the waves are visual only.
-         Coupling buoyancy to the waves is the job of the future
-         gz_waves_buoyancy consumer (WAVES_DESIGN.md §11).
+         Buoyancy that follows the waves is gz_waves_buoyancy, which this
+         world does not run (docs/explanation/buoyancy.md).
 
          This world names no vehicle. <enable_by_default> false and no
          <enable> list: the world only describes the fluid, and a link floats
