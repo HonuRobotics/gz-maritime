@@ -1,6 +1,6 @@
 # Reference
 
-Look-up tables for the launch files, the worlds, the plugins, the services and the vehicles.
+Details of the launch files, the worlds, the plugins, the services and the vehicles.
 
 - [Launch files](launch-files.md)
 - [Worlds](worlds.md)

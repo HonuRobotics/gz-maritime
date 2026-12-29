@@ -49,6 +49,8 @@ advances every step, at a cost in speed.
 </plugin>
 ```
 
+The parameters and their defaults are documented in the source, in [`WaveBuoyancy.hh`](src/systems/WaveBuoyancy.hh).
+
 Run it **instead of** `gz-maritime-buoyancy-system`, never beside it. If
 both run, the wave buoyancy leaves every link the flat buoyancy floats (it
 gives each one a `Volume` component), with an error, so nothing floats

@@ -39,9 +39,7 @@ gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
   -p 'params {key: "visibility" value {type: DOUBLE double_value: 3}}'
 ```
 
-Any element of the plugin is a key; the
-[reference](../../reference/plugins/water-optics.md#changing-the-water-while-the-simulation-runs)
-lists them.
+Most elements of the plugin are keys. The [reference](../../reference/plugins/water-optics.md#changing-the-water-while-the-simulation-runs) says how to send each kind.
 
 ## Check what the world has
 
@@ -50,8 +48,7 @@ gz topic -e -t /world/default/water_optics_info -n 1
 ```
 
 prints the water type, the visibility, and per channel the numbers a camera
-uses. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters)
-lists every element and the presets.
+uses. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters) explains the main settings and links to the full list.
 
 ## Next
 

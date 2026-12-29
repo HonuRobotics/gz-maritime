@@ -25,19 +25,9 @@ difference on the first day at sea.
 Leave an element out and that part does nothing; with none, the image is
 as rendered.
 
-| For | Set |
-|---|---|
-| Grain, as in low light or at high gain | `<noise>` |
-| A rolling shutter | `<readout_time>`, in seconds: 0.01 to 0.03 for most small cameras |
-| A video link short of bit rate | `<compression>` |
-| Dark corners | `<vignette>` |
-| A color cast | `<white_balance>` |
-| An image too dark or too bright | `<exposure>` |
+This one has grain, a rolling shutter and a video link short of bit rate. The [reference](../../reference/plugins/camera-pipeline.md) says what the other main settings do and links to the full list, with the range and the default of each.
 
-The [reference](../../reference/plugins/camera-pipeline.md) lists the range
-and default of each, the keys and what the plugin reports.
-
-For a [rolling shutter](../../explanation/optics.md#the-rolling-shutter), give the plugin the `<readout_time>` of your camera. It takes how fast the camera turns from its link, so there is nothing to wire.
+For a [rolling shutter](../../explanation/optics.md#the-rolling-shutter), give the plugin the `<readout_time>` of your camera, in seconds: 0.01 to 0.03 for most small cameras. It takes how fast the camera turns from its link, so there is nothing to wire.
 
 ## Change it while the world runs
 

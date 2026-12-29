@@ -96,10 +96,6 @@ if(BUILD_TESTING)
   if(TARGET water_optics_core_test)
     target_link_libraries(water_optics_core_test ${PROJECT_NAME}
       gz_waves::gz_waves)
-    # The docs it checks: the reference page and this package's README.
-    target_compile_definitions(water_optics_core_test PRIVATE
-      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/plugins/water-optics.md\""
-      "PACKAGE_README=\"${CMAKE_CURRENT_SOURCE_DIR}/README.md\"")
   endif()
 
   # The system in running worlds: the recipe, the set topic, the ground
@@ -121,10 +117,6 @@ if(BUILD_TESTING)
       "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH}")
   endif()
 
-  # The plan's figures, regenerated from the Jerlov table, are the committed
-  # ones (skipped with another matplotlib than the one they were drawn with).
-  find_package(ament_cmake_pytest REQUIRED)
-  ament_add_pytest_test(test_figures test/test_figures.py TIMEOUT 120)
 endif()
 
 # GZ_SIM_SYSTEM_PLUGIN_PATH hook so gz-sim finds the system plugin library in

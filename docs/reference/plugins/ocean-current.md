@@ -14,17 +14,22 @@ How the marks relate to a Hydrodynamics plugin, and how a shape is cut at the wa
 
 ## Ocean current parameters
 
-What a world says to the ocean current system.
+The world loads the ocean current system and sets the current:
 
-| Markup | Meaning |
-|---|---|
-| `<speed>`, `<direction>` | The current: m/s, and the direction it sets toward in degrees clockwise from north (90, setting east, flows toward +x). The opposite convention from the wind, which is given by where it comes from. Also keys on the ocean current topic, below. |
-| `<model>` | The current model the recipe names, `standard` by default: uniform and horizontal. A new model is one class registered under a name; nothing else changes. |
-| `<water_level>` | World z of the water's surface, 0 by default: where the load on marked shapes cuts them, and where a model that varies with depth puts the surface; `standard` does not read it. |
-| `<parameters>` | The parameters a model owns, one element each, such as `<source>`, the file of a gridded current. Opaque to the system, which only stores and replicates them; the model accepts or refuses them. A leaf is its text; an element with children or attributes of its own, such as `<layer><depth>10</depth></layer>`, is its SDF text, for the model to parse. A name that repeats is a list, numbered in order: three `<constituent>` elements are `constituent.0`, `constituent.1` and `constituent.2`. `standard` takes none. |
-| `<seed>` | For a model that draws random numbers; `standard` draws none. 1 by default, so a run repeats; 0 draws a new one each run. |
-| `<publish_rate>` | Rate of the ground truth, 10 Hz by default. |
-| `<water_density>`, `<default_drag_coefficient>` | For the load on marked shapes: 1025 kg/m³ and a drag coefficient of 1 by default. The load cuts each shape at `<water_level>`. |
+```xml
+<plugin filename="gz-maritime-ocean-current-system"
+        name="gz::sim::maritime::OceanCurrent">
+  <speed>0.5</speed>
+  <direction>90</direction>
+</plugin>
+```
+
+- `<speed>` and `<direction>` set the current. The direction is the one it sets toward, the opposite convention from the wind, which is given by where it comes from.
+- `<water_level>` is where the load on marked shapes cuts them.
+- `<model>` names the current model. The built-in `standard` is uniform and horizontal.
+- `<parameters>` holds the parameters a model of your own needs, such as the file of a gridded current. `standard` takes none.
+
+Every parameter, with its unit and default, is documented in the source, in [`OceanCurrent.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_ocean_current/src/systems/OceanCurrent.hh).
 
 Any other element is warned about and ignored, so a typo such as `<speeed>`
 does not leave slack water in silence. A `<model>` nobody registered, or one
@@ -41,11 +46,9 @@ integrates over its own extent with repeated queries.
 ## Changing the current while the simulation runs
 
 The ocean current is set in the world file and changes while the simulation
-runs on the topic `/world/default/ocean_current/set`: a `gz.msgs.Param` with
-`speed` (m/s), `direction` (degrees the current sets toward, clockwise
-from north, kept in [0, 360)) or `water_level` (m), in any combination, each
-a double or an integer; any other key is a parameter the model owns and takes
-a string or a number. The simulation launch bridges it from ROS as
+runs on the topic `/world/default/ocean_current/set`, a `gz.msgs.Param` with
+parameters as keys, such as `speed` and `direction`, in any combination.
+The simulation launch bridges it from ROS as
 `ros_gz_interfaces/msg/ParamVec`. A message is applied whole or not at all:
 one key out of range, of the wrong type, or refused by the model, and it
 changes nothing. The model itself cannot change at run time: a `model` key

@@ -2,7 +2,7 @@
 
 Set how strongly each surface echoes and how hard the image is to read, from easy to difficult to impossible, and record which object each echo came from (truth labels). Field trials offer neither, and both help in developing and evaluating perception algorithms that should be robust to changes in acoustic properties.
 
-The examples use the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md). The parameters, with a sense of scale for each, are in the [reference](../../reference/plugins/sonar.md#acoustic-properties-of-the-scene).
+The examples use the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md). The parameters are in the [reference](../../reference/plugins/sonar.md#acoustic-properties-of-the-scene).
 
 ```{figure} ../images/sonar-imaging-scene.svg
 :alt: Side and plan views of the scene: a BlueROV2 2.5 m down with its imaging sonar pitched 15° down, the 120° × 20° beam out to 15 m, and a glass float, steel cylinder, concrete block and tire on the seabed 6.5 to 9.5 m ahead

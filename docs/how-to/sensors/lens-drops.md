@@ -34,8 +34,7 @@ camera of [Add sensors](../own-vehicle/sensors.md):
 </sensor>
 ```
 
-The [reference](../../reference/plugins/lens-drops.md#lens-drops-parameters)
-lists every element.
+The [reference](../../reference/plugins/lens-drops.md#lens-drops-parameters) explains the main settings and links to the full list.
 
 The plugin is installed with the workspace, and the workspace's setup
 script tells Gazebo where to find it.
@@ -51,9 +50,7 @@ gz topic -t /world/default/model/my_boat/link/camera_sensor/sensor/camera/lens_d
   -p 'params { key: "rain_rate" value { type: DOUBLE double_value: 40 } }'
 ```
 
-From ROS, bridge the topic to `ros_gz_interfaces/msg/ParamVec`. The
-reference lists the [keys](../../reference/plugins/lens-drops.md#changing-the-drops-while-the-simulation-runs)
-and what the plugin [reports](../../reference/plugins/lens-drops.md#state).
+From ROS, bridge the topic to `ros_gz_interfaces/msg/ParamVec`. The reference covers what else [the topic takes](../../reference/plugins/lens-drops.md#changing-the-drops-while-the-simulation-runs) and what the plugin [reports](../../reference/plugins/lens-drops.md#state).
 
 ## Ground truth for perception
 

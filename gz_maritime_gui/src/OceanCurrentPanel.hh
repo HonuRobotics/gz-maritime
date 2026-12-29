@@ -47,24 +47,38 @@ namespace gz::sim::maritime_gui
   /// the slider for its speed, and the panel steps the field there, rate
   /// limited, stopping if something else moves the field.
   ///
-  /// It draws the current as a grid of blue arrows just above the water,
-  /// sampled from the recipe with OceanCurrentSampler, as a LINE_LIST marker
-  /// through MarkerManager, redrawn when the recipe changes.
+  /// It draws the current as flow trails or a grid of arrows, coloured by
+  /// speed, just above the water, sampled from the recipe with
+  /// OceanCurrentSampler, as LINE_LIST markers through MarkerManager. The
+  /// arrows are redrawn when the recipe changes.
   ///
   /// A plugin added from the menu after the world is up missed the recipe;
   /// it then asks the world's state service once.
   ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
   /// Configuration, all optional:
   ///
   /// * `<display>`: `off` (default), `arrows` or `trails`.
+  /// * `<max_speed>`: m/s of the colour map's last colour, default 1; not
+  ///   positive is warned about and ignored. The speed slider spans it, and
+  ///   further when the field is past it, and the mouse wheel over the
+  ///   compass steps a twentieth of it.
   /// * `<on_vehicles>`: draw on each vehicle the water past its hull (a
   ///   solid arrow 1 m above it, the current less the vehicle's velocity
   ///   over the ground), its track over the ground and a line along its
   ///   heading, default false.
-  /// * `<extent>`: side of the grid, m, default 40.
-  /// * `<spacing>`: between two arrows, m, default 5.
-  /// * `<center_x>`, `<center_y>`: centre of the grid, default the origin.
+  /// * `<extent>`: side of the area drawn, m, default 40, also used when
+  ///   negative.
+  /// * `<spacing>`: between two arrows, m, default 5, also used when not
+  ///   positive.
+  /// * `<center_x>`, `<center_y>`: centre of the area, default the origin.
   /// * `<scale>`: m of arrow per m/s, default 4.
+  /// * `<particles>`: how many trails, default 400.
+  /// * `<trail_length>`: points in a trail, default 8.
+  /// * `<lifetime>`: s a particle lives, at most, default 6.
+  /// * `<speedup>`: the particles move this many times the flow, default 8.
   /// * `<marker_service>`: MarkerManager's service, default `/marker`.
   class OceanCurrentPanel : public gz::sim::GuiSystem
   {

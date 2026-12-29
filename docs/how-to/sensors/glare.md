@@ -26,9 +26,7 @@ With the world's sun in front of the camera you get:
 - **flare**: the sun's glow, a streak across it, and ghosts that cross the
   image as the camera turns.
 
-`<veil>`, `<bloom>` and `<flare>` set how much of each. The
-[reference](../../reference/plugins/glare.md) lists every element, and what
-the plugin reports.
+`<veil>`, `<bloom>` and `<flare>` set how much of each. The [reference](../../reference/plugins/glare.md) covers the other main settings and what the plugin reports, and links to the full list.
 
 ## Change it while the world runs
 

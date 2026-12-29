@@ -20,7 +20,6 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -959,61 +958,6 @@ TEST(Params, SameWater)
   }
   b.waterLevel += 0.1;
   EXPECT_FALSE(water_optics::SameWater(a, b));
-}
-
-/////////////////////////////////////////////////
-// Every element the plugin reads, and every preset, is in the reference
-// docs and the README, so the docs cannot fall behind the plugin.
-TEST(Docs, EveryElementAndPresetDocumented)
-{
-  const auto read = [](const std::string &_path)
-  {
-    std::ifstream in(_path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
-  };
-  const std::string reference = read(DOCS_REFERENCE);
-  const std::string readme = read(PACKAGE_README);
-  ASSERT_FALSE(reference.empty()) << DOCS_REFERENCE;
-  ASSERT_FALSE(readme.empty()) << PACKAGE_README;
-  std::vector<std::string> tags{"jerlov", "publish_rate"};
-  for (const auto &param : water_optics::NumberParams())
-    tags.push_back(param.name);
-  for (const auto &param : water_optics::ColourParams())
-    tags.push_back(param.name);
-  // The set topic's keys, in the reference's "Changing the water" section
-  const auto section = reference.find(
-      "## Changing the water while the simulation runs\n");
-  ASSERT_NE(section, std::string::npos);
-  const std::string topic = reference.substr(section,
-      reference.find("\n## ", section + 1) - section);
-  for (const auto &tag : tags)
-  {
-    if (tag != "publish_rate")
-    {
-      EXPECT_NE(topic.find("`" + tag + "`"), std::string::npos)
-          << "'" << tag << "' is not among the set topic's keys in "
-          << DOCS_REFERENCE;
-    }
-  }
-  for (const auto &tag : tags)
-  {
-    EXPECT_NE(reference.find("`<" + tag + ">`"), std::string::npos)
-        << "<" << tag << "> is not in " << DOCS_REFERENCE;
-    EXPECT_NE(readme.find("`<" + tag + ">`"), std::string::npos)
-        << "<" << tag << "> is not in " << PACKAGE_README;
-  }
-  for (const auto &type : water_optics::JerlovTypes())
-  {
-    EXPECT_NE(reference.find("| `" + type.name + "` |"), std::string::npos)
-        << "type " << type.name << " is not in the reference's table";
-  }
-  for (const std::string topic : {"water_optics/set", "water_optics_info"})
-  {
-    EXPECT_NE(reference.find(topic), std::string::npos) << topic;
-    EXPECT_NE(readme.find(topic), std::string::npos) << topic;
-  }
 }
 
 /////////////////////////////////////////////////

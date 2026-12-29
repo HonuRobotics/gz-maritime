@@ -4,7 +4,7 @@ The wind and the ocean current are each one field on the world, and every vehicl
 
 With the `standard` models, the current is uniform and horizontal, and the wind is a mean wind with gusts that travel with it and an optional logarithmic profile with height. Each pushes on a vehicle's marked shapes with quadratic drag on their projected area. The shapes are cut at the flat water level, not at the waves.
 
-The markup, parameters and topics are in [Wind](../reference/plugins/wind.md) and [Ocean current](../reference/plugins/ocean-current.md). The code is in [gz_wind](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_wind) and [gz_ocean_current](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_ocean_current).
+The markup, main parameters and topics are in [Wind](../reference/plugins/wind.md) and [Ocean current](../reference/plugins/ocean-current.md), which link to the full list of parameters in the source. The code is in [gz_wind](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_wind) and [gz_ocean_current](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_ocean_current).
 
 ## The wind field
 

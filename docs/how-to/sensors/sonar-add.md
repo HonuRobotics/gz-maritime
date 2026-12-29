@@ -1,6 +1,6 @@
 # Add a sonar to your vehicle
 
-To put a sonar on your own vehicle, add a sensor to one of its links, load the sonar system in the world, and run the bridge that brings the data into ROS 2. The steps below add an imaging sonar, and [Sidescan and profiler](#sidescan-and-profiler) gives what differs for the other two. Every parameter, with its default and range, is in the [reference](../../reference/plugins/sonar.md#parameters).
+To put a sonar on your own vehicle, add a sensor to one of its links, load the sonar system in the world, and run the bridge that brings the data into ROS 2. The steps below add an imaging sonar, and [Sidescan and profiler](#sidescan-and-profiler) gives what differs for the other two. The [reference](../../reference/plugins/sonar.md#parameters) covers the main parameters and links to the source's full list.
 
 ## Add the sensor
 

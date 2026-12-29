@@ -2,30 +2,28 @@
 
 ## Camera pipeline parameters
 
-What the camera pipeline plugin, `gz::sim::maritime::CameraPipeline` in
-`gz-maritime-camera-effects-system`, takes. It goes inside a `camera` sensor.
+The camera pipeline plugin goes inside a `camera` sensor:
 
-| Element | Default | Range | What |
-|---|---|---|---|
-| `<readout_time>` | 0 | 0 to 0.1 s | A rolling shutter: the time from reading the first row to the last. 0 is a global shutter. |
-| `<vignette>` | 0 | 0 to 1 | How much darker the corners are than the middle. |
-| `<exposure>` | 0 | -6 to 6 stops | Each stop doubles the light. |
-| `<white_balance>` | `1 1 1` | 0 to 8 each | Gains on red, green and blue: a balance set for another light gives a cast. |
-| `<noise>` | 0 | 0 to 1 | Sensor noise: grain that grows with the square root of the light, as photon noise does, on a floor of read noise; each channel its own, new every frame. |
-| `<compression>` | 0 | 0 to 1 | How a video link short of bit rate looks: color kept per block of 8 pixels, detail quantized inside the block, and banding. |
-| `<seed>` | 1 | | Of the noise, with the sensor's name: the same camera, seed and frame times give the same noise, and two cameras never draw the same grain, whatever their seeds. |
-| `<enabled>` | true | | Draw it. |
+```xml
+<plugin filename="gz-maritime-camera-effects-system"
+        name="gz::sim::maritime::CameraPipeline">
+  <noise>0.3</noise>
+  <readout_time>0.02</readout_time>
+  <compression>0.4</compression>
+</plugin>
+```
 
-Values out of range are clamped.
+- `<noise>` adds grain, as in low light or at high gain.
+- `<readout_time>` gives a rolling shutter: the time, in seconds, to read the image from the first row to the last.
+- `<compression>` looks like a video link short of bit rate.
+- `<vignette>` darkens the corners.
+- `<exposure>` makes the image brighter or darker, in stops.
+- `<white_balance>` gives a color cast, by gains on red, green and blue.
+
+Every parameter, with its unit, default and range, is documented in the source, in [`CameraPipeline.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_camera_effects/src/systems/CameraPipeline.hh).
 
 ## Changing the pipeline while the simulation runs
 
-The topic is `.../pipeline/set`, a `gz.msgs.Param`, under the sensor's
-scoped name.
+The topic is `.../pipeline/set`, a `gz.msgs.Param`, under the sensor's scoped name. Its keys are named after the elements, such as `noise` and `compression`, except the white balance, which goes as `white_balance_r`, `white_balance_g` and `white_balance_b`. For a camera on a mount the simulation does not move, keys such as `yaw_rate` add to how fast it turns.
 
-The white balance goes as `white_balance_r`, `white_balance_g` and
-`white_balance_b`. `.../pipeline/state` reports the values and how fast
-the camera turns.
-
-The [package README](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_camera_effects)
-lists every key.
+`.../pipeline/state`, also a `gz.msgs.Param`, reports the values and how fast the camera turns. The keys of both topics are in [`CameraPipeline.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_camera_effects/src/systems/CameraPipeline.hh).

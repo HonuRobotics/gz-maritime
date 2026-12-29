@@ -18,7 +18,7 @@ It covers three documentation sites, [gz-maritime](https://github.com/HonuRoboti
 - Readers are developers. The docs link to prerequisites such as ROS 2, Gazebo and Docker rather than teaching them.
 - A fact has one home, and other pages link to it. This keeps the docs cheap to maintain and stops two pages from drifting apart.
 - The docs are guidelines for authors, not rules to enforce. A page may depart from them when that serves its reader.
-- When the code is the best reference for a detail, the docs say so and link to it rather than restating it.
+- When the source documents something, such as a plugin's parameters or a launch file's arguments, the source is the reference. The docs and the READMEs show an example and the few settings most readers need, say where the full list is, and link to it. No test reads the docs or a README.
 - The docs show a healthy project by being consistent and current. They do not address sponsors or ask for support.
 
 ## Audiences

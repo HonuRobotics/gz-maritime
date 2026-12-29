@@ -18,9 +18,7 @@
 
 #include <chrono>
 #include <cmath>
-#include <fstream>
 #include <limits>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -579,31 +577,6 @@ TEST(Optics, BlurBordersAsIfTheEdgeWentOn)
     std::cout << "sigma " << sigma << ": worst border difference " << worst
               << "\n";
     EXPECT_LT(worst, 1e-3) << "sigma " << sigma;
-  }
-}
-
-/////////////////////////////////////////////////
-// Every plugin parameter is in the reference docs and the README.
-TEST(Docs, EveryParameterDocumented)
-{
-  const auto read = [](const std::string &_path)
-  {
-    std::ifstream in(_path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
-  };
-  const std::string reference = read(DOCS_REFERENCE);
-  const std::string readme = read(PACKAGE_README);
-  ASSERT_FALSE(reference.empty());
-  ASSERT_FALSE(readme.empty());
-  for (const std::string tag : {"output_topic", "exposure", "max_gain",
-                                "white_balance", "shot_noise", "read_noise",
-                                "seed", "forward_scatter", "port",
-                                "water_index"})
-  {
-    EXPECT_NE(reference.find("`<" + tag + ">`"), std::string::npos) << tag;
-    EXPECT_NE(readme.find("`<" + tag + ">`"), std::string::npos) << tag;
   }
 }
 

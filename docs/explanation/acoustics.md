@@ -5,7 +5,7 @@ reports the direction each ping it hears came from, after the delay of the
 speed of sound, within a band and a reach, with noise. There is no
 propagation model: no bending, no reverberation, no waveform.
 
-The code and its full list of tags are in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md).
+The code is in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md), and the settings are in [Acoustics](../reference/plugins/acoustics.md) in the Reference.
 
 ## Pingers in the world, receivers on vehicles
 

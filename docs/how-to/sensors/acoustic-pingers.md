@@ -20,7 +20,7 @@ read by plain XML tools should declare the prefix on its root,
 `xmlns:experimental="http://sdformat.org/schemas/experimental"`.
 
 A pinger can also go on any link of your own model, a buoy, a mooring or a
-vehicle, with the plugin directly; its settings are in [Pinger settings](../../reference/plugins/acoustics.md#pinger-settings).
+vehicle, with the plugin directly; an example and its main settings are in [Pinger settings](../../reference/plugins/acoustics.md#pinger-settings).
 
 ## Give your vehicle a receiver
 

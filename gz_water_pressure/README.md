@@ -27,15 +27,14 @@ One library, `gz-maritime-water-pressure-system`, holds both parts:
 ```xml
 <plugin filename="gz-maritime-water-pressure-system"
         name="gz::sim::maritime::WaterPressure">
-  <density>1000</density>                    <!-- kg/m^3, default 1000 -->
-  <surface_z>0</surface_z>                   <!-- m, world z, default 0 -->
-  <surface_pressure>101325</surface_pressure>  <!-- Pa, default 101325 -->
+  <density>1000</density>                      <!-- kg/m^3 -->
+  <surface_z>0</surface_z>                     <!-- m, world z -->
+  <surface_pressure>101325</surface_pressure>  <!-- Pa -->
 </plugin>
 ```
 
-Every parameter is optional. Sea water is about 1025 kg/m^3. A value that
-is not a finite number, or a density that is not above zero, is an error
-that names the parameter, and its default stays. Load the system once per
+Every parameter is optional. Their defaults, and what happens to a bad value, are documented in the source, in [`WaterPressure.hh`](src/systems/WaterPressure.hh).
+Load the system once per
 world: a second copy publishes every reading again, on the same topic, and
 is warned about.
 
@@ -66,16 +65,7 @@ and models spawned while the world runs included. Each reading is a
 deviation of the noise squared, 0 without noise) and a header with the
 simulation time and the frame id.
 
-* `<topic>` defaults to the scoped name of the sensor with `/water_pressure`
-  after it, and `<frame_id>` to `model::link::sensor`.
-* `<update_rate>` is in Hz of simulation time; 0, the default, is a reading
-  every step.
-* `<noise>` is the same block every Gazebo sensor takes, applied to the
-  pressure in pascals. It draws from the generator `gz sim --seed` seeds.
-* A sensor publishes only while somebody listens to its topic, in Gazebo
-  or through a bridge; with nobody listening it publishes nothing and costs
-  nothing. A new subscriber gets a reading at the next step, then at the
-  sensor's rate. `<always_on>` changes nothing.
+The sensor's elements and their defaults are documented in [`WaterPressure.hh`](src/systems/WaterPressure.hh) too. A sensor publishes only while somebody listens to its topic, in Gazebo or through a bridge.
 
 For ROS, bridge the topic from `gz.msgs.FluidPressure` to
 `sensor_msgs/msg/FluidPressure`:

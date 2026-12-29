@@ -38,7 +38,7 @@ flowchart TB
 
 ## The simulation part
 
-Run on its own it gives you the ocean and nothing else. Its arguments are in
+Run on its own it gives you the ocean and nothing else. Its main arguments are in
 [Launch files](../../reference/launch-files.md#kai_bringup-simulationlaunchxml).
 
 ## Spawn an instance
@@ -70,7 +70,7 @@ into the simulation's container, `ros_gz_container`, from wherever the
 command is run, and the command returns once the model is in. The nodes
 stay up in the container and go down with the simulation.
 
-The arguments are in
+The main arguments, and how to list them all, are in
 [Launch files](../../reference/launch-files.md#kai_bringup-spawn_vehiclelaunchxml).
 A vehicle that writes its files with a script of its own is spawned with
 `generator:=` instead ([Other vehicles](#other-vehicles)).

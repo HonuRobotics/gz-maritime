@@ -2,28 +2,26 @@
 
 ## Glare parameters
 
-What the glare plugin, `gz::sim::maritime::CameraGlare` in
-`gz-maritime-camera-effects-system`, takes. It goes inside a `camera` sensor.
+The glare plugin goes inside a `camera` sensor:
 
-| Element | Default | Range | What |
-|---|---|---|---|
-| `<veil>` | 0.35 | 0 to 1 | Veiling glare: the haze the sun throws over the whole image, most around the sun, more the nearer the sun is to the lens's axis. |
-| `<bloom>` | 0.5 | 0 to 1 | How much the brightest parts of the image bleed into what is next to them. A wide bright area keeps its level: its edge glows. It needs no sun. |
-| `<flare>` | 0.4 | 0 to 1 | The sun's glow, the streak across it, and the ghosts on the line through the middle of the image. |
-| `<threshold>` | 0.8 | 0.1 to 1 | What counts as bright for the bloom, of full white. |
-| `<sun>` | | | The name of the light that is the sun. Default: the world's first directional light that is on. |
-| `<enabled>` | true | | Draw it. |
+```xml
+<plugin filename="gz-maritime-camera-effects-system"
+        name="gz::sim::maritime::CameraGlare">
+  <veil>0.35</veil>
+  <bloom>0.5</bloom>
+  <flare>0.4</flare>
+</plugin>
+```
 
-Values out of range are clamped. A sun under the horizon gives no glare.
+- `<veil>` is the haze the sun throws over the whole image.
+- `<bloom>` is how much the brightest parts bleed into what is next to them. It needs no sun.
+- `<flare>` is the sun's glow, streak and ghosts.
+- `<sun>` names the light that is the sun, if it is not the world's first directional light.
+
+Every parameter, with its default and range, is documented in the source, in [`CameraGlare.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_camera_effects/src/systems/CameraGlare.hh). A sun under the horizon gives no veil and no flare.
 
 ## Changing the glare while the simulation runs
 
-The topic is `.../glare/set`, a `gz.msgs.Param`, under the sensor's scoped
-name.
+The topic is `.../glare/set`, a `gz.msgs.Param`, under the sensor's scoped name. Its keys are named after the elements, such as `flare` and `enabled`.
 
-`.../glare/state` reports where the sun is in the image (`sun_u`,
-`sun_v`), its angle off the camera's axis, and whether the pass is on the
-camera and drawing.
-
-The [package README](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_camera_effects)
-lists every key.
+`.../glare/state`, also a `gz.msgs.Param`, reports the values, where the sun is in the image, and whether the pass is on the camera and drawing. The keys of both topics are in [`CameraGlare.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_camera_effects/src/systems/CameraGlare.hh).

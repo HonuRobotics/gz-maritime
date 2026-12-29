@@ -52,6 +52,8 @@ A list, one entry per accessory:
 - `xyz` and `rpy` place the model's origin in that frame: three numbers
   each, as text (`"0 0 0.5"`) or a list (`[0, 0, 0.5]`).
 
+The list and what is done with it are documented in the source, in [`mount_accessories.py`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_bringup/scripts/mount_accessories.py).
+
 Give the list to the spawn launch, next to the vehicle's own source:
 
 ```bash

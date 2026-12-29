@@ -16,7 +16,7 @@ In a world without it, add the system and name the kind of water, by its Jerlov 
 </plugin>
 ```
 
-Coastal water is greener and murkier than ocean water. Without the system, the world has clear water. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters) lists every element and the water types.
+Coastal water is greener and murkier than ocean water. Without the system, the world has clear water. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters) explains the main settings and lists the water types.
 
 | If your water is | Try | Visibility |
 |---|---|---|
@@ -75,8 +75,7 @@ it a `<topic>`, and put the underwater camera plugin inside it:
 The far clip is where the camera stops seeing anything but water: past it,
 every pixel is the veil. Keep it beyond the water's visibility.
 
-The [reference](../../reference/plugins/underwater-camera.md#underwater-camera-parameters)
-lists every element.
+The [reference](../../reference/plugins/underwater-camera.md#underwater-camera-parameters) explains the main settings and links to the full list.
 
 ## Bridge and view its image
 
@@ -140,9 +139,9 @@ intensity of 0 costs nothing.
 ## Add more water effects
 
 - **Forward scatter** blurs what is far: `<forward_scatter>0.01</forward_scatter>`
-  in the camera plugin.
+  in the camera plugin, in a world without the `underwater_optics` model.
 - **The camera's port**: `<port>flat</port>` refracts like a flat port
-  (a narrower, magnified view).
+  (a narrower, magnified view), also without that model.
 - **Caustics** dance on a shallow seabed under waves:
   `<caustics>1</caustics>` in the water optics, with the `underwater_optics`
   model in the world.
@@ -153,6 +152,4 @@ intensity of 0 costs nothing.
 - **Marine snow**: `<marine_snow>0.2</marine_snow>` in the water optics;
   specks show in the lamps' light.
 
-The references for the [water optics](../../reference/plugins/water-optics.md#water-optics-parameters)
-and the [camera](../../reference/plugins/underwater-camera.md#underwater-camera-parameters)
-give the range, the default and the limits of each.
+The range and the default of each are in the source, in [`WaterOptics.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_water_optics/src/systems/WaterOptics.hh) and [`UnderwaterCamera.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_underwater_camera/src/systems/UnderwaterCamera.hh).

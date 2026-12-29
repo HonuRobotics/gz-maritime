@@ -24,15 +24,15 @@ and [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md).
 
 ## Launch arguments
 
-For `sim.launch.xml`:
+```bash
+ros2 launch kai_custom_vehicle sim.launch.xml name:=boat_a y:=2
+```
 
-| Argument | Default | What |
-|---|---|---|
-| `world` | `open_water.sdf` | World to load |
-| `gazebo_gui` | `true` | Start the Gazebo GUI |
-| `use_composition` | `true` | Run Gazebo, the bridge and the state publisher in one process |
-| `name` | `custom_usv` | Instance name: model, topic prefix, namespace and TF prefix; `rviz.launch.xml` takes it too |
-| `x`, `y`, `z`, `roll`, `pitch`, `yaw` | `0` | Spawn pose; z = 0 is the waterline |
+- `name` is the instance name; `rviz.launch.xml` takes it too.
+- `x`, `y`, `z`, `roll`, `pitch` and `yaw` set where it starts; z = 0 is the waterline.
+- `world` picks the [world](../worlds.md), and `gazebo_gui:=false` runs without the GUI.
+
+Every argument, with its default, is documented in [`sim.launch.xml`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_custom_vehicle/launch/sim.launch.xml) and listed by `ros2 launch kai_custom_vehicle sim.launch.xml --show-args`.
 
 ## Topics
 

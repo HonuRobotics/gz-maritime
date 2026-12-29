@@ -118,12 +118,8 @@ a plane that follows a receiver is caught up by those frames; while it is
 paused, a drag is redrawn at once.
 
 Colours run with frequency from orange at 25 kHz to violet at 40 kHz.
-Configuration: `<reach>`, `<pings>`, `<readings>` (all false by default),
-`<plane>` (`water`, `depth`, `receiver` or `3d`), `<plane_depth>` (m, default 5),
-`<plane_receiver>` (a receiver's topic, default the first listed; one not
-listed is said so, and the water is drawn on until it is),
-`<speed_of_sound>`, `<slow_down>`, `<max_ring_radius>`, `<ray_length>`,
-`<ray_lifetime>`, `<water_level>` and `<marker_service>`.
+The panel's configuration is documented in the source, in
+[`AcousticsPanel.hh`](src/AcousticsPanel.hh).
 
 No camera sensor sees what the panels draw, because they draw only through
 the GUI's marker service, `/marker`: the server's sensors take markers on
@@ -170,25 +166,9 @@ libraries in `lib`.
 
 ## Configuration
 
-All optional, in the plugin's element of a `<gui>` block:
+Each panel takes its configuration, all of it optional, in the plugin's element of a `<gui>` block; [Adding the panels to a world](../docs/reference/gui-panels.md#adding-the-panels-to-a-world) has examples. The elements, their units and defaults are documented in the source:
 
-| Element | Plugin | Default | Meaning |
-|---|---|---|---|
-| `<display>` | both | off | `off`, `arrows` or `trails`. |
-| `<max_speed>` | both | 1 (current), 20 (wind) | m/s of the colour map's last colour; the speed slider spans it, and further when the field is past it, and the wheel steps a twentieth of it. |
-| `<extent>` | both | 40 | Side of the area, m. |
-| `<spacing>` | both | 5 | Between two arrows, m. |
-| `<center_x>`, `<center_y>` | both | 0 | Centre of the area. |
-| `<scale>` | both | 4 (current), 0.3 (wind) | m of arrow per m/s. |
-| `<particles>` | both | 400 | How many trails. |
-| `<trail_length>` | both | 8 | Points in a trail. |
-| `<lifetime>` | both | 6 (current), 4 (wind) | s a particle lives, at most. |
-| `<speedup>` | both | 8 (current), 1 (wind) | The particles move this many times the flow. |
-| `<height>` | `WindPanel` | 3 | m above the water the wind is drawn at. |
-| `<on_vehicles>` | both | false | Draw the water or the wind each vehicle meets at its origin. |
-| `<wind_sock>x y z</wind_sock>` | `WindPanel` | none | A wind sock's pole foot; repeat it. |
-| `<sock_height>` | `WindPanel` | 3 | m, the poles' height. |
-| `<show_socks>` | `WindPanel` | true | Fly the wind socks. |
-| `<preset name dwell>` | `ScenarioPanel` | Calm, Tidal ebb, Fresh breeze, Squall | With `<current speed direction/>` and `<wind speed direction speed_gust direction_gust/>`; replaces the built in presets. |
-| `<demo>` | `ScenarioPanel` | false | Start the demo with the world. |
-| `<marker_service>` | both | `/marker` | MarkerManager's service. |
+- [`OceanCurrentPanel.hh`](src/OceanCurrentPanel.hh)
+- [`WindPanel.hh`](src/WindPanel.hh)
+- [`ScenarioPanel.hh`](src/ScenarioPanel.hh)
+- [`AcousticsPanel.hh`](src/AcousticsPanel.hh)

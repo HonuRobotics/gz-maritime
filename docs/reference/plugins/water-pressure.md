@@ -8,13 +8,19 @@ What a world says to the water pressure system,
 `surface_pressure + density * g * depth` in pascals, with `g` the world's
 gravity and `depth` below a flat, still surface; waves are ignored.
 
-| Markup | Meaning |
-|---|---|
-| `<density>` | Density of the water, kg/m³, default 1000. Sea water is about 1025. |
-| `<surface_z>` | World z of the still water surface, m, default 0. Above it a sensor reads the surface pressure. |
-| `<surface_pressure>` | Pressure of the air on the surface, Pa, default 101325. |
+```xml
+<plugin filename="gz-maritime-water-pressure-system"
+        name="gz::sim::maritime::WaterPressure">
+  <density>1000</density>
+  <surface_z>0</surface_z>
+</plugin>
+```
 
-A value that is not a finite number, or a density that is not above zero,
-is an error that names it, and its default stays. Keep the density and the
-surface in step with the world's buoyancy; nothing ties them. The sensor's
-own markup is in `gz_water_pressure`'s README.
+- `<density>` sets the density of the water, fresh or salt.
+- `<surface_z>` sets the height of the still water surface in the world. A sensor above it reads the surface pressure.
+
+Every parameter, and the elements of the sensor itself, with units and defaults, are documented in the source, in [`WaterPressure.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_water_pressure/src/systems/WaterPressure.hh).
+
+Keep the density and the
+surface in step with the world's buoyancy; nothing ties them. An example of
+the sensor is in the [gz_water_pressure README](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_water_pressure/README.md#the-sensor).

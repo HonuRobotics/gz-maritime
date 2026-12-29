@@ -90,9 +90,6 @@ if(BUILD_TESTING)
   ament_add_gtest(underwater_image_test test/underwater_image_test.cc)
   if(TARGET underwater_image_test)
     target_link_libraries(underwater_image_test ${PROJECT_NAME})
-    target_compile_definitions(underwater_image_test PRIVATE
-      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/plugins/underwater-camera.md\""
-      "PACKAGE_README=\"${CMAKE_CURRENT_SOURCE_DIR}/README.md\"")
   endif()
 
   # The validation tools: the metric, a closed loop on synthetic charts, and

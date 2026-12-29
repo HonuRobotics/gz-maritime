@@ -2,6 +2,8 @@
 
 What a sonar sensor, the sonar world system and the acoustic marks read, and what the sonars publish. How the model works is in [Sonar](../../explanation/sonar.md).
 
+The parameters are documented in the source: a sensor's in [`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh), and the world system's and the acoustic marks' in [`Sonar.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/Sonar.hh). This page shows how they are used.
+
 ## Sensor
 
 Each sonar is a gz-sensors custom sensor, the pattern `gz_wind`'s anemometer already uses: `<sensor type="custom" gz:type="imaging_sonar">`, `gz:type="sidescan_sonar"` or `gz:type="profiling_sonar"`, with the standard `<update_rate>`, `<topic>` and `<pose>`, and a `<gz:sonar>` block. Every element in the block is optional, and an empty block gives the exemplar for that type:
@@ -30,65 +32,33 @@ A vehicle described by a parts config, as the BlueROV2 and the BlueBoat are, pas
 
 ### Parameters
 
-Parameters shared by the three types. The defaults come from each type's exemplar where its documentation gives a value; "chosen" marks a value the exemplar does not document, set to something plausible.
+Most sensors set only a few of them:
 
-| Parameter | Meaning | Imaging (ECHO) | Profiling (Surveyor 240-16) | Sidescan (Omniscan 450 SS) | Typical range |
-|---|---|---|---|---|---|
-| `<update_rate>` (sensor) | Pings per second; the engine also caps it at c/2R so one ping's echoes return before the next | 10 Hz (up to 25) | 10 Hz (up to 20) | 10 Hz (up to 20) | 1 to 25 Hz |
-| `frequency` | Center frequency in Hz; sets absorption | 700 000 | 240 000 | 450 000 | 200 kHz to 2.25 MHz |
-| `horizontal_fov` | Width of the fan about the sensor's z axis, rad | 2.094 (120°) | 1.396 (80°) | 0.0087 (0.5°) | 0.5° to 140° |
-| `vertical_fov` | Thickness of the fan about the sensor's y axis, rad | 0.349 (20°) | 0.070 (4°) | 0.873 (50°) | 1° to 50° |
-| `beams` | Beams across the fan | 256 | 160 (the fan's intensity before detection; the soundings per ping are `max_soundings`) | 1 | 1 to about 1000; at most 2048 |
-| `beam_width` | Two-way −3 dB width of one beam across the fan, rad | 0.026 (1.5°) | 0.017 (1°, its angle-of-arrival resolution; 7° for `detection` `beamformed`) | the horizontal FOV | 0.25° to 3° |
-| `sidelobe_level` | First sidelobe relative to the main lobe, dB | −25 (chosen, typical of a shaded array) | −13 (chosen) | −13 (chosen) | −13 (unshaded array) to −40 (heavily shaded) |
-| `range/min`, `range/max` (or `range_min`, `range_max`) | Range window, m | 0.2, 30 | 2.5, 50 | 1 (chosen), 50 | min 0.1 to 5; max 5 to 300; 0 ≤ min < max |
-| `samples` | Range samples per beam per ping | 1024 (chosen) | 400 | 600 | 200 to 4000; at most 20 000 |
-| `pulse_length` | Transmit pulse, s; sets range resolution cτ/2 | 1e-5 (7.5 mm) | 1e-4 (chosen) | 1e-4 (chosen) | 10 to 200 µs |
-| `sound_speed` | Speed the device assumes when it converts time to range, m/s. The world's `<sound_speed>` is the truth; a difference between them biases every range, as a mis-set sonar does | the world's value | the world's value, reported in the message only, since soundings are travel times | the world's value | 1400 to 1550 |
-| `gain` | Receiver gain applied before the levels are published: a fixed value in dB, or `auto`, which puts each frame's median echo 24 dB below full scale but never clips more than its brightest 0.1 % of echoes | 52 (chosen) | 45 (chosen) | 45 (chosen) | auto, or 0 to 60 dB |
-| `gain_time_constant` | With `auto`, how quickly the gain follows the scene, s; 0 sets it from each ping alone | 0 | 0 | 1 | 0 to 5 |
-| `tvg` | Time-varied gain: `none`, `spreading` or `spreading_absorption` | spreading_absorption | none | spreading_absorption | one of the three |
-| `tvg_spreading` | The spreading term of the time-varied gain, dB per decade of range: `tvg_spreading`·log₁₀R | 30 | 30 | 30 | 20 to 40 |
-| `noise_floor` | Noise at the receiver, added before the time-varied gain and the gain, dB re the echo of a 1 m² target 1 m away on axis; higher is harder and shortens the useful range | −140 (chosen) | −150 (chosen) | −150 (chosen) | −160 (quiet) to −110 (noisy) |
-| `speckle` | Multiply each sample by the speckle factor | true | true | true | true or false |
-| `labels` | Publish the ground-truth labels topic, `<topic>/labels` | false | false | false | true or false |
-| `always_ping` | Ping with no subscriber too | false | false | false | true or false |
+- `frequency`: a higher frequency gives finer detail and fades sooner with range.
+- `horizontal_fov` and `vertical_fov`: the width and thickness of the fan, in radians.
+- `beams` and `beam_width`: how the fan is divided, and how sharp each beam is.
+- `range` (`min` and `max`): the range window.
+- `samples`: the range samples per beam. A longer window with the same samples has coarser range steps.
+- `labels`: publishes the [ground truth](#messages), which object each echo came from.
 
-Output parameters that only one type uses:
+A profiling sonar also has settings for how it finds soundings, such as `detection` and `max_soundings`.
 
-| Type | Parameter | Meaning | Default | Typical range |
-|---|---|---|---|---|
-| Imaging | `dynamic_range` | The levels below full scale that the published 8-bit image spans, dB | 60 | 40 to 80 |
-| Profiling | `detection` | How angles are found: `beamformed` (one sounding per beam) or `angle_of_arrival` (the strongest echoes, any angle) | angle_of_arrival | either |
-| Profiling | `max_soundings` | Angle-of-arrival detection: the fan's sectors, so the most soundings per ping | 20 | 10 to 40; at most 1024 |
-| Profiling | `detection_threshold` | Echo level above the noise at its range that counts as a sounding, dB; at 10, noise alone passes a few of the Surveyor's 64 000 samples a ping, at 15 practically none | 15 (chosen) | 12 to 20 |
-| Profiling | `range_noise` | Standard deviation of range at high signal-to-noise ratio, m; grows as the ratio falls | half a range step (chosen; the Surveyor's precision is not published) | 0.005 to 0.1 |
-| Profiling | `angle_noise` | Standard deviation of a sounding's angle, rad | 0.009 (0.5°, chosen) | 0.1° to 2° |
-| Profiling | `water_column` | Also publish the thin-fan intensity before detection | false | true or false |
+[`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh) lists every parameter with its unit, its default for each type and the values it allows. [`Config.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/include/gz/maritime/sonar/Config.hh) says what each does to the data, with typical values.
 
 ### Parameters that tune the image
 
-| Parameter | Effect | Easier | Harder |
-|---|---|---|---|
-| `noise_floor` | Noise at the receiver, dB; it rises with range in the image, as the time-varied gain does | −150 | −110 |
-| `gain` | A fixed gain in dB (52 by default), or `auto`, which scales each frame by its own echoes and so erases their absolute level | the default | a fixed gain too low or too high, or `auto` for a classifier |
-| `speckle` | The grain of a real sonar image | `false` | `true` |
-| `range_max` | The range window, m | close to the targets | much longer |
+- `noise_floor`: the noise at the receiver. Raising it fills the shadows and shortens the useful range.
+- `gain`: a fixed gain keeps the absolute level from ping to ping. `auto` scales each frame by its own echoes, which is easier to look at and erases that level.
+- `speckle`: the grain of a real sonar image. Turning it off makes the image easier to read.
+- `range` (`max`): a window much longer than the distance to the targets makes them harder to see.
 
 ### Advanced parameters
 
-These set how finely the engine samples the scene, not anything about the sonar, and the defaults are chosen for accuracy. Lowering them is the way to buy speed, at the cost of fidelity; see [Sonar performance](../../explanation/sonar-performance.md).
-
-| Parameter | Meaning | Imaging (ECHO) | Profiling (Surveyor 240-16) | Sidescan (Omniscan 450 SS) | Trade-off |
-|---|---|---|---|---|---|
-| `rays_per_beam` | Rays across one beam width; a whole number, at most 32 | 4 | 4 | 8 | The largest lever: the cameras' width and the work per ping scale with it. Below 4, small targets and edges fall between rays and shadows lose detail; 2 is the practical minimum |
-| `elevation_rays` | Rays across the vertical field of view, counted at a span of 2; a whole number, at most 2048 | 64 | 16 | 400 | Fewer rays leave gaps in range on surfaces seen at grazing angles, which the footprints from neighboring rays only partly fill |
-| `threads` | Most threads one ping of this sonar runs on, its own worker included; a whole number from 1 to 1024. Unset, a ping uses the whole shared pool and takes its turn at it | unset | unset | unset | A ping waits its turn behind any other sonar's ping, which for a sidescan or profiler beside an imaging sonar is far longer than its own work; 1 keeps the ping on the sonar's own worker and never waits, which suits those small fans, and is slow for an imaging sonar |
-| `elevation_span` | How far the rays reach out of the fan, in half-widths of the vertical beam; the ray count scales with it. From 0.1 to 10, with `vertical_fov` times `elevation_span` under 170° | 3 | 2 | 2 | Wider shows more of the faint seabed below the beam; 3 costs about 50 % more rays than 2 |
+`rays_per_beam`, `elevation_rays`, `elevation_span` and `threads` set how finely the engine samples the scene, not anything about the sonar, and the defaults are chosen for accuracy. Lowering them is the way to buy speed, at the cost of fidelity. `rays_per_beam` is the largest lever. The trade-off of each is in [`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh), and what a sonar costs is in [Sonar performance](../../explanation/sonar-performance.md).
 
 ### Limits and errors
 
-The reader is strict. Every value except `water_column` is checked when the sensor loads, and a sensor with a bad one is refused with an error that names it, while the rest of the world runs: a value that is not a finite number (or `true` or `false` for a flag), a count that is not a whole number from 1 to its limit above, a range window without 0 ≤ min < max, or a number outside its range. Angles are in radians: `horizontal_fov` from 0.0001 to 2π, `vertical_fov` and `beam_width` from 0.0001 to π, `angle_noise` up to π/2, so a field of view given in degrees is refused rather than read as nineteen turns. `elevation_span` is from 0.1 to 10, and `vertical_fov` times `elevation_span` stays under 170°. `frequency` is from 1 kHz to 10 MHz, `range/max` from 0.1 m to 10 km, `pulse_length` from 0.1 µs to 0.1 s, `sound_speed` from 1300 to 1700 m/s, and levels within 300 dB of zero. The values together are then sized up before anything is built: the fan (horizontal field of view plus four beam widths) may not pass a full circle, and may have at most 32 768 azimuth columns of rays, 2 million rays and 33 million column samples (columns times `samples`); the cameras that draw it may be at most six, 8192 pixels a side and 67 million pixels in all. The error says which limit and which parameters to reduce. An element it does not know is ignored with a warning, since it is most likely a misspelling.
+The reader is strict. A sensor with a bad value is refused with an error that names it, while the rest of the world runs. Angles are in radians, so a field of view given in degrees is refused. A sonar whose values together ask for too large a fan or camera is refused too, and the error says which limit and which parameters to reduce. An element it does not know is ignored with a warning, since it is most likely a misspelling. The limits are in [`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh).
 
 ## World system
 
@@ -133,26 +103,17 @@ Three kinds of surface return no echo at all: the water surface drawn by `gz_wav
 </plugin>
 ```
 
-The values are illustrative, not calibrated. The shipped worlds use −27 dB for their sandy seabeds, Mackenzie's figure, which is darker than the APL-UW handbook's sand (below).
-
-The full set of acoustic properties, with a sense of scale for each. The figures are order-of-magnitude guides for choosing values, to be checked against the cited sources before anything is calibrated.
+The values are illustrative, not calibrated. The shipped worlds use −27 dB for their sandy seabeds, Mackenzie's figure.
 
 On a visual or a model:
 
-- `gz:acoustic_lambert`: diffuse backscatter strength, 10 log₁₀ μ, in dB. Lambert-equivalent values for the generic bottom types of [APL-UW TR 9407](https://apps.dtic.mil/sti/pdfs/ADB199453.pdf) (1994; approved for public release in 1997) (Table 3, pp. IV-23 to IV-25, and Figure 2, p. IV-26), read at 30 kHz and 20° grazing: about +1 dB for rough rock, −6 for rock, −10 for cobble, −13 for sandy gravel, −18 to −19 for sand and −23 to −28 for silt. The handbook covers 10 to 100 kHz, below these sonars' 240 to 700 kHz, where its values run a few dB stronger, so applying them here is an extrapolation. The built-in default for objects is −20 dB.
-- `gz:acoustic_specular`: strength of the glint near normal incidence, 10 log₁₀ R², in dB, with R the reflection coefficient at normal incidence, which the impedance contrast between water and the surface sets (APL-UW TR 9407, Eq. 37, p. IV-27). From about −20 dB, a faint glint off a rough surface, to around 0 dB for smooth, hard surfaces such as glass, metal plate or concrete; at 0 dB a sphere has the target strength of a rigid one, so the 0.2 m glass float at −3 dB is about −23 dB. Off unless set.
-- `gz:acoustic_specular_width`: angular width of that glint, in radians ([Jackson and Richardson, High-Frequency Seafloor Acoustics](https://link.springer.com/chapter/10.1007/978-0-387-36945-7_6)). From 0.02 to 0.03 (1 to 2°) for very smooth surfaces to 0.17 to 0.35 (10 to 20°) for rough ones; about 0.07 (4°) suits most man-made objects.
-- `gz:acoustic_transparent`: the sonar does not see this surface. `true` or `false`.
+- `gz:acoustic_lambert`: how strongly a rough surface scatters sound back, in dB.
+- `gz:acoustic_specular` and `gz:acoustic_specular_width`: the strength (dB) and angular width (radians) of a glint seen head on, as smooth, hard surfaces give ([Jackson and Richardson, High-Frequency Seafloor Acoustics](https://link.springer.com/chapter/10.1007/978-0-387-36945-7_6)).
+- `gz:acoustic_transparent`: the sonar does not see this surface.
 
-A value that is not a finite number (or not `true` or `false`, for `gz:acoustic_transparent`) is logged as an error and ignored.
+In the world's sonar system, `<seabed>` and `<default>` set the same acoustic values without the prefix, `<temperature>` and `<salinity>` set the absorption ([Francois and Garrison 1982](https://data-ww3.ifremer.fr/BIB/Francois_Garrison_JASA1982.pdf)), `<sound_speed>` sets range from travel time, and `<seed>` makes a run repeat.
 
-In the world's sonar system:
-
-- `<seabed>`: the seabed models and their Lambert and specular values, on the same scale as above.
-- `<default>`: values for any surface not otherwise set. Same scale as `gz:acoustic_lambert`; −20 dB if the world sets nothing.
-- `<temperature>`, `<salinity>`: water properties that set absorption at each sonar's frequency ([Francois and Garrison 1982](https://data-ww3.ifremer.fr/BIB/Francois_Garrison_JASA1982.pdf); [MB-System mbabsorption](https://www.ldeo.columbia.edu/res/pi/MB-System/mbweb/html/mbabsorption.html)). Temperature from 0 to 30 °C, with Singapore harbor water around 29 to 30 °C; salinity from 0 PSU (fresh) to 35 PSU (open ocean), with harbors and estuaries often 20 to 32 PSU. The resulting absorption, at 10 °C and 35 PSU, is roughly 0.03 dB/m at 100 kHz, 0.1 dB/m at 450 kHz and 0.3 dB/m at 900 kHz, rising steeply above 1 MHz.
-- `<seed>`: where every sonar's random draws start, mixed with each sensor's name and the ping number, so two sonars in one world draw differently and a run repeats. An integer; 0 by default, which is a seed like any other.
-- `<sound_speed>`: one value for the whole water column, which sets range from travel time ([speed of sound in seawater](https://en.wikipedia.org/wiki/Speed_of_sound#Seawater)). From about 1400 m/s (cold fresh water) to 1550 m/s (warm salt water); 1500 m/s is the nominal value, and warm tropical harbor water is around 1540 m/s. It is set on its own, not derived from the temperature and salinity, which set only absorption; a world that wants the two to agree sets the value they give.
+Typical values for rock, sand, glass and metal, with their sources, are on `AcousticProperties` in [`Config.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/include/gz/maritime/sonar/Config.hh); the units, defaults and limits of the world's settings are in [`Sonar.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/Sonar.hh).
 
 ## Messages
 
@@ -170,7 +131,7 @@ Inside Gazebo the sensors publish gz-transport messages of gz-maritime's own, `g
 
 ### The ROS 2 bridge
 
-No sensor publishes a point cloud. RViz has no display for the `marine_acoustic_msgs` types, so `kai_sonar_bridge` also publishes, optionally and for viewing only: the imaging sonar's data drawn as a fan and each sidescan's lines stacked into a scrolling waterfall, both as `sensor_msgs/Image` on `<topic>/view`; and the profiler's soundings as a `sensor_msgs/PointCloud2` on `<topic>/points`, in the soundings' frame, which TF places with the vehicle's pose. These are display aids built from the sensor messages, not sensor outputs. The bridge is lazy, as `ros_gz_bridge` is with `lazy`: it subscribes to a sonar's gz topic only while one of that sonar's ROS topics (the data, the view or the points) has a subscriber, and leaves it when the last one goes, so a running bridge with nobody listening in ROS is not a subscriber and the sonar does not ping for it. It checks its publishers' subscriber counts on a timer, every `subscription_heartbeat` (200 ms by default), which is how long the first ping can wait and the sonar can run on; the count is read directly, so the check does not depend on the middleware delivering matched events. `lazy:=false` subscribes from the start. While subscribed, it converts a ping only when one of its topics has a subscriber, and draws a view only when the view has one. The bridge publishes everything with a reliable QoS by default, keeping the last five messages: a reliable publisher serves both reliable subscribers, as RViz's displays are by default, and best-effort ones, as the sensor-data QoS is, where a best-effort publisher would leave a reliable subscriber with nothing. The `reliability` parameter (`reliable` or `best_effort`) and `depth` change that for the whole bridge, for a lossy link where resending a 270 kB image costs more than losing it; that case is not measured. Topics follow the vehicle's part rule, `/<vehicle>/<part name>/image` (for example `/bluerov2/sonar_forward/image`), which keeps one name per instance; the sidescan's two sides add a level, `/<vehicle>/<part>/port/image` and `/stbd/image`, and the profiler publishes `/<vehicle>/<part>/detections`.
+No sensor publishes a point cloud. RViz has no display for the `marine_acoustic_msgs` types, so `kai_sonar_bridge` also publishes, optionally and for viewing only: the imaging sonar's data drawn as a fan and each sidescan's lines stacked into a scrolling waterfall, both as `sensor_msgs/Image` on `<topic>/view`; and the profiler's soundings as a `sensor_msgs/PointCloud2` on `<topic>/points`, in the soundings' frame, which TF places with the vehicle's pose. These are display aids built from the sensor messages, not sensor outputs. The bridge is lazy, as `ros_gz_bridge` is with `lazy`: it subscribes to a sonar's gz topic only while one of that sonar's ROS topics (the data, the view or the points) has a subscriber, and leaves it when the last one goes, so a running bridge with nobody listening in ROS is not a subscriber and the sonar does not ping for it. It checks its publishers' subscriber counts on a timer, every `subscription_heartbeat` (200 ms by default), which is how long the first ping can wait and the sonar can run on; the count is read directly, so the check does not depend on the middleware delivering matched events. `lazy:=false` subscribes from the start. While subscribed, it converts a ping only when one of its topics has a subscriber, and draws a view only when the view has one. The bridge publishes everything with a reliable QoS by default: a reliable publisher serves both reliable subscribers, as RViz's displays are by default, and best-effort ones, as the sensor-data QoS is, where a best-effort publisher would leave a reliable subscriber with nothing. The `reliability` parameter (`reliable` or `best_effort`) and `depth` change that for the whole bridge, for a lossy link where resending a 270 kB image costs more than losing it; that case is not measured. The launch's arguments are listed by `ros2 launch kai_sonar_bridge sonar_bridge.launch.xml --show-args`. Topics follow the vehicle's part rule, `/<vehicle>/<part name>/image` (for example `/bluerov2/sonar_forward/image`), which keeps one name per instance; the sidescan's two sides add a level, `/<vehicle>/<part>/port/image` and `/stbd/image`, and the profiler publishes `/<vehicle>/<part>/detections`.
 
 ### Frames
 
