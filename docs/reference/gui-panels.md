@@ -2,8 +2,8 @@
 
 Four panels in the Gazebo GUI show and change the ocean current, the wind and the acoustic pingers while the simulation runs.
 
-- Ocean current and Wind, used in [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
-- Scenarios, used in [the same tutorial](../tutorials/environment/wind-and-current.md#run-the-scenarios-and-the-demo).
+- Ocean current and Wind, used in [Current](../tutorials/environment/current.md) and [Wind](../tutorials/environment/wind.md).
+- Scenarios, used in [Environmental forcing](../tutorials/environment/index.md#run-the-scenarios-and-the-demo).
 - Acoustics, used in [Locating pinger](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 ## Ocean current and Wind
@@ -62,7 +62,7 @@ height in the panel.
 
 ### On the vehicles
 
-What each arrow shows is in [See what each vehicle meets](../tutorials/environment/wind-and-current.md#see-what-each-vehicle-meets).
+What each arrow shows is in [See the current](../tutorials/environment/current.md#see-the-current) and [See the wind](../tutorials/environment/wind.md#see-the-wind).
 
 The GUI only sees the vehicles' poses, so their velocity is estimated from how
 those change. The arrows are a picture, not the forces: the hydrodynamics

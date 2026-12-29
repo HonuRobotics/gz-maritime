@@ -1,6 +1,6 @@
-# Change the sea state
+# Waves
 
-Float a BlueBoat on the waves, and change the sea state while the simulation runs. It starts from a [built workspace](../setup.md).
+Float a BlueBoat on the waves, and change them with the sea state while the simulation runs. It starts from a [built workspace](../setup.md).
 
 At the end the boat has ridden a slight sea and a rough one, and rests on still water.
 
@@ -45,8 +45,10 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
 
 In these worlds vehicles float on the flat water level, so the waves pass through the hulls instead of lifting the boats. That is expected for now; see [Waves and physics today](../../explanation/waves.md#waves-and-physics-today).
 
+To start a world at a sea state of your own, see [Before a run: the world file](index.md#before-a-run-the-world-file).
+
 Next:
 
-- [Change and see the wind and the current](wind-and-current.md)
+- [Wind](wind.md)
 - [Waves](../../explanation/waves.md): the wave models and their limits.
 - [Launch and worlds](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/running.html#on-the-waves): how the BlueBoat rides the waves.

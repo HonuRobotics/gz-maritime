@@ -7,7 +7,7 @@ and show the water and the wind each vehicle meets; the wind panel also
 flies wind socks. `ScenarioPanel` steers both fields to named conditions
 and runs a demo. `AcousticsPanel` shows the acoustic pingers and what the
 receivers hear, and switches the pingers (see below). How to use them is in the
-docs, [Change and see the wind and the current](../docs/tutorials/environment/wind-and-current.md).
+docs, [Environmental forcing](../docs/tutorials/environment/index.md).
 
 ## What they do
 

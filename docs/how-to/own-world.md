@@ -129,7 +129,7 @@ the current; to set one, change the values in your copy:
 
 `<speed>` is in m/s and `<direction>` is the direction it sets toward, in
 degrees clockwise from north: 90 sets east. To change it while the world
-runs, see [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
+runs, see [Current](../tutorials/environment/current.md).
 
 ### Include the default model
 
