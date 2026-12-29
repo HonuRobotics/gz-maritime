@@ -3,9 +3,9 @@
 Maritime simulation of multi-domain vehicles for Gazebo and ROS 2.
 
 ```{figure} images/home.jpg
-:alt: Three BlueBoats riding the swell of the gulf of La Spezia, the city and its hills behind
+:alt: Seven labeled pictures from the simulator. The largest shows two BlueBoats, a BlueROV2 just below the surface and an X500 drone together at Marina Bay. Below it are a RobotX course with buoys, a BlueBoat on rough water, trails of wind and current over the sea, a BlueROV2 beside a shipwreck under water, an imaging sonar's fan, and a sidescan sonar image of the shipwreck
 
-Three BlueBoats riding the waves in the gulf of La Spezia, at sea state 3.
+Vehicles at Marina Bay, and below them, scenes and sensor output from the worlds and tutorials in these docs.
 ```
 
 Gz Maritime is a general-purpose maritime simulation project. It simulates UxVs, alone or together in one world, along with the conditions they operate in: e.g, waves, wind, current and underwater visibility. It comes with worlds, example vehicles, sensor plugins and the launch files that connect them to ROS 2.
