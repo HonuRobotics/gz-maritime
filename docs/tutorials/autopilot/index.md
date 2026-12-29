@@ -1,11 +1,11 @@
 # Autopilots
 
-Every vehicle here can be controlled without an autopilot.  An autopilot, such as ArduPilot or PX4, is the most common method of control for most of the embodied hardware for many of the platforms used in this simulation.  These tutorials demonstrate how to integrate autopilot control (software in the loop, SITL) to mimic these autopilot-based solutions. 
+An autopilot, such as ArduPilot or PX4, is a common method of control for most of the embodied hardware for many of the platforms used in this simulation.  These tutorials demonstrate how to integrate autopilot control (software in the loop, SITL) to mimic these autopilot-based solutions. 
 
 
 ## ArduPilot
 
-One installation serves the BlueBoat, the BlueROV2 and the X500.
+One installation serves the BlueBoat USV, the BlueROV2 UUV and the X500 UAV.
 
 1. [Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md)
 2. Then any of:
