@@ -140,6 +140,7 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
 The waves pass through the hulls instead of lifting the boats. That is
 expected for now: see
 [Waves and physics today](../explanation/waves.md#waves-and-physics-today).
+[Change the sea state](environment/sea-state.md) floats a BlueBoat on the waves.
 
 ## Next
 

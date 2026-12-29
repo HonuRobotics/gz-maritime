@@ -1,0 +1,44 @@
+# Change the sea state
+
+Float a BlueBoat on the waves, and change the sea state while the simulation runs. It starts from a [built workspace](../setup.md).
+
+At the end the boat has ridden a slight sea and a rough one, and rests on still water.
+
+Run every command in a terminal where you sourced `~/maritime_ws/install/setup.bash`.
+
+## 1. Start the boat on the waves
+
+```bash
+ros2 launch blueboat_gazebo sim.launch.xml \
+  world:=$(ros2 pkg prefix --share blueboat_gazebo)/worlds/blueboat_waves.sdf
+```
+
+The world starts at sea state 3, a slight sea. The boat heaves, pitches and rolls with the waves, about 0.2 m up and down.
+
+## 2. Make it rougher
+
+From a second terminal, set sea state 5, a rough sea:
+
+```bash
+gz service -s /world/blueboat_waves/wave/set_parameters --reqtype gz.msgs.Param \
+  --reptype gz.msgs.Boolean --timeout 2000 \
+  --req 'params {key: "sea_state" value {type: INT32 int_value: 5}}'
+```
+
+The service replies `data: true` and the waves build over a few seconds. The boat now moves nearly 1 m up and down.
+
+## 3. Return to still water
+
+Send the same command with `int_value: 0`. The sea flattens and the boat comes to rest at its waterline.
+
+The sea state is a WMO code from 0 to 9. In this world, use 0 to 6; past 6 the waves come out smaller than the code says.
+
+## In the other worlds
+
+The command works in the [worlds with a drawn sea](../../reference/worlds.md), with `default` in place of `blueboat_waves` in the service name. In those worlds vehicles float on the flat water level, so the waves pass through the hulls; see [Waves and physics today](../../explanation/waves.md#waves-and-physics-today).
+
+## Next
+
+- [Change and see the wind and the current](wind-and-current.md)
+- [Waves](../../explanation/waves.md): the wave models and their limits.
+- [Launch and worlds](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/running.html#on-the-waves): how the BlueBoat rides the waves.
