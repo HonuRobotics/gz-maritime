@@ -127,3 +127,11 @@ turns, each row sees the world a little later: turning sideways, what
 stands upright leans; pitching, the image stretches or squeezes up and
 down; rolling, straight lines bend. The camera pipeline plugin takes how fast the camera
 turns from its link ([A real camera's image](../how-to/sensors/camera-pipeline.md)).
+
+## Sources
+
+- Jerlov, N. G. (1976). *Marine Optics*. The classification of natural waters.
+- Solonenko, M. G. and Mobley, C. D. (2015). Inherent optical properties of Jerlov water types. *Applied Optics* 54(17), 5392–5401, [doi:10.1364/AO.54.005392](https://doi.org/10.1364/AO.54.005392). The coefficients of each type.
+- Williamson, C. A. and Hollins, R. C. (2022). *Applied Optics* 61, 9951, [doi:10.1364/AO.470464](https://doi.org/10.1364/AO.470464). Used with Jerlov (1976) for the red value of type `5C`, whose row is corrupted in the printed 2015 paper.
+- Akkaynak, D. and Treibitz, T. (2018). A revised underwater image formation model. *CVPR*. The image formation model.
+- Zaneveld, J. R. V. and Pegau, W. S. (2003). Robust underwater visibility parameter. *Optics Express* 11(23), 2997–3009. How the visibility follows from the attenuation.

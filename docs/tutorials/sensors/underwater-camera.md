@@ -15,7 +15,9 @@ charts at 0.5 to 16 m in front of a camera, to see each water type:
 gz sim -r underwater_camera_demo.sdf
 ```
 
-The water is coastal, Jerlov type `3C`. The GUI shows the plain image in its "Camera in air" panel and
+The water is coastal, type `3C` in the Jerlov classification, which oceanographers use to sort natural waters by how clear they are. The [reference](../../reference/plugins/water-optics.md#water-optics-parameters) lists the types, and [Underwater optics and cameras](../../explanation/optics.md#seeing-through-the-water) explains how the camera uses them.
+
+The GUI shows the plain image in its "Camera in air" panel and
 what the camera sees through the water in "Camera under water": the camera publishes
 `demo/camera/underwater/image` beside the plain `demo/camera/image`.
 
