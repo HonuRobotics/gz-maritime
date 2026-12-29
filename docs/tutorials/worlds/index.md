@@ -1,8 +1,10 @@
 # Worlds and fleets
 
-- [Sail the competition sites](site-worlds.md)
-- [Several vehicles on one ocean](several-vehicles.md)
-- [Use your own world](../../how-to/own-world.md)
+- [Competition worlds](site-worlds.md)
+- [Multiple vehicles and domains](several-vehicles.md)
+
+
+For more details on custom worlds, see the [use your own world](../../how-to/own-world.md) how-to.
 
 ```{toctree}
 :hidden:
