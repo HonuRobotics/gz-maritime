@@ -217,8 +217,8 @@ Each runs from a world, launch files and the example scripts in the repo.
 | Walkthrough | Use cases |
 |---|---|
 | [Render a ping without Gazebo](../how-to/sensors/render-a-ping.md) (contributors) | all |
-| [Imaging (forward-looking) sonar from the ROV](../tutorials/sensors/sonar-imaging.md) | 1, 2, 3 |
+| [Imaging sonar](../tutorials/sensors/sonar-imaging.md) | 1, 2, 3 |
 | [Add a sonar to your vehicle](../how-to/sensors/sonar-add.md) | all |
 | [Sonar features: acoustic properties and truth labels](../how-to/sensors/sonar-features.md) | 1, 3 |
-| [USV survey examples: profiling and sidescan sonar](../tutorials/sensors/sonar-survey.md): a pass over the seabed | 4 |
-| [USV survey examples: profiling and sidescan sonar](../tutorials/sensors/sonar-survey.md#map-a-shipwreck): map a shipwreck | 4 |
+| [Profiling sonar](../tutorials/sensors/sonar-profiling.md): a pass over the seabed, and mapping a shipwreck | 4 |
+| [Sidescan sonar](../tutorials/sensors/sonar-sidescan.md): the same surveys | 4 |

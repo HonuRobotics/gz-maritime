@@ -4,7 +4,7 @@ Four panels in the Gazebo GUI show and change the ocean current, the wind and th
 
 - Ocean current and Wind, used in [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
 - Scenarios, used in [the same tutorial](../tutorials/environment/wind-and-current.md#run-the-scenarios-and-the-demo).
-- Acoustics, used in [Find an acoustic pinger](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
+- Acoustics, used in [Locating pinger](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 ## Ocean current and Wind
 

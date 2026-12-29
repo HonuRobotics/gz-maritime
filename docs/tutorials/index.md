@@ -13,7 +13,7 @@ Start here, in order, from a fresh machine to driving a boat on the ocean:
 
 Then, in any order:
 
-- [Sensors](sensors/index.md): acoustic (a locator pinger, and imaging, profiling and sidescan sonar) and optical (an underwater camera).
+- [Sensors](sensors/index.md): acoustic (imaging, profiling and sidescan sonar, and a locating pinger) and optical (an underwater camera).
 - [Environmental forcing](environment/index.md): customize the sea state, the surface wind and the water current.
 - [Worlds and fleets](worlds/index.md): the competition sites, the pool, and several vehicles at once.
 - [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4, then fly a waypoint mission.

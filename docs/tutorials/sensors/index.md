@@ -2,20 +2,22 @@
 
 ## Acoustic
 
-- Acoustic locator pinger, for example the Benthos ALP-365 used in RobotX and VRX
-  - [Find an acoustic pinger](acoustic-pingers.md)
-- Imaging sonar, for example a forward-looking sonar
-  - [Imaging (forward-looking) sonar from the ROV](sonar-imaging.md)
-- Profiling sonar, for example a mapping multibeam
-  - [Soundings from a pass over the seabed](sonar-survey.md#single-pass-over-the-undulating-seabed-with-discrete-targets)
-  - [A point cloud of a shipwreck](sonar-survey.md#the-soundings-as-a-point-cloud)
-- Sidescan sonar
-  - [Sidescan over the seabed](sonar-survey.md#single-pass-over-the-undulating-seabed-with-discrete-targets)
-  - [A mosaic of a shipwreck](sonar-survey.md#the-sidescan-mosaic)
-
-The profiling and sidescan sonars share one tutorial, [USV survey examples](sonar-survey.md): a BlueBoat carries both, and one survey gives the data for each.
+- [Imaging sonar](sonar-imaging.md), for example a forward-looking sonar: four targets on the seabed, from an ROV.
+- [Profiling sonar](sonar-profiling.md), for example a mapping multibeam: soundings of the seabed and of a shipwreck, from a USV.
+- [Sidescan sonar](sonar-sidescan.md): images of the same seabed and shipwreck, from the same surveys.
+- [Locating pinger](acoustic-pingers.md), for example the Benthos ALP-365 used in RobotX and VRX: a boat finds a buoy by the sound of its pinger.
 
 To put a sonar on your own vehicle, continue with [Add a sonar to your vehicle](../../how-to/sensors/sonar-add.md).
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+sonar-imaging
+sonar-profiling
+sonar-sidescan
+acoustic-pingers
+```
 
 ## Optical
 
@@ -25,8 +27,5 @@ To put a sonar on your own vehicle, continue with [Add a sonar to your vehicle](
 :hidden:
 :maxdepth: 1
 
-acoustic-pingers
-sonar-imaging
-sonar-survey
 underwater-camera
 ```

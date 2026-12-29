@@ -1,6 +1,6 @@
 # Add an acoustic pinger and a receiver
 
-Put an acoustic pinger in your own world, and give your own vehicle a receiver that reports the direction of each ping it hears. To see both working first, run [Find an acoustic pinger](../../tutorials/sensors/acoustic-pingers.md).
+Put an acoustic pinger in your own world, and give your own vehicle a receiver that reports the direction of each ping it hears. To see both working first, run [Locating pinger](../../tutorials/sensors/acoustic-pingers.md).
 
 ## Put a pinger in a world
 

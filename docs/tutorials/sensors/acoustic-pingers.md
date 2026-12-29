@@ -1,4 +1,4 @@
-# Find an acoustic pinger
+# Locating pinger
 
 Watch a boat find a buoy by the sound of its acoustic pinger, read what its receiver hears, and switch which buoy pings. It starts from [First simulation](../first-simulation.md).
 

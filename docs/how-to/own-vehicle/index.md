@@ -91,6 +91,17 @@ is still worth it once you go further.
 4. [Add sensors](sensors.md): IMU, GPS, magnetometer and cameras.
 5. [Mount an accessory on a vehicle](accessories.md)
 
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+vehicle-description
+gazebo-composition
+spawn-and-drive
+sensors
+accessories
+```
+
 ## What the Gazebo maritime tutorials cover
 
 The Gazebo Jetty documentation has a good maritime series, worth reading
@@ -125,14 +136,3 @@ tutorial, and buoyancy and waves from these guides.
 ```
 
 Next: [Describe the vehicle](vehicle-description.md).
-
-```{toctree}
-:hidden:
-:maxdepth: 1
-
-vehicle-description
-gazebo-composition
-spawn-and-drive
-sensors
-accessories
-```

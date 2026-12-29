@@ -15,6 +15,15 @@ One installation serves the BlueBoat, the BlueROV2 and the X500.
 
 [ArduPilot with the launch, X500](../../how-to/autopilot/ardupilot-launch.md): to start ArduCopter from the project's launch file.
 
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+blueboat-ardurover
+bluerov2-ardusub
+x500-ardupilot
+```
+
 ## PX4
 
 For the X500.
@@ -23,6 +32,13 @@ For the X500.
 2. [Fly the X500 with PX4](x500-px4.md)
 
 [PX4 or ArduPilot](../../explanation/autopilots.md#px4-or-ardupilot) compares the two for the X500.
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+x500-px4
+```
 
 ## Missions
 
@@ -34,10 +50,6 @@ For the X500.
 :hidden:
 :maxdepth: 1
 
-blueboat-ardurover
-bluerov2-ardusub
-x500-ardupilot
-x500-px4
 mission-blueboat
 mission-x500-ardupilot
 mission-x500-px4
