@@ -33,9 +33,11 @@ struct AcousticProperties
   /// area and per unit solid angle at normal incidence (APL-UW TR 9407,
   /// Sec. IV.C.2, Eq. 34, p. IV-22). Lambert-equivalent values for generic
   /// bottoms (TR 9407 Table 3, pp. IV-23 to IV-25, read at 30 kHz and 20
-  /// degrees grazing): about +1 rough rock, -6 rock, -13 sandy gravel, -18
-  /// sand, -23 to -28 silt; TR 9407 stops at 100 kHz, so above it these
-  /// are an extrapolation.
+  /// degrees grazing): about +1 rough rock, -6 rock, -10 cobble, -13 sandy
+  /// gravel, -18 to -19 sand, -23 to -28 silt; TR 9407 covers 10 to 100 kHz,
+  /// below these sonars, where its values run a few dB stronger, so these
+  /// are an extrapolation. The shipped worlds use -27 for their sandy
+  /// seabeds, Mackenzie's figure.
   double lambertDb{-20.0};
 
   /// \brief Specular strength, 10 log10 R^2, dB: the square of the
@@ -49,7 +51,8 @@ struct AcousticProperties
   /// a purely diffuse surface.
   std::optional<double> specularDb;
 
-  /// \brief Angular width of the specular lobe, rad. Typically 0.02 to
+  /// \brief Angular width of the specular lobe, rad (Jackson and
+  /// Richardson, High-Frequency Seafloor Acoustics, 2007). Typically 0.02 to
   /// 0.03 for very smooth surfaces to 0.17 to 0.35 for rough ones; 0.07
   /// (4 degrees) suits most man-made objects. Larger values show the glint
   /// over a wider range of viewing angles, at a lower peak; smaller values
@@ -109,27 +112,30 @@ struct SonarConfig
   /// echoes fade sooner with range; lower ones reach farther.
   double frequency{700000.0};
 
-  /// \brief Width of the fan in azimuth, rad.
+  /// \brief Width of the fan in azimuth, rad. Typically 0.5 to 140 degrees.
   double horizontalFov{2.0944};
 
   /// \brief Thickness of the fan in elevation, rad: the -3 dB width of the
-  /// vertical beam.
+  /// vertical beam. Typically 1 to 50 degrees.
   double verticalFov{0.349};
 
   /// \brief Beams across the fan, evenly spaced; beam 0 is at the most
-  /// negative azimuth.
+  /// negative azimuth. Typically 1 (sidescan) to about 1000.
   std::size_t beams{256};
 
-  /// \brief -3 dB width of one beam across the fan, rad.
+  /// \brief Two-way -3 dB width of one beam across the fan, rad. Typically
+  /// 0.25 to 3 degrees.
   double beamWidth{0.026};
 
   /// \brief First sidelobe of the beam's intensity pattern relative to its
-  /// main lobe, dB. -13.3 is an unshaded line array.
+  /// main lobe, dB. -13.3 is an unshaded line array, -40 a heavily shaded
+  /// one.
   double sidelobeLevelDb{-13.26};
 
   /// \brief Range window, m. The window sets what is sampled: a longer
   /// rangeMax covers more but spreads the same samples thinner, and costs
-  /// more rays and engine work.
+  /// more rays and engine work. Typically 0.1 to 5 for the near end, 5 to
+  /// 300 for the far one.
   double rangeMin{0.2};
   double rangeMax{30.0};
 
@@ -165,7 +171,7 @@ struct SonarConfig
 
   /// \brief How quickly automatic gain follows the scene, s: it moves
   /// toward each ping's own gain with this time constant. 0 takes each
-  /// ping's gain as it is.
+  /// ping's gain as it is. Typically 0 to 5.
   double gainTimeConstant{0.0};
 
   /// \brief Time-varied gain.
@@ -173,7 +179,8 @@ struct SonarConfig
 
   /// \brief Spreading law of the time-varied gain, dB per decade of range:
   /// 30 for the seabed, 40 for point targets. Larger values brighten far
-  /// ranges more; smaller values leave them darker than near ones.
+  /// ranges more; smaller values leave them darker than near ones. Typically
+  /// 20 to 40.
   double tvgSpreading{30.0};
 
   /// \brief Noise at the receiver, dB re the echo of a target of 1 m^2
@@ -218,7 +225,8 @@ struct SonarConfig
   /// \brief Profiling: how angles are found.
   ProfilingDetection detection{ProfilingDetection::kAngleOfArrival};
 
-  /// \brief Profiling: most soundings per ping (angle of arrival).
+  /// \brief Profiling: most soundings per ping (angle of arrival), the
+  /// sectors the fan is cut into. Typically 10 to 40.
   std::size_t maxSoundings{20};
 
   /// \brief Profiling: level above the noise that counts, dB. Typically
@@ -230,7 +238,8 @@ struct SonarConfig
   double detectionThresholdDb{15.0};
 
   /// \brief Profiling: range noise at high signal-to-noise ratio, m; empty
-  /// for half a range sample.
+  /// for half a range sample. Grows as the ratio falls. Typically 0.005 to
+  /// 0.1.
   std::optional<double> rangeNoise;
 
   /// \brief Profiling: angle noise, rad. Typically 0.005 to 0.02 (0.3 to

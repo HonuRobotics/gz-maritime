@@ -26,8 +26,9 @@ namespace gz::sim::maritime
   class AcousticsPrivate;
 
   /// \brief The world's underwater acoustics, as behaviour: pingers ping,
-  /// receivers hear them. No propagation model, only geometry, a delay and a
-  /// few rules.
+  /// receivers hear them. The propagation model is a straight ray in an
+  /// infinite, anechoic field, with a delay, spherical spreading and a few
+  /// rules.
   ///
   /// A world system. It finds the pingers (the AcousticPinger component the
   /// `gz-maritime-acoustic-pinger-system` model plugin writes on a link) and
@@ -40,14 +41,20 @@ namespace gz::sim::maritime
   /// the speed of sound and reaches each receiver after the distance over
   /// that speed, at the receiver's position then. A receiver hears it when:
   ///
-  /// * both ends are below the water level,
+  /// * both ends are below the water level, a flat plane and not the waves,
   /// * the receiver is within the pinger's reach,
   /// * the frequency is inside the receiver's band,
+  /// * it comes from inside the receiver's field of view,
   /// * and it is not lost to the receiver's dropout near the reach.
   ///
   /// It then reports the direction the ping came from in its own frame,
-  /// with its noise and outliers. Two pings in one receiver's band that
-  /// arrive closer than the pulse length are both reported invalid.
+  /// with its noise and outliers. When a ping in the receiver's band arrives
+  /// while an earlier one still sounds, within the earlier one's pulse
+  /// length, both are reported invalid. A reading waits one pulse length
+  /// before it is published, for that check.
+  ///
+  /// The receiver's own elements, and the keys of its readings, are documented
+  /// in AcousticReceiver.hh, and the pinger's in AcousticPinger.hh.
   ///
   /// It publishes every pinger's state, as ground truth, on
   /// `/world/<world>/acoustics/pingers`: a gz.msgs.Param with one child per
@@ -57,21 +64,30 @@ namespace gz::sim::maritime
   /// At the same rate it publishes the receivers on
   /// `/world/<world>/acoustics/receivers`, one child per receiver, keys
   /// `name` (scoped, from the world), `topic`, `frame_id`, `frequency`,
-  /// `bandwidth` and `dropout_start`, so a
-  /// GUI knows which custom sensors are receivers and where they publish.
+  /// `bandwidth`, `dropout_start`, `min_elevation` and `max_elevation`. The
+  /// GUI's copy of a custom sensor loses its `gz:type`, so this is how a GUI
+  /// knows which custom sensors are receivers and where they publish.
+  ///
+  /// Bridged to ros_gz_interfaces/msg/ParamVec, the keys of both lists arrive
+  /// as `child_<i>/<key>`. While the world is paused both still go out, at the
+  /// same rate on wall time.
+  ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
   ///
   /// World plugin parameters:
   ///
-  /// * `<speed_of_sound>`: m/s, default 1500; 0 delivers every ping at once.
+  /// * `<speed_of_sound>`: m/s, default 1500; 0, or a negative value,
+  ///   delivers every ping at once.
   /// * `<water_level>`: world z of the water, default 0.
   /// * `<underwater_only>`: whether both ends must be below the water,
   ///   default true.
   /// * `<seed>`: seed of the dropouts and outliers, mixed with each
-  ///   receiver's name; 0 (default) draws a new one each run. The noise
-  ///   blocks draw from gz-math's generator, which this seed also sets when
-  ///   it is not 0.
-  /// * `<publish_rate>`: Hz of simulation time for the ground truth,
-  ///   default 1.
+  ///   receiver's scoped name; 0 (default) draws a new one each run. The noise
+  ///   blocks draw from gz-math's generator, which this seed does not touch;
+  ///   `gz sim --seed` sets that one.
+  /// * `<publish_rate>`: Hz of simulation time for the ground truth and the
+  ///   list of receivers, default 1, which a value not above zero leaves.
   class Acoustics
     : public System,
       public ISystemConfigure,

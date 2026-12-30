@@ -76,32 +76,43 @@ namespace maritime
   ///
   /// ## System Parameters
   ///
+  /// This comment is the reference for the parameters: the docs link
+  /// here.
+  ///
   /// * `<uniform_fluid_density>` sets the density of the fluid that surrounds
-  /// the buoyant object. [Units: kgm^-3]
+  /// the buoyant object. It is used over `<graded_buoyancy>` when both are set.
+  /// With neither, the density is 1000 and a warning says so. [Units: kgm^-3]
   /// * `<graded_buoyancy>` allows you to define a world where the buoyancy
   /// changes along the Z axis. An example of such a world could be if we are
   /// simulating an open ocean with its surface and under water behaviour. This
-  /// mode slices the volume of each collision mesh according to where the water
-  /// line is set. When defining a `<graded_buoyancy>` tag, one must also define
-  /// `<default_density>` and `<density_change>` tags.
+  /// mode slices the volume of each collision shape according to where the
+  /// water line is set: boxes, spheres, cylinders, capsules, ellipsoids and
+  /// cones. A mesh does not float in this mode, and is warned about once; it
+  /// floats in a uniform fluid. A `<graded_buoyancy>` tag takes
+  /// `<default_density>` and `<density_change>` tags; without a
+  /// `<density_change>` it behaves as a uniform fluid, with a warning.
   /// * `<default_density>` is the default fluid which the world should be
-  /// filled with. [Units: kgm^-3]
+  /// filled with, 1000 if not set. [Units: kgm^-3]
   /// * `<density_change>` allows you to define a new layer.
   /// * `<above_depth>` a child property of `<density_change>`. This determines
-  /// the height at which the next fluid layer should start. [Units: m]
-  /// * `<density>` the density of the fluid in this layer. [Units: kgm^-3]
+  /// the height at which the next fluid layer should start, as world z. If
+  /// missing it is 0, with a warning. [Units: m]
+  /// * `<density>` the density of the fluid in this layer. If missing it is 0,
+  /// with a warning. [Units: kgm^-3]
   /// * `<enable>` used to indicate which models will have buoyancy through
   /// their unmarked collisions. Add one enable element per model or link.
   /// This element accepts names scoped from the top level model (i.e.
-  /// `<model>::<nested_model>::<link>`). If there are no enabled entities,
-  /// all models in simulation will be affected by buoyancy. Links with
-  /// marked collisions float regardless of this list.
+  /// `<model>::<nested_model>::<link>`), with the model's name as spawned. If
+  /// there are no enabled entities, all models in simulation will be affected
+  /// by buoyancy, unless `<enable_by_default>` is false. Links with marked
+  /// collisions float regardless of this list.
   /// * `<enable_by_default>` sets whether a link that no `<enable>` element
   /// names floats through its unmarked collisions. Defaults to true when
   /// there is no `<enable>` element and false when there is one, which is
   /// exactly the behaviour of the tags above on their own. Setting it to
   /// false with no `<enable>` list gives a world that describes the fluid
-  /// and floats only the links that mark their collisions. [Type: bool]
+  /// and floats only the links that mark their collisions. Setting it to true
+  /// with a list makes the list change nothing. [Type: bool]
   ///
   /// ## Examples
   ///

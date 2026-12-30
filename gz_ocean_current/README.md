@@ -61,17 +61,7 @@ which ROS can bridge.
 </plugin>
 ```
 
-| Parameter | Default | Meaning |
-|-----------|---------|---------|
-| `<model>` | standard | The registered current model. |
-| `<speed>` | 0 | m/s. |
-| `<direction>` | 0 | Degrees clockwise from north the current sets towards: 90 sets east, towards +x. |
-| `<water_level>` | 0 | World z of the water's surface: where the load on marked shapes cuts them, and where a model that varies with depth puts the surface; `standard` does not read it. |
-| `<parameters>` | none | The parameters the model owns, one element each, such as `<source>`, the file of a gridded current. Opaque to the system, which only stores and replicates them as text; the model accepts or refuses them. A leaf is its text; an element with children or attributes of its own, such as `<layer><depth>10</depth></layer>`, is its SDF text, for the model to parse. A name that repeats is a list, numbered in order: three `<constituent>` elements are `constituent.0`, `constituent.1` and `constituent.2`. `standard` takes none. |
-| `<seed>` | 1 | Seed of anything random in a model, fixed by default so a run repeats; 0 draws a new one each run. `standard` has nothing random. |
-| `<publish_rate>` | 10 | Hz of simulation time for the ground truth. |
-| `<water_density>` | 1025 | kg/m^3, for the load on marked shapes. |
-| `<default_drag_coefficient>` | 1 | Cd for marked shapes without `gz:ocean_current_cd`. |
+The parameters, their units, defaults and ranges, are documented in the source, in [`OceanCurrent.hh`](src/systems/OceanCurrent.hh).
 
 Any other element is warned about and ignored, so a typo does not leave
 slack water in silence. The system checks the model once, at the first step
@@ -82,9 +72,8 @@ has no current and no ground truth.
 ## Changing it while the world runs
 
 The current changes on the topic `/world/<world>/ocean_current/set`, a
-`gz.msgs.Param` whose keys are parameter names: `speed`, `direction`,
-`water_level` and `seed` take a double or an integer; any other key is a
-parameter the model owns and takes a string or a number. A message is
+`gz.msgs.Param` whose keys are parameter names, such as `speed` and
+`direction`, or parameters the model owns; [`OceanCurrent.hh`](src/systems/OceanCurrent.hh) lists them with their types. A message is
 queued and applied at the next step, as a new recipe, so every consumer sees
 the change on the same step. It is applied whole or not at all: one key out
 of range, of the wrong type, or refused by the model, and it changes

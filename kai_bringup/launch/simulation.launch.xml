@@ -16,9 +16,9 @@
 <launch>
 
   <!-- Launch arguments -->
-  <arg name="world" default="open_water.sdf" description="World SDF file name (resolved via GZ_SIM_RESOURCE_PATH)"/>
-  <arg name="use_composition" default="true" description="Use composable nodes for GzServer and bridge"/>
-  <arg name="gazebo_gui" default="true" description="Launch Gazebo GUI"/>
+  <arg name="world" default="open_water.sdf" description="World file, by name on GZ_SIM_RESOURCE_PATH or as a full path"/>
+  <arg name="use_composition" default="true" description="Run the Gazebo server and the bridge as composable nodes in ros_gz_container"/>
+  <arg name="gazebo_gui" default="true" description="Launch the Gazebo GUI"/>
 
   <!-- 1. Gazebo Server (composable node). It creates ros_gz_container, which
        a vehicle's spawn launch joins with its own bridge and state publisher. -->

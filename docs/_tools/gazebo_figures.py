@@ -70,7 +70,7 @@ FIGURES = {
     'ocean': {
         # Low and looking out to the horizon: from the GUI's own, steeper
         # camera a calm sea is a flat blue field.
-        'out': DOCS / 'getting-started' / 'images' / 'open-water.jpg',
+        'out': DOCS / 'tutorials' / 'images' / 'open-water.jpg',
         'vehicles': [],
         'sea_state': 1,
         'camera': '0 0 2.5 0 0.12 0',
@@ -78,7 +78,7 @@ FIGURES = {
         'at': [10],
     },
     'first-simulation': {
-        'out': DOCS / 'getting-started' / 'images' / 'custom-usv.jpg',
+        'out': DOCS / 'tutorials' / 'images' / 'custom-usv.jpg',
         'vehicles': [('model://custom_usv', 'custom_usv')],
         'sea_state': 1,
         'camera': '1.85 -1.5 0.85 0 0.33 2.46',
@@ -98,7 +98,7 @@ FIGURES = {
     # Held just under the surface of the pool, which is clear enough to see
     # through from above.
     'bluerov2': {
-        'out': DOCS / 'vehicles' / 'images' / 'bluerov2.jpg',
+        'out': DOCS / 'reference' / 'vehicles' / 'images' / 'bluerov2.jpg',
         'world': 'aquatic_centre',
         'vehicles': [('model://bluerov2', 'bluerov2', '-20 -1.25 -0.6 0 0 0.5',
                       'static')],
@@ -110,7 +110,7 @@ FIGURES = {
     # Held in the air over the harbour at Sand Island: it has no flight
     # controller to hover on its own.
     'x500': {
-        'out': DOCS / 'vehicles' / 'images' / 'x500.jpg',
+        'out': DOCS / 'reference' / 'vehicles' / 'images' / 'x500.jpg',
         'world': 'sand_island',
         'vehicles': [('model://x500', 'x500', '60 120 3 0 0 -2.2', 'static')],
         'sea_state': 3,
@@ -123,7 +123,7 @@ FIGURES = {
     # Sea state 1, as calm as the water the site draws in the channel: the
     # site's shelter map calms only the drawn sea.
     'blueboat': {
-        'out': DOCS / 'vehicles' / 'images' / 'blueboat.jpg',
+        'out': DOCS / 'reference' / 'vehicles' / 'images' / 'blueboat.jpg',
         'world': 'sand_island',
         'vehicles': [('model://blueboat', 'blueboat', '60 120 0.05 0 0 -2.6')],
         'sea_state': 1,

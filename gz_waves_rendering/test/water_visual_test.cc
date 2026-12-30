@@ -817,14 +817,17 @@ TEST(WaterVisual, DrawsTheNewFieldWhenTheWavesChange)
   ASSERT_TRUE(sea.Loaded());
   Images images(kDepthTopic, 1.0, 2);
   ASSERT_TRUE(images.Subscribed());
-  double last = 0.0;
   for (std::size_t i = 0; i < recipes.size(); ++i)
   {
     SCOPED_TRACE(i);
     if (i > 0)
     {
       sea.SetRecipe(recipes[i]);
-      images.Restart(last + 1.0);
+      // From the server's time, not the last frame's: Wait runs another
+      // second when a frame is late, and draws the field before in it.
+      // Steps of 10 ms.
+      const double now = 0.01 * sea.Server().IterationCount().value();
+      images.Restart(now + 0.25);
     }
     const std::vector<gz::msgs::Image> frames = images.Wait(sea.Server());
     if (frames.empty())
@@ -838,7 +841,6 @@ TEST(WaterVisual, DrawsTheNewFieldWhenTheWavesChange)
     for (const gz::msgs::Image &image : frames)
     {
       const Frame frame = DepthFrame(image);
-      last = frame.time;
       gsw::Advance(field, frame.time);
       gsw::Advance(before, frame.time);
       const std::vector<gz::math::Vector3d> seen = Seen(frame);
