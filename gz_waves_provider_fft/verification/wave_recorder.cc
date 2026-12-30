@@ -18,7 +18,8 @@
 //   wave_recorder replay SEASTATE TILE GRID SEED TIMES GAUGES OUT
 //     The same at the times listed in a file.
 //
-// The spectrum is Pierson-Moskowitz. Files are raw little-endian arrays,
+// The spectrum is Pierson-Moskowitz, which a sea state picks by itself. TILE
+// and GRID may be 0, for the engine to choose. Files are raw little-endian arrays,
 // read by analyze.py.
 
 #include <cmath>
@@ -117,7 +118,6 @@ int Gauges(int _seaState, double _tile, std::size_t _grid,
            const std::string &_gauges, const std::string &_outPath)
 {
   waves::WaveParameters p;
-  p.spectrum = "pms";
   p.seaState = _seaState;
   waves::WavefieldData field;
   field.params = p;

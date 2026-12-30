@@ -2,7 +2,7 @@
 
 A semi-manual check that the FFT wave field reproduces the spectrum it is given. Repeat it when the wave generation changes. [PLAN.md](PLAN.md) has the method and [RESULTS.md](RESULTS.md) the last results.
 
-It needs the workspace built, and on the host NumPy, SciPy and Matplotlib. The recordings go to `build_wv/data` in the repository, or to `$WAVE_VERIFICATION_DATA`.
+It needs Ehukai 0.0.5 or later, the workspace built, and on the host NumPy, SciPy and Matplotlib. The recordings go to `build_wv/data` in the repository, or to `$WAVE_VERIFICATION_DATA`.
 
 ## Record, inside the ROS environment
 
@@ -17,8 +17,8 @@ cd gz_waves_provider_fft/verification
 cmake -S . -B ../../build_wv/verification
 cmake --build ../../build_wv/verification
 python3 record.py ../../build_wv/verification bins
-python3 record.py ../../build_wv/verification scaled
-python3 record.py ../../build_wv/verification shipped 0 1 3 5 7
+python3 record.py ../../build_wv/verification chosen
+python3 record.py ../../build_wv/verification fixed 0 1 3 5 7
 python3 record.py ../../build_wv/verification gazebo
 ```
 
@@ -29,8 +29,8 @@ From `gz_waves_provider_fft/verification`, on the host:
 ```bash
 python3 check_bins.py              # the spectrum inside Ehukai
 python3 analyze.py figures check   # the analysis, on known records
-python3 analyze.py figures scaled  # a tile scaled to the waves
-python3 analyze.py figures shipped # the default tile
+python3 analyze.py figures chosen  # the tile the engine chooses
+python3 analyze.py figures fixed   # a fixed 200 m tile
 python3 analyze.py figures gazebo  # Gazebo against the engine
 ```
 

@@ -15,7 +15,7 @@ import spectra
 def main():
     """Print the comparison for each sea state."""
     for state in c.STATES:
-        tile, n = c.tile_grid(state, 'scaled')
+        tile, n = c.tile_grid(state, 'chosen')
         raw = np.fromfile(c.path(f'bins_{state}.bin'), dtype=np.uint8)
         size = n * (n // 2 + 1)
         w = raw[:4 * size].view(np.float32).reshape(n, -1).astype(float)
@@ -38,9 +38,11 @@ def main():
             np.abs(density[big] / s_ref[big] - 1).max(),
             np.abs(w.ravel()[1:] / w_ref.ravel()[1:] - 1).max()))
 
-        # The amplitudes are meant to have mean square 2 x variance.
-        target = 2 * np.stack([ahead, back])
-        target[:, :, 0] *= 2  # undo the halving: each stored bin's own
+        # A cosine of variance v has a coefficient of mean square v / 2, and
+        # v where the grid stores both members of a pair (first and last kx).
+        target = np.stack([ahead, back]) / 2
+        target[:, :, 0] *= 4  # lattice() has already halved these
+        target[:, :, -1] *= 2
         total = target.sum()
         stored = (np.abs(h) ** 2).sum(axis=(1, 2, 3)) / total
         spec = c.HS[state] ** 2 / 16

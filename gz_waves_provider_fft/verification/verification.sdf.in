@@ -11,9 +11,6 @@
       <update_rate>30</update_rate>
       <wave>
         <sea_state>@sea_state@</sea_state>
-        <spectrum>pms</spectrum>
-        <tile_size>@tile@</tile_size>
-        <grid_size>@grid@</grid_size>
         <seed>@seed@</seed>
       </wave>
     </plugin>

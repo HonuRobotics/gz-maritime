@@ -10,7 +10,7 @@
 Estimate the spectrum from the recorded heights and draw the figures.
 
     python3 analyze.py OUT_DIR check            # known synthetic records
-    python3 analyze.py OUT_DIR scaled|shipped   # the engine's records
+    python3 analyze.py OUT_DIR chosen|fixed   # the engine's records
     python3 analyze.py OUT_DIR gazebo           # Gazebo against the engine
 """
 import os
@@ -184,8 +184,8 @@ def engine(out, tiles):
         mean, half = interval(np.array(est))
         np.savez(c.path(f'mean_{tiles}_{state}.npz'), w=w, mean=mean,
                  half=half, held=held, drawn=np.mean(drawn, 0))
-    if tiles == 'shipped':
-        flat = np.fromfile(c.path('shipped_0_1.bin'))
+    if tiles == 'fixed':
+        flat = np.fromfile(c.path('fixed_0_1.bin'))
         print(f'  Sea state 0: {flat.size} heights, largest |height| '
               f'{np.abs(flat).max()} m')
 
@@ -237,7 +237,7 @@ def drawn_surface(out):
         ax.plot(x, data['mean'], color=BLUE, lw=2, label='Elevation')
         ax.plot(x, data['drawn'], color=ORANGE, lw=1.4, ls='--',
                 label='Drawn surface, with chop')
-    panels('scaled', draw, 'drawn_surface', out)
+    panels('chosen', draw, 'drawn_surface', out)
 
 
 def gazebo():
@@ -266,5 +266,5 @@ if __name__ == '__main__':
     else:
         engine(folder, what)
         overview(folder, what)
-        if what == 'scaled':
+        if what == 'chosen':
             drawn_surface(folder)

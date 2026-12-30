@@ -10,7 +10,7 @@
 Record the waves, inside the ROS environment.
 
     python3 record.py BUILD_DIR bins
-    python3 record.py BUILD_DIR scaled|shipped [sea state ...]
+    python3 record.py BUILD_DIR chosen|fixed [sea state ...]
     python3 record.py BUILD_DIR gazebo
 
 Each seed runs on a core of its own, leaving two free.
@@ -60,26 +60,26 @@ def main():
     commands = []
     if what == 'bins':
         for s in states:
-            tile, grid = c.tile_grid(s, 'scaled')
-            commands.append([recorder, 'bins', repr(c.wind(s)), tile, grid, 1,
+            tile, grid = c.tile_grid(s, 'chosen')
+            commands.append([recorder, 'bins', repr(c.wind(s)), repr(tile), grid, 1,
                              c.SEEDS, c.path(f'bins_{s}.bin')])
-    elif what in ('scaled', 'shipped'):
+    elif what in ('chosen', 'fixed'):
         for s in states:
             tile, grid = c.tile_grid(s, what)
             at = gauge_file(f'gauges_{what}_{s}.txt', tile, grid)
             dt, steps = c.sampling(s) if s else (0.1, 1000)
+            ask = (0, 0) if what == 'chosen' else (tile, grid)
             for seed in range(1, (c.SEEDS if s else 1) + 1):
                 commands.append(
-                    [recorder, 'gauges', s, tile, grid, seed, c.T0, repr(dt),
+                    [recorder, 'gauges', s, *ask, seed, c.T0, repr(dt),
                      steps, at, c.path(f'{what}_{s}_{seed}.bin')])
     elif what == 'gazebo':
         here = os.path.dirname(os.path.abspath(__file__))
         template = open(os.path.join(here, 'verification.sdf.in')).read()
         for s in [0, *c.STATES]:
-            tile, grid = c.tile_grid(s, 'scaled' if s else 'shipped')
+            tile, grid = c.tile_grid(s, 'chosen')
             world = template
-            for key, value in (('sea_state', s), ('tile', tile),
-                               ('grid', grid), ('seed', 1)):
+            for key, value in (('sea_state', s), ('seed', 1)):
                 world = world.replace(f'@{key}@', str(value))
             with open(c.path(f'world_{s}.sdf'), 'w') as out:
                 out.write(world)
@@ -100,8 +100,7 @@ def main():
             new = np.any(np.diff(rows[:, 1:17], axis=0) != 0, axis=1)
             keep = np.concatenate([[True], new])
             np.savetxt(c.path(f'times_{s}.txt'), rows[keep, 0], fmt='%.17g')
-            tile, grid = c.tile_grid(s, 'scaled' if s else 'shipped')
-            commands.append([recorder, 'replay', s, tile, grid, 1,
+            commands.append([recorder, 'replay', s, 0, 0, 1,
                              c.path(f'times_{s}.txt'),
                              c.path(f'gauges_gazebo_{s}.txt'),
                              c.path(f'replay_{s}.bin')])

@@ -42,10 +42,15 @@ def peak_wavelength(state):
 
 
 def tile_grid(state, tiles):
-    """Return (tile in m, points per side) for 'scaled' or 'shipped'."""
-    if tiles == 'shipped':
+    """
+    Return (tile in m, points per side).
+
+    'chosen' is what the engine should choose for the sea state, 'fixed' the
+    tile and grid it uses without one.
+    """
+    if tiles == 'fixed' or state == 0:
         return 200.0, 128
-    return round(16 * peak_wavelength(state), 3), 256
+    return 8 * peak_wavelength(state), 256
 
 
 def sampling(state):
