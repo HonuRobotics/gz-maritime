@@ -10,8 +10,10 @@
 Estimate the spectrum from the recorded heights and draw the figures.
 
     python3 analyze.py OUT_DIR check            # known synthetic records
-    python3 analyze.py OUT_DIR chosen|fixed [pms|tma]  # the engine's records
-    python3 analyze.py OUT_DIR gazebo [pms|tma]  # Gazebo against the engine
+    python3 analyze.py OUT_DIR chosen|fixed [SPECTRUM]  # the engine's records
+    python3 analyze.py OUT_DIR gazebo [SPECTRUM]  # Gazebo against the engine
+
+SPECTRUM is pms (default), tma or jonswap.
 """
 import os
 import sys
@@ -27,7 +29,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402, I100
 
 SEGMENT = 40 * 16  # samples: 40 Tp
-LABEL = {'pms': 'PM', 'tma': 'TMA'}
+LABEL = {'pms': 'PM', 'tma': 'TMA', 'jonswap': 'JONSWAP'}
 BLUE, ORANGE, INK, MUTED, GRID = (
     '#2a78d6', '#eb6834', '#0b0b0b', '#52514e', '#e1e0d9')
 plt.rcParams.update({
@@ -185,7 +187,7 @@ def check(out):
 def engine(out, tiles, spectrum):
     """Draw the engine's records for one kind of tile."""
     tma = spectrum == 'tma'
-    gammas = c.gammas() if tma else [3.3]
+    gammas = c.gammas() if spectrum != 'pms' else [3.3]
     for state in c.STATES + ((c.DEFAULT,) if tma and tiles == 'fixed'
                              else ()):
         name = c.case(tiles, state, spectrum)
@@ -218,7 +220,7 @@ def engine(out, tiles, spectrum):
         np.savez(c.path(f'mean_{name}.npz'), w=w, mean=np.mean(est, 0),
                  half=interval(np.array(est) - specs)[1], spec=specs.mean(0),
                  held=held.mean(0), drawn=np.mean(drawn, 0))
-    if tiles == 'fixed' and not tma:
+    if tiles == 'fixed' and spectrum == 'pms':
         flat = np.fromfile(c.path('fixed_0_1.bin'))
         print(f'  Sea state 0: {flat.size} heights, largest |height| '
               f'{np.abs(flat).max()} m')
@@ -310,7 +312,8 @@ def drawn_surface(out):
 
 def gazebo(spectrum):
     """Compare Gazebo's heights with the engine's at the same times."""
-    for state in (0 if spectrum == 'pms' else c.DEFAULT, *c.STATES):
+    extra = {'pms': [0], 'tma': [c.DEFAULT]}.get(spectrum, [])
+    for state in (*extra, *c.STATES):
         name = c.case('gazebo', state, spectrum)
         rows = np.fromfile(c.path(f'{name}.bin')).reshape(-1, 33)
         times = np.atleast_1d(np.loadtxt(c.path(f'times_{name}.txt')))
@@ -337,5 +340,5 @@ if __name__ == '__main__':
         overview(folder, what, spectrum)
         if what == 'chosen' and spectrum == 'pms':
             drawn_surface(folder)
-        elif what == 'chosen':
+        elif what == 'chosen' and spectrum == 'tma':
             against_sea_state(folder)

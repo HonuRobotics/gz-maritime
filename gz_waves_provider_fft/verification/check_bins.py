@@ -9,7 +9,7 @@
 """
 Steps 1 and 2: the spectrum and the bins inside Ehukai.
 
-    python3 check_bins.py [pms|tma]
+    python3 check_bins.py [pms|tma|jonswap]
 """
 import sys
 
@@ -21,9 +21,9 @@ import spectra
 def main():
     """Print the comparison for each sea state."""
     spectrum = (sys.argv[1:] or ['pms'])[0]
-    # Ehukai draws the peak sharpening of 'tma' from the seed.
-    gammas = c.gammas() if spectrum == 'tma' else np.full(c.SEEDS, 3.3)
-    if spectrum == 'tma':
+    # Ehukai draws the peak sharpening from the seed.
+    gammas = c.gammas() if spectrum != 'pms' else np.full(c.SEEDS, 3.3)
+    if spectrum != 'pms':
         print('Peak sharpening: mean %.2f, standard deviation %.2f, %.2f to '
               '%.2f' % (gammas.mean(), gammas.std(ddof=1), gammas.min(),
                         gammas.max()))

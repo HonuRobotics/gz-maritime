@@ -22,8 +22,8 @@
 //   wave_recorder replay SPECTRUM SEASTATE TILE GRID SEED TIMES GAUGES OUT
 //     The same at the times listed in a file.
 //
-// SPECTRUM is pms or tma, and for the engine also auto, to choose by itself.
-// TILE and GRID may be 0, for the engine to choose. SEASTATE -1 is a world
+// SPECTRUM is pms, tma or jonswap, and for the engine also auto, to choose by
+// itself. TILE and GRID may be 0, for the engine to choose. SEASTATE -1 is a world
 // without a sea state. Files are raw little-endian arrays, read by analyze.py.
 
 #include <cmath>
@@ -83,7 +83,7 @@ int Gammas(char **_argv)
 /// \brief Ehukai's spectral bins and height variance, for several seeds.
 int Bins(char **_argv)
 {
-  const bool tma = std::string(_argv[2]) == "tma";
+  const std::string name = _argv[2];
   ehukai::Parametersf p;
   p.windSpeed = std::stof(_argv[3]);
   p.fetch = std::stof(_argv[4]);
@@ -92,7 +92,8 @@ int Bins(char **_argv)
   p.resolutionPowerOfTwo = static_cast<int>(std::lround(std::log2(grid)));
   // Gravity as Gazebo's worlds have it by default, not Ehukai's own 9.81.
   p.gravity = static_cast<float>(waves::WaveParameters().gravity);
-  p.spectrum.type = tma ? ehukai::kTMASpectrum :
+  p.spectrum.type = name == "tma" ? ehukai::kTMASpectrum :
+      name == "jonswap" ? ehukai::kJONSWAPSpectrum :
       ehukai::kPiersonMoskowitzSpectrum;
   const int seed0 = std::stoi(_argv[7]);
   const int seeds = std::stoi(_argv[8]);
@@ -108,11 +109,13 @@ int Bins(char **_argv)
     {
       const ehukai::PiersonMoskowitzSpectrum<float> pms(p);
       const ehukai::TMASpectrum<float> shallow(p);
+      const ehukai::JONSWAPSpectrum<float> deep(p);
       std::vector<float> density(initial.Omega.size(), 0.0f);
       for (std::size_t i = 1; i < density.size(); ++i)
       {
         const float omega = initial.Omega.cdata()[i];
-        density[i] = tma ? shallow(omega) : pms(omega);
+        density[i] = name == "tma" ? shallow(omega) :
+            name == "jonswap" ? deep(omega) : pms(omega);
       }
       Write(out, initial.Omega.cdata(), initial.Omega.size());
       Write(out, density.data(), density.size());

@@ -69,17 +69,18 @@ def specified(w, state, spectrum='pms', gamma=3.3, scaled=True):
     """
     Return the spectrum specified for a sea state.
 
-    'tma' is scaled to the Hs of the sea state, as the engine does, unless
-    scaled is False.
+    'jonswap' and 'tma' are scaled to the Hs of the sea state, as the engine
+    does, unless scaled is False.
     """
     wind = c.wind(state)
     if spectrum == 'pms':
         return pierson_moskowitz(w, wind)
-    s = tma(w, wind, gamma)
+    shape = tma if spectrum == 'tma' else jonswap
+    s = shape(w, wind, gamma)
     if scaled:
         fine = np.geomspace(0.2, 200, 20000) * 2 * np.pi / c.peak_period(
             state, spectrum)
-        s *= c.HS[state] ** 2 / 16 / np.trapz(tma(fine, wind, gamma), fine)
+        s *= c.HS[state] ** 2 / 16 / np.trapz(shape(fine, wind, gamma), fine)
     return s
 
 

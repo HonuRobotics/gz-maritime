@@ -49,10 +49,11 @@ def peak_period(state, spectrum='pms'):
     """
     Return the peak period of the spectrum, s.
 
-    For 'pms' this is the period the sea state asks for. The peak of 'tma' is
-    JONSWAP's, set by the wind and the fetch (Hasselmann et al., 1973).
+    For 'pms' this is the period the sea state asks for. The peak of 'tma'
+    is that of 'jonswap', set by the wind and the fetch (Hasselmann et al.,
+    1973).
     """
-    if spectrum == 'tma':
+    if spectrum != 'pms':
         u = wind(state)
         return 1 / (3.5 * G / u * (G * developed_fetch(u) / u ** 2) ** -0.33)
     return 2 * math.pi * wind(state) / (0.879 * G)

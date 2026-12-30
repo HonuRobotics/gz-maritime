@@ -35,6 +35,6 @@ python3 analyze.py figures fixed pms   # a fixed 200 m tile
 python3 analyze.py figures gazebo pms  # Gazebo against the engine
 ```
 
-Then the last four again with `tma`.
+Then the last four again with `tma`. For `jonswap`, the last results have only `bins`, `chosen` and `gazebo`.
 
 `check` should show agreement in its first figure and an offset in its second. If it does not, the analysis is broken and the other figures mean nothing.

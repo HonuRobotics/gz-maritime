@@ -9,9 +9,9 @@
 """
 Record the waves, inside the ROS environment.
 
-    python3 record.py BUILD_DIR pms|tma bins
-    python3 record.py BUILD_DIR pms|tma chosen|fixed [sea state ...]
-    python3 record.py BUILD_DIR pms|tma gazebo
+    python3 record.py BUILD_DIR pms|tma|jonswap bins
+    python3 record.py BUILD_DIR pms|tma|jonswap chosen|fixed [sea state ...]
+    python3 record.py BUILD_DIR pms|tma|jonswap gazebo
 
 For tma, 'fixed' includes the world without a sea state, -1.
 
@@ -57,13 +57,13 @@ def main():
     """Run the recordings asked for."""
     build, spectrum, what = sys.argv[1:4]
     # What each spectrum adds: a flat sea, or a world with nothing set.
-    extra = 0 if spectrum == 'pms' else c.DEFAULT
+    extra = {'pms': [0], 'tma': [c.DEFAULT]}.get(spectrum, [])
     states = [int(s) for s in sys.argv[4:]] or [
-        *c.STATES, *([extra] if what == 'fixed' else [])]
+        *c.STATES, *(extra if what == 'fixed' else [])]
     recorder = os.path.join(build, 'wave_recorder')
     os.makedirs(c.DATA, exist_ok=True)
     commands = []
-    if spectrum == 'tma':
+    if spectrum != 'pms':
         subprocess.run([recorder, 'gammas', '1', str(c.SEEDS),
                         c.path('gammas.txt')], check=True)
     if what == 'bins':
@@ -90,7 +90,7 @@ def main():
     elif what == 'gazebo':
         here = os.path.dirname(os.path.abspath(__file__))
         template = open(os.path.join(here, 'verification.sdf.in')).read()
-        for s in [extra, *c.STATES]:
+        for s in [*extra, *c.STATES]:
             tile, grid = c.tile_grid(
                 s, 'fixed' if s == c.DEFAULT else 'chosen', spectrum)
             name = c.case('gazebo', s, spectrum)
@@ -114,7 +114,7 @@ def main():
         # The engine alone, at the times Gazebo updated it: where the height
         # changed, plus the first step.
         commands = []
-        for s in [extra, *c.STATES]:
+        for s in [*extra, *c.STATES]:
             name = c.case('gazebo', s, spectrum)
             named = 'auto' if s == c.DEFAULT else spectrum
             rows = np.fromfile(c.path(f'{name}.bin')).reshape(-1, 33)

@@ -90,9 +90,10 @@ Measured and specified TMA spectra, on the tile picked for the sea state.
 
 The peak is at the period of the sea state, or at `<period>`. A world that sets `<fetch>` moves it: a shorter fetch gives shorter waves.
 
+The `jonswap` spectrum is TMA without the effect of the water depth. It was checked in the same way and matches at the same sea states.
+
 ## Limits
 
-- The `jonswap` spectrum is not covered.
 - The direction of the waves is not covered.
 - The heights are those of the wave model before its crests are sharpened. On the surface as drawn, the significant wave height is about 1% lower.
 - The heights are read at the points of the wave grid. Between them the surface is interpolated, and the significant wave height is about 1 to 2% lower.

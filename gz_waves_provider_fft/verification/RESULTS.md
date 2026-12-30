@@ -1,10 +1,10 @@
 # Results: verification of the FFT wave field
 
-Pierson-Moskowitz (PM) and TMA, run 2026-12-30. The method is in [PLAN.md](PLAN.md) and the commands are in [README.md](README.md). The first run found the problems listed under [What changed](#what-changed). These are the results after fixing them, with Ehukai 0.0.5.
+Pierson-Moskowitz (PM), TMA and JONSWAP, run 2026-12-30. The method is in [PLAN.md](PLAN.md) and the commands are in [README.md](README.md). The first run found the problems listed under [What changed](#what-changed). These are the results after fixing them, with Ehukai 0.0.5.
 
 **The processing is consistent.** A world that sets only `<sea_state>` gets a sea whose measured spectrum follows the PM spectrum specified, at sea states 1, 3, 5 and 7. Sea state 0 is exactly flat. Gazebo gives the same heights as the engine alone.
 
-The same holds for [TMA](#tma), and for a world that sets nothing. The sections before it are about PM.
+The same holds for [TMA](#tma) and [JONSWAP](#jonswap), and for a world that sets nothing. The sections before it are about PM.
 
 ## With only a sea state
 
@@ -79,6 +79,19 @@ Each on its own: [1](figures/tma_chosen_1.png), [3](figures/tma_chosen_3.png), [
 The peak is at the period of the sea state, where PM has it, and it is sharper ([figure](figures/tma_against_sea_state.png)).
 
 As a check on scatter, 2 of the 21 frequency bands are outside the 90% confidence interval at each of the four sea states, for PM and for TMA alike, which is what chance gives. Inside Ehukai, the variance is 0.97 to 1.03 times the specified one, and no draws are tied. Gazebo's heights are the engine's, with a difference of 0, in all five worlds.
+
+## JONSWAP
+
+JONSWAP is TMA without the depth factor, and TMA uses its code, so this is a shorter check: the tile the engine chooses, Ehukai's bins, and Gazebo.
+
+| Sea state | Hs (m), measured / specified | Peak period (s), measured / specified | Mean period (s), measured / specified |
+|---|---|---|---|
+| 1 | 0.049 ± 0.001 / 0.050 | 1.11 / 1.10 | 0.92 / 0.92 |
+| 3 | 0.873 ± 0.016 / 0.869 | 4.66 / 4.62 | 3.86 / 3.84 |
+| 5 | 3.22 ± 0.06 / 3.23 | 8.86 / 8.90 | 7.41 / 7.41 |
+| 7 | 7.53 ± 0.14 / 7.45 | 13.49 / 13.53 | 11.25 / 11.26 |
+
+It matches at every sea state ([figure](figures/jonswap_overview_chosen.png)), with 2 of the 21 bands outside the confidence interval, as for the others. The depth makes a difference only at sea state 7. Gazebo's heights are the engine's, with a difference of 0.
 
 ## What changed
 
