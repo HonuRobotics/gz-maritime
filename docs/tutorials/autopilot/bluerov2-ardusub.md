@@ -86,7 +86,7 @@ Directions below are in the vehicle's own frame, [REP 103](https://www.ros.org/r
 
 
 The verification passes when each RC channel, commanded on its own, produces the
-motion described above.  This is similar to the open-loop experiments without Ardu described in [BlueROV2 parameters](https://honurobotics.github.io/bluerobotics_models/lyrical/design/bluerov2-parameters.html#verifying-the-coarse-identification)
+motion described above.  This is similar to the open-loop experiments without Ardu described in [BlueROV2: System identification](https://honurobotics.github.io/bluerobotics_models/lyrical/design/bluerov2-parameters.html#verifying-the-coarse-identification)
 
 The sign convention can be confusing, because two coordinate conventions do not agree:
 

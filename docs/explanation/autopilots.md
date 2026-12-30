@@ -4,7 +4,7 @@ An autopilot runs here as software in the loop (SITL): the flight code of the re
 
 For the BlueBoat and the BlueROV2, the aim is closed-loop behavior that mimics the real vehicle's, not an optimized controller. ArduPilot reads only an IMU and the model's pose from Gazebo, and simulates its other sensors itself; PX4 reads its sensors from Gazebo.
 
-The design is in the SITL specs for the [BlueBoat and BlueROV2](https://honurobotics.github.io/bluerobotics_models/lyrical/design/specs/SITL_SPEC.html), and for the X500 under [PX4](https://honurobotics.github.io/holybro_models/lyrical/design/px4-sitl-spec.html) and [ArduPilot](https://honurobotics.github.io/holybro_models/lyrical/design/ardupilot-sitl-spec.html).
+The design for the BlueBoat and BlueROV2 is in [Autopilot integration and control](https://honurobotics.github.io/bluerobotics_models/lyrical/design/autopilot-integration.html), and for the X500 in the SITL specs under [PX4](https://honurobotics.github.io/holybro_models/lyrical/design/px4-sitl-spec.html) and [ArduPilot](https://honurobotics.github.io/holybro_models/lyrical/design/ardupilot-sitl-spec.html).
 
 ## PX4 or ArduPilot
 
@@ -49,9 +49,9 @@ topics. Whichever flies it, it is the same vehicle.
 
 The [waypoint mission for BlueBoat](../tutorials/autopilot/mission-blueboat.md) runs in ArduRover's `AUTO` mode.
 
-`AUTO` is the layer above the stabilization layer exercised in [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html). The waypoint navigator produces a speed and a turn rate, and those go to the same `ATC_SPEED_*` and `ATC_STR_RAT_*` loops. Two things are new. One is the heading controller `ATC_STR_ANG_P`, which the boat reaches when it pivots at a waypoint. The other is the waypoint navigation parameters (`WP_*`, `WP_PIVOT_*`, `PSC_*`), all at Blue Robotics' shipped values.
+`AUTO` is the layer above the stabilization layer exercised in [BlueBoat: Tune ArduRover control](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html). The waypoint navigator produces a speed and a turn rate, and those go to the same `ATC_SPEED_*` and `ATC_STR_RAT_*` loops. Two things are new. One is the heading controller `ATC_STR_ANG_P`, which the boat reaches when it pivots at a waypoint. The other is the waypoint navigation parameters (`WP_*`, `WP_PIVOT_*`, `PSC_*`), all at Blue Robotics' shipped values.
 
-The controller stack can obviously be optimized - as it always can.  However, that is not the point.  The goal is a "digital cousin", simulated closed-loop dynamics that mimic the actual vessel with the SITL Ardu controller and guidance running.   Because the closed-loop behavior is similar to that of the hardware, and SITL uses that real-time code and parameter set, we have reasonable confidence that any modifications to the controller in sim, can be evaluated in sim and then seamlessly transitioned to hardware.
+The controller stack can obviously be optimized - as it always can.  However, that is not the point.  The goal is a "digital cousin", simulated closed-loop dynamics that mimic the actual vessel with the SITL Ardu controller and guidance running.   Because the closed-loop behavior is similar to that of the hardware, and SITL uses that real-time code and parameter set, we have reasonable confidence that modifications to the controller can be evaluated in simulation before they are tried on hardware. Gains tuned in simulation are not expected to transfer directly: that would need higher fidelity physics.
 
 ## Why ArduPilot's Python packages go in a venv
 

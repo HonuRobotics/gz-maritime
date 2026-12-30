@@ -8,7 +8,7 @@ It starts after [Drive the BlueBoat with ArduRover](blueboat-ardurover.md), with
 
 [Drive the BlueBoat with ArduRover](blueboat-ardurover.md) passes.
 
-If a mission does not run correctly, it is likely issues with the lower feedback control loops, which [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) tests.
+If a mission does not run correctly, it is likely issues with the lower feedback control loops, which [BlueBoat: Tune ArduRover control](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) tests.
 
 ## The mission
 
