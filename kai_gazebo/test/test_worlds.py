@@ -50,11 +50,11 @@ REQUIRED_SYSTEMS = (
     'gz-sim-imu-system', 'gz-sim-magnetometer-system', 'gz-sim-navsat-system',
     'gz-sim-air-pressure-system', 'gz-maritime-buoyancy-system',
     'gz-maritime-wind-system', 'gz-maritime-ocean-current-system',
-    'gz-maritime-acoustics-system', 'gz-maritime-water-optics-system',
+    'gz-maritime-locator-pinger-world-system', 'gz-maritime-water-optics-system',
 )
 # The gz_maritime_gui panels every world docks, drawing off (but in the
-# acoustic demo, whose point is the acoustics panel's drawing).
-REQUIRED_PANELS = ('OceanCurrentPanel', 'WindPanel', 'ScenarioPanel', 'AcousticsPanel')
+# acoustic demo, whose point is the locator pinger panel's drawing).
+REQUIRED_PANELS = ('OceanCurrentPanel', 'WindPanel', 'ScenarioPanel', 'LocatorPingerPanel')
 
 
 def sdf_env():
@@ -95,9 +95,9 @@ def test_world_keeps_the_contract(world):
         display = gui[panel].find('display')
         assert display is not None and display.text == 'off', f'{panel} draws by default'
     if world != 'acoustic_demo':
-        for tag in ('reach', 'pings', 'readings'):
-            draw = gui['AcousticsPanel'].find(tag)
-            assert draw is None or draw.text == 'false', f'AcousticsPanel draws {tag} by default'
+        for tag in ('max_range', 'pings', 'readings'):
+            draw = gui['LocatorPingerPanel'].find(tag)
+            assert draw is None or draw.text == 'false', f'the pinger panel draws {tag} by default'
     uris = [i.find('uri').text for i in w.findall('include')]
     drawn = any(u.startswith('model://water_surface') for u in uris)
     if world in INDOOR:

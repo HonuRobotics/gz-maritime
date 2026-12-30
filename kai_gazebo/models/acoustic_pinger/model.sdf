@@ -1,20 +1,20 @@
 <?xml version="1.0"?>
 <!--
-  A moored acoustic pinger (gz_acoustics): a spar buoy on the water, its line
+  A moored acoustic pinger (gz_locator_pinger): a spar buoy on the water, its line
   and the pinger 1.5 m under it. The model is static, held by its mooring;
   the pinger plugin puts the pinger on the link, so it is where the buoy is.
 
   The pinger is named after the model, so include it under a name of your
-  own: that name scopes its set topic, /world/<world>/acoustics/<name>/set.
+  own: that name scopes its set topic, /world/<world>/locator_pinger/<name>/set.
   Its defaults are a RoboNation course pinger, 30 kHz once a second with a
-  300 m reach, pinging. Change them, and the buoy's colour, per instance:
+  300 m max range, pinging. Change them, and the buoy's colour, per instance:
 
       <include>
         <uri>model://acoustic_pinger</uri>
         <name>pinger_red</name>
         <pose>40 -15 0 0 0 0</pose>
         <experimental:params>
-          <plugin element_id="gz::sim::maritime::AcousticPinger" action="modify">
+          <plugin element_id="gz::sim::maritime::LocatorPinger" action="modify">
             <frequency>27000</frequency>
             <active>false</active>
           </plugin>
@@ -77,13 +77,13 @@
     <!-- The pulse is as long as the worlds' 4 ms step, which is fine: two
          pings overlap on the times they arrive (sent plus the distance over
          the speed of sound), not on the steps that notice them. -->
-    <plugin filename="gz-maritime-acoustic-pinger-system"
-            name="gz::sim::maritime::AcousticPinger">
+    <plugin filename="gz-maritime-locator-pinger-system"
+            name="gz::sim::maritime::LocatorPinger">
       <pose>0 0 -1.5 0 0 0</pose>
       <frequency>30000</frequency>
       <period>1</period>
       <offset>0</offset>
-      <reach>300</reach>
+      <max_range>300</max_range>
       <pulse_length>0.004</pulse_length>
       <active>true</active>
     </plugin>

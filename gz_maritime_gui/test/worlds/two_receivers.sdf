@@ -3,8 +3,8 @@
   Two receivers, a listener 1 m down and a diver 3 m down, for the panel's
   receiver plane on a receiver other than the first.
 
-  A world with acoustics for the GUI test: one pinger under a buoy and one
-  receiver 20 m away, both under the water. The acoustics panel reads the
+  A world with the locator pinger system for the GUI test: one pinger under a buoy and one
+  receiver 20 m away, both under the water. The locator pinger panel reads the
   pinger from the GUI's state and hears the receiver listed and its pings.
   The test pauses it and drags the buoy, so it takes user commands.
 -->
@@ -16,16 +16,16 @@
             name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="gz-sim-user-commands-system"
             name="gz::sim::systems::UserCommands"/>
-    <plugin filename="gz-maritime-acoustics-system"
-            name="gz::sim::maritime::Acoustics"/>
+    <plugin filename="gz-maritime-locator-pinger-world-system"
+            name="gz::sim::maritime::LocatorPingerWorld"/>
     <model name="buoy">
       <static>true</static>
       <link name="link"/>
-      <plugin filename="gz-maritime-acoustic-pinger-system"
-              name="gz::sim::maritime::AcousticPinger">
+      <plugin filename="gz-maritime-locator-pinger-system"
+              name="gz::sim::maritime::LocatorPinger">
         <name>pinger</name>
         <pose>0 0 -1.5 0 0 0</pose>
-        <reach>100</reach>
+        <max_range>100</max_range>
       </plugin>
     </model>
     <model name="listener">

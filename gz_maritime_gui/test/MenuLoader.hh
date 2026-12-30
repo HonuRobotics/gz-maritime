@@ -26,7 +26,7 @@ namespace gz::sim::maritime_gui
   /// no configuration), since the menu cannot be clicked offscreen.
   ///
   ///   <plugin filename="MenuLoader" name="Menu loader">
-  ///     <add>AcousticsPanel</add>   the plugin to add
+  ///     <add>LocatorPingerPanel</add>   the plugin to add
   ///     <after>5</after>            wall seconds after this one loads
   ///   </plugin>
   class MenuLoader : public gui::Plugin
