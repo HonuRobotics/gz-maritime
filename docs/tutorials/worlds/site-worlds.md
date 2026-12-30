@@ -104,5 +104,5 @@ ros2 launch blueboat_gazebo sim.launch.xml world:=$world x:=-20 y:=-1.25
 The pool's dimensions, depths and other start points are in its
 [reference section](../../reference/competition-sites.md#the-aquatic-center).
 
-[Use your own world](../../how-to/own-world.md) explains the contract
+[Bring your own world](../../how-to/own-world.md) explains the contract
 the worlds share if you want to build a site of your own.

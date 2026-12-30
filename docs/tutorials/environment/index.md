@@ -52,7 +52,7 @@ Then launch it:
 ros2 launch kai_custom_vehicle sim.launch.xml world:=$HOME/my_world.sdf
 ```
 
-What else a world needs is in [Use your own world](../../how-to/own-world.md).
+What else a world needs is in [Bring your own world](../../how-to/own-world.md).
 
 ## During a run: named parameters
 

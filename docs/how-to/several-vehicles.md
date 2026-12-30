@@ -1,9 +1,6 @@
-# Run several instances
+# Multiple vehicles
 
-Run several copies of a vehicle in one world, or several simulations side by
-side. Copies in one world need a name each; simulations need a partition and a
-domain each. To try it first with the shipped demo, see
-[Multiple vehicles and domains](../tutorials/worlds/several-vehicles.md).
+Run several vehicles in one world, each with a name of its own. To try it first with the shipped demo, see [Multiple vehicles and domains](../tutorials/worlds/several-vehicles.md). To keep vehicles in separate worlds, see [Multiple simulations](multiple-simulations.md).
 
 | Vehicle | Default name | Launch | Generator |
 |---|---|---|---|
@@ -112,8 +109,3 @@ In bluerobotics_models' flat-water worlds, buoyancy is enabled by model name
 (`<enable>blueboat::hull_displacement</enable>`), so a renamed instance
 needs its own `<enable>` line in a copy of the world. `blueboat_waves.sdf`
 floats the marked collisions of any model, so there any name floats.
-
-## Several simulations
-
-To run several simulations side by side, give each Gazebo
-instance its own `GZ_PARTITION` and each ROS graph its own `ROS_DOMAIN_ID`.

@@ -115,4 +115,4 @@ added. A vehicle model that merges `robot.urdf`, as the
 The [RobotX 2026 launch](../../reference/competition-sites.md#robotx-2026) uses this for its boat
 and its UAV.
 
-Next: [Use your own world](../own-world.md).
+Next: [Bring your own world](../own-world.md).

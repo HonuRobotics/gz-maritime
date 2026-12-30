@@ -238,5 +238,5 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
 - **Composition must match** between the simulation and spawn launches: see
   [A second instance in the same world](../../how-to/several-vehicles.md#a-second-instance-in-the-same-world).
 - **Several simulations** side by side need
-  [settings of their own](../../how-to/several-vehicles.md#several-simulations);
+  [settings of their own](../../how-to/multiple-simulations.md);
   several vehicles in one simulation need none of that.

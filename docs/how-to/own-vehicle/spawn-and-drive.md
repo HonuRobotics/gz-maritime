@@ -110,7 +110,7 @@ through `rviz.launch.xml` rather than a bare `rviz2`.
 Everything about an instance follows its `name`
 ([One name per instance](../../explanation/world-and-vehicle.md#one-name-per-instance)).
 The exact naming and override rules are in
-[Run several instances](../several-vehicles.md).
+[Multiple vehicles](../several-vehicles.md).
 
 ## What the launch needs from a vehicle
 

@@ -1,4 +1,4 @@
-# Sensors
+# Customize sensing
 
 ## Acoustic
 

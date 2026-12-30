@@ -100,7 +100,7 @@ the ArduPilot one up to 4 m and down beside it.
   number wait on one port, for one ArduPilot.
 - **A second quad spawned as above has no ROS bridge of its own**: the
   launch bridges the first. For a bridge and `robot_state_publisher` per
-  vehicle, spawn them as [Run several instances](../several-vehicles.md#a-second-instance-in-the-same-world)
+  vehicle, spawn them as [Multiple vehicles](../several-vehicles.md#a-second-instance-in-the-same-world)
   describes, in a world that steps at 1 ms, adding
   `--ardupilot --instance <n>` to the generator command.
 - **The same mission for two vehicles is the same place for two

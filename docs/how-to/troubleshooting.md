@@ -153,7 +153,7 @@ the dummy, and every plugin that refers to `base_link` would break.
 
 ## Two simulations interfere with each other
 
-Separate them as in [Several simulations](several-vehicles.md#several-simulations).
+Separate them as in [Multiple simulations](multiple-simulations.md).
 
 ## The underwater image is the same as the plain one
 
