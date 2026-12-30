@@ -3,7 +3,7 @@
 <package format="3">
   <name>gz_acoustics</name>
   <version>0.1.0</version>
-  <description>Behavioural underwater acoustics for Gazebo Sim: pingers on any link that ping on a schedule, at a frequency, and receivers on any link that report the direction each ping they hear came from, after the delay of the speed of sound, within a band and a reach, with noise. No propagation model.</description>
+  <description>Behavioural underwater acoustics for Gazebo Sim: pingers on any link that ping on a schedule, at a frequency, and receivers on any link that report the direction each ping they hear came from, after the delay of the speed of sound, within a band and a max range, with noise. The propagation model is a straight ray in an infinite, anechoic field.</description>
   <maintainer email="acordero@honurobotics.com">Alejandro Hernandez Cordero</maintainer>
   <license>Apache-2.0</license>
 

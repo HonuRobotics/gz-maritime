@@ -297,8 +297,8 @@ std::optional<sonar::SonarConfig> LoadSonarConfig(const std::string &_type,
   }
   // Every number has a range outside which it is a mistake rather than a
   // sonar: an angle in degrees, a frequency in kHz, a typo's extra digits.
-  // The bounds are wide of any real device (the typical values are in the
-  // design page's parameter table) and exist so that a mistake is named
+  // The bounds are wide of any real device (the typical values are in
+  // Config.hh) and exist so that a mistake is named
   // here instead of sizing a camera, a buffer or a loop.
   struct Bound
   {

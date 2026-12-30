@@ -14,7 +14,7 @@
  * limitations under the License.
  *
  */
-// Vehicle lamps under water, at night (scene D of the plan): the lamp's
+// Vehicle lamps under water, at night: the lamp's
 // light on a plate, faded both ways, and its beam, against the model
 // integrated here independently of the shader.
 #include <gtest/gtest.h>

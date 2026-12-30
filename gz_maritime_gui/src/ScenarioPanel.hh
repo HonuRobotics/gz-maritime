@@ -39,13 +39,20 @@ namespace gz::sim::maritime_gui
   /// order, staying on each for its dwell in simulation time, and starts
   /// again after the last, for a talk or a stand.
   ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
   /// Configuration, all optional:
   ///
   /// * `<preset name="..." dwell="s">` with `<current speed="" direction=""/>`
   ///   and `<wind speed="" direction="" speed_gust="" direction_gust=""/>`,
   ///   each optional: the presets, replacing the built in Calm, Tidal ebb,
   ///   Fresh breeze and Squall. The current's direction is where it sets
-  ///   towards, the wind's where it comes from.
+  ///   towards, the wind's where it comes from. Speeds are in m/s and
+  ///   directions in degrees clockwise from north; the gusts are standard
+  ///   deviations. `dwell` is how long the demo stays on it, s of simulation
+  ///   time, default 20. One without a name, or with neither a current nor a
+  ///   wind, is skipped with a warning.
   /// * `<demo>`: start the demo when the world loads, default false; it
   ///   waits for a field to be available before its first preset.
   class ScenarioPanel : public gz::sim::GuiSystem

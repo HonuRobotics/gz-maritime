@@ -74,6 +74,7 @@ message(STATUS "Ogre Next headers: ${OGRE_NEXT_INCLUDE_DIR}")
 # The effects' own maths: no Gazebo systems, no renderer.
 add_library(${PROJECT_NAME}_core STATIC
   src/Glare.cc
+  src/Pipeline.cc
 )
 set_target_properties(${PROJECT_NAME}_core PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
@@ -131,6 +132,7 @@ install(
 # The systems, one library: each effect a plugin of its own in it.
 add_library(gz-maritime-camera-effects-system SHARED
   src/systems/CameraGlare.cc
+  src/systems/CameraPipeline.cc
 )
 target_link_libraries(gz-maritime-camera-effects-system PRIVATE
   ${PROJECT_NAME}
@@ -160,6 +162,38 @@ if(BUILD_TESTING)
   if(TARGET glare_test)
     target_link_libraries(glare_test ${PROJECT_NAME}_core)
   endif()
+  ament_add_gtest(pipeline_test test/pipeline_test.cc)
+  if(TARGET pipeline_test)
+    target_link_libraries(pipeline_test ${PROJECT_NAME}_core)
+  endif()
+
+  # A test system that makes cameras as gz_sensors_rosidl_buffer does, for
+  # the pass on them; not installed
+  add_library(twin-cameras-test-system SHARED test/TwinCameras.cc)
+  target_link_libraries(twin-cameras-test-system
+    gz-sim::core
+    gz-plugin::register
+    gz-rendering::gz-rendering
+    gz-common::gz-common
+    gz-transport::core
+    gz-msgs::core)
+
+  # A test system with a pass that has a map, drawn once, and its shaders
+  # in one folder; not installed
+  set(_map_pass_shaders ${CMAKE_CURRENT_BINARY_DIR}/test_shaders)
+  configure_file(share/shaders/camera_pass_vs_330.glsl
+    ${_map_pass_shaders}/camera_pass_vs_330.glsl COPYONLY)
+  configure_file(test/shaders/map_pass_fs_330.glsl
+    ${_map_pass_shaders}/map_pass_fs_330.glsl COPYONLY)
+  add_library(map-pass-test-system SHARED test/MapPass.cc)
+  target_compile_definitions(map-pass-test-system PRIVATE
+    "MAP_PASS_SHADER_DIR=\"${_map_pass_shaders}\"")
+  target_link_libraries(map-pass-test-system
+    ${PROJECT_NAME}
+    gz-sim::core
+    gz-plugin::register
+    gz-transport::core
+    gz-msgs::core)
 
   # The systems in worlds that do not render, and in ones that do (those
   # need a GPU and skip without one)
@@ -172,6 +206,8 @@ if(BUILD_TESTING)
       "TEST_BROKEN_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/broken_shaders\"")
     target_link_libraries(camera_effects_test
       gz-sim::core gz-transport::core gz-msgs::core)
+    add_dependencies(camera_effects_test twin-cameras-test-system
+      map-pass-test-system)
     set_tests_properties(camera_effects_test PROPERTIES
       ENVIRONMENT
         "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR};LD_LIBRARY_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{LD_LIBRARY_PATH};GZ_CAMERA_EFFECTS_SHADER_PATH=${CMAKE_CURRENT_SOURCE_DIR}/share/shaders")
@@ -180,6 +216,8 @@ endif()
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_include_directories(include)
-ament_export_dependencies(gz_sim_vendor)
+# The exported target links gz-sim::core, which gz_sim_vendor's own config
+# does not define: a package that finds only this one gets gz-sim as well.
+ament_export_dependencies(gz_sim_vendor gz-sim)
 
 ament_package()

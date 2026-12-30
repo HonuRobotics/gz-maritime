@@ -14,6 +14,7 @@
 
 project = 'Gz Maritime'
 copyright = 'Honu Robotics'  # noqa: A001 Sphinx requires this name
+html_show_sphinx = False
 author = 'Honu Robotics'
 
 extensions = ['sphinx_honu']
@@ -25,5 +26,5 @@ myst_heading_anchors = 3
 
 # A plain ```mermaid fence renders as a diagram, so it also previews on
 # GitHub and in editors. sphinx-honu does this itself from v0.2.1; drop
-# this line when the pin in requirements.txt reaches it.
+# this line once docs/requirements.txt pins that release.
 myst_fence_as_directive = ['mermaid']
