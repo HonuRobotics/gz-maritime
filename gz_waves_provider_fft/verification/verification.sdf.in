@@ -12,6 +12,7 @@
       <wave>
         <sea_state>@sea_state@</sea_state>
         <seed>@seed@</seed>
+        @spectrum@
       </wave>
     </plugin>
   </world>

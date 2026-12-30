@@ -1,16 +1,17 @@
 # Wavefield verification
 
-The FFT wave model generates a random sea from a wave spectrum. This verification measures the sea and checks that it has the spectrum that was specified. It covers the Pierson-Moskowitz spectrum, the one `<sea_state>` uses, at sea states 0, 1, 3, 5 and 7.
+The FFT wave model generates a random sea from a wave spectrum. This verification measures the sea and checks that it has the spectrum that was specified. It covers sea states 0, 1, 3, 5 and 7, for the Pierson-Moskowitz spectrum that `<sea_state>` uses, and for TMA, the default in a world without `<sea_state>`.
 
 - In a world that sets only `<sea_state>`, the measured spectrum follows the specified one at every sea state.
 - On a fixed 200 m tile, it does so only at sea state 3.
+- With the TMA spectrum, the measured spectrum also follows the specified one, but the wave period is not the one asked for.
 
 ## Approach
 
 ```{mermaid}
 %%{init: {"flowchart": {"wrappingWidth": 420, "rankSpacing": 26, "padding": 8}}}%%
 flowchart TB
-  A["Sea state<br/><i>wave height and peak period</i>"] --> S["<b>Specified spectrum</b><br/><i>Pierson-Moskowitz</i>"]
+  A["Sea state<br/><i>wave height and peak period</i>"] --> S["<b>Specified spectrum</b><br/><i>Pierson-Moskowitz or TMA</i>"]
   S --> G["Generate the waves<br/><i>FFT wave model, 32 random seeds</i>"]
   G --> R["Record the surface height<br/><i>16 fixed points, 200 peak periods</i>"]
   R --> E["Estimate the spectrum<br/><i>Welch's method, averaged</i>"]
@@ -23,7 +24,7 @@ flowchart TB
   class C compare
 ```
 
-1. A sea state sets the significant wave height and the peak period, and with them the Pierson-Moskowitz spectrum.
+1. A sea state sets the significant wave height and the peak period, and with them the spectrum.
 2. The wave model generates the sea on a square, repeating tile.
 3. The surface height is recorded at 16 fixed points for 200 peak periods.
 4. The spectrum is estimated from those records by Welch's method, and averaged over the points and over 32 random seeds.
@@ -69,11 +70,40 @@ Measured and specified spectra on a 200 m tile with 128 points a side.
 | 5 | 126 | 3.11 / 3.21 | Only a few held |
 | 7 | 290 | 6.03 / 7.40 | Longer than the tile |
 
+## TMA
+
+A world can ask for the TMA spectrum with `<spectrum>tma</spectrum>`. A world without `<sea_state>` uses it by default.
+
+```{figure} images/wavefield-verification-tma.png
+:alt: Four panels, sea states 1, 3, 5 and 7. In each, the measured spectrum follows the TMA spectrum, which has a sharper peak than Pierson-Moskowitz.
+
+Measured and specified TMA spectra, on the tile picked for the sea state.
+```
+
+The generated sea has the TMA spectrum and the wave height of the sea state. Its period differs, because TMA takes the period from the wind and from `<fetch>`, which is 300 km by default.
+
+| World sets | Peak period asked for (s) | Peak period of TMA (s) |
+|---|---|---|
+| Sea state 1 | 1.1 | 4.6 |
+| Sea state 3 | 4.7 | 7.5 |
+| Sea state 5 | 9.0 | 9.3 |
+| Sea state 7 | 13.6 | 10.8 |
+| Nothing (`<period>` is 5 s) | 5.0 | 7.6 |
+
+```{figure} images/wavefield-verification-tma-period.png
+:alt: Four panels, sea states 1, 3, 5 and 7. The TMA peak is at a much lower frequency than the sea state's at 1 and 3, close to it at 5, and higher at 7.
+
+The measured TMA sea and the one the sea state asks for.
+```
+
+To get the period asked for, use `<spectrum>pms</spectrum>`.
+
 ## Limits
 
-- The other spectra, `jonswap` and `tma`, are not covered. `tma` is the default in a world without `<sea_state>`.
+- The `jonswap` spectrum is not covered.
 - The direction of the waves is not covered.
 - The heights are those of the wave model before its crests are sharpened. On the surface as drawn, the significant wave height is about 1% lower.
+- The heights are read at the points of the wave grid. Between them the surface is interpolated, and the significant wave height is about 1 to 2% lower.
 
 ## Repeating it
 

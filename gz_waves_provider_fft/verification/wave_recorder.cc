@@ -10,17 +10,21 @@
 
 // Records what the FFT wave field generates, without Gazebo. Three modes:
 //
-//   wave_recorder bins WIND TILE GRID SEED0 SEEDS OUT
-//     Ehukai alone: its PM function and, per seed, the amplitudes of every
-//     spectral bin and the variance of the height grid they give.
-//   wave_recorder gauges SEASTATE TILE GRID SEED T0 DT STEPS GAUGES OUT
+//   wave_recorder gammas SEED0 SEEDS OUT
+//     The JONSWAP peak sharpening Ehukai draws for each seed.
+//   wave_recorder bins SPECTRUM WIND TILE GRID SEED0 SEEDS OUT
+//     Ehukai alone: its spectrum for the first seed and, per seed, the
+//     amplitudes of every spectral bin and the variance of the height grid
+//     they give.
+//   wave_recorder gauges SPECTRUM SEASTATE TILE GRID SEED T0 DT STEPS
+//     GAUGES OUT
 //     The engine Gazebo uses: height at fixed points over time.
-//   wave_recorder replay SEASTATE TILE GRID SEED TIMES GAUGES OUT
+//   wave_recorder replay SPECTRUM SEASTATE TILE GRID SEED TIMES GAUGES OUT
 //     The same at the times listed in a file.
 //
-// The spectrum is Pierson-Moskowitz, which a sea state picks by itself. TILE
-// and GRID may be 0, for the engine to choose. Files are raw little-endian arrays,
-// read by analyze.py.
+// SPECTRUM is pms or tma, and for the engine also auto, to choose by itself.
+// TILE and GRID may be 0, for the engine to choose. SEASTATE -1 is a world
+// without a sea state. Files are raw little-endian arrays, read by analyze.py.
 
 #include <cmath>
 #include <complex>
@@ -60,20 +64,38 @@ std::vector<double> ReadNumbers(const std::string &_path)
   return values;
 }
 
+/// \brief Ehukai's peak sharpening per seed: the value at the peak.
+int Gammas(char **_argv)
+{
+  ehukai::Parametersf p;
+  const int seed0 = std::stoi(_argv[2]);
+  std::ofstream out(_argv[4]);
+  for (int s = 0; s < std::stoi(_argv[3]); ++s)
+  {
+    p.random.seed = seed0 + s;
+    out << ehukai::JONSWAPSpectrum<float>(p).peakSharpening(
+        ehukai::modalAngularFrequencyJONSWAP<float>(
+            p.gravity, p.windSpeed, p.fetch)) << "\n";
+  }
+  return out ? 0 : 1;
+}
+
 /// \brief Ehukai's spectral bins and height variance, for several seeds.
 int Bins(char **_argv)
 {
+  const bool tma = std::string(_argv[2]) == "tma";
   ehukai::Parametersf p;
-  p.windSpeed = std::stof(_argv[2]);
-  p.domain = std::stof(_argv[3]);
-  const int grid = std::stoi(_argv[4]);
+  p.windSpeed = std::stof(_argv[3]);
+  p.domain = std::stof(_argv[4]);
+  const int grid = std::stoi(_argv[5]);
   p.resolutionPowerOfTwo = static_cast<int>(std::lround(std::log2(grid)));
   // Gravity as Gazebo's worlds have it by default, not Ehukai's own 9.81.
   p.gravity = static_cast<float>(waves::WaveParameters().gravity);
-  p.spectrum.type = ehukai::kPiersonMoskowitzSpectrum;
-  const int seed0 = std::stoi(_argv[5]);
-  const int seeds = std::stoi(_argv[6]);
-  std::ofstream out(_argv[7], std::ios::binary);
+  p.spectrum.type = tma ? ehukai::kTMASpectrum :
+      ehukai::kPiersonMoskowitzSpectrum;
+  const int seed0 = std::stoi(_argv[6]);
+  const int seeds = std::stoi(_argv[7]);
+  std::ofstream out(_argv[8], std::ios::binary);
 
   ehukai::Propagationf propagation(p);
   ehukai::PropagatedStatef state(p);
@@ -83,10 +105,14 @@ int Bins(char **_argv)
     const ehukai::InitialStatef initial(p);
     if (s == 0)
     {
-      const ehukai::PiersonMoskowitzSpectrum<float> spectrum(p);
+      const ehukai::PiersonMoskowitzSpectrum<float> pms(p);
+      const ehukai::TMASpectrum<float> shallow(p);
       std::vector<float> density(initial.Omega.size(), 0.0f);
       for (std::size_t i = 1; i < density.size(); ++i)
-        density[i] = spectrum(initial.Omega.cdata()[i]);
+      {
+        const float omega = initial.Omega.cdata()[i];
+        density[i] = tma ? shallow(omega) : pms(omega);
+      }
       Write(out, initial.Omega.cdata(), initial.Omega.size());
       Write(out, density.data(), density.size());
     }
@@ -113,18 +139,33 @@ int Bins(char **_argv)
 
 /// \brief Height at the gauges at each time. The file holds, per time, the
 /// elevation at every gauge, then the height of the drawn surface there.
-int Gauges(int _seaState, double _tile, std::size_t _grid,
+int Gauges(const std::string &_spectrum, int _seaState, double _tile,
+           std::size_t _grid,
            std::uint32_t _seed, const std::vector<double> &_times,
            const std::string &_gauges, const std::string &_outPath)
 {
   waves::WaveParameters p;
   p.seaState = _seaState;
+  p.spectrum = _spectrum == "auto" ? "" : _spectrum;
   waves::WavefieldData field;
   field.params = p;
-  field.simulation =
+  const auto engine =
       std::make_shared<waves::FFTWaveSimulation>(p, _tile, _grid, _seed);
+  field.simulation = engine;
 
+  // Between grid points the engine interpolates, which smooths the short
+  // waves, so a gauge off the grid would measure less than there is.
   const std::vector<double> at = ReadNumbers(_gauges);
+  const double spacing = engine->TileSizeMeters() / engine->GridSize();
+  for (const double x : at)
+  {
+    if (std::abs(x / spacing - std::round(x / spacing)) > 1e-3)
+    {
+      std::cerr << "Gauge at " << x << " m is off the grid of the engine, "
+                << spacing << " m\n";
+      return 1;
+    }
+  }
   std::ofstream out(_outPath, std::ios::binary);
   std::vector<double> row(at.size());
   const std::size_t count = at.size() / 2;
@@ -147,25 +188,27 @@ int Gauges(int _seaState, double _tile, std::size_t _grid,
 int main(int _argc, char **_argv)
 {
   const std::string mode = _argc > 1 ? _argv[1] : "";
-  if (mode == "bins" && _argc == 8)
+  if (mode == "gammas" && _argc == 5)
+    return Gammas(_argv);
+  if (mode == "bins" && _argc == 9)
     return Bins(_argv);
-  if ((mode == "gauges" && _argc == 11) || (mode == "replay" && _argc == 9))
+  if ((mode == "gauges" && _argc == 12) || (mode == "replay" && _argc == 10))
   {
     std::vector<double> times;
     if (mode == "gauges")
     {
-      const double t0 = std::stod(_argv[6]);
-      const double dt = std::stod(_argv[7]);
-      for (int i = 0; i < std::stoi(_argv[8]); ++i)
+      const double t0 = std::stod(_argv[7]);
+      const double dt = std::stod(_argv[8]);
+      for (int i = 0; i < std::stoi(_argv[9]); ++i)
         times.push_back(t0 + i * dt);
     }
     else
     {
-      times = ReadNumbers(_argv[6]);
+      times = ReadNumbers(_argv[7]);
     }
-    return Gauges(std::stoi(_argv[2]), std::stod(_argv[3]),
-                  std::stoul(_argv[4]),
-                  static_cast<std::uint32_t>(std::stoul(_argv[5])), times,
+    return Gauges(_argv[2], std::stoi(_argv[3]), std::stod(_argv[4]),
+                  std::stoul(_argv[5]),
+                  static_cast<std::uint32_t>(std::stoul(_argv[6])), times,
                   _argv[_argc - 2], _argv[_argc - 1]);
   }
   std::cerr << "See the comment at the top of wave_recorder.cc for usage.\n";

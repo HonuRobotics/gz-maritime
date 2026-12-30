@@ -19,6 +19,11 @@ import numpy as np
 G = 9.8  # Gazebo's default gravity, m/s^2
 HS = {0: 0.0, 1: 0.05, 3: 0.875, 5: 3.25, 7: 7.5}  # WMO band midpoints, m
 STATES = (1, 3, 5, 7)
+FETCH = 300e3  # m, the engine's default
+
+# A world without a sea state, at the plugin's defaults: a 5 s period.
+DEFAULT = -1
+HS[DEFAULT] = 0.21 * G * (0.879 * 5.0 / (2 * math.pi)) ** 2
 SEEDS = 32
 T0 = 20.0  # s; the startup ramp (time constant 2 s) is over
 
@@ -31,17 +36,25 @@ def wind(state):
     return math.sqrt(HS[state] * G / 0.21)
 
 
-def peak_period(state):
-    """Return the specified peak period, s."""
+def peak_period(state, spectrum='pms'):
+    """
+    Return the peak period of the spectrum, s.
+
+    For 'pms' this is the period the sea state asks for. The peak of 'tma' is
+    JONSWAP's, set by the wind and the fetch (Hasselmann et al., 1973).
+    """
+    if spectrum == 'tma':
+        u = wind(state)
+        return 1 / (3.5 * G / u * (G * FETCH / u ** 2) ** -0.33)
     return 2 * math.pi * wind(state) / (0.879 * G)
 
 
-def peak_wavelength(state):
+def peak_wavelength(state, spectrum='pms'):
     """Return the deep-water wavelength at the peak period, m."""
-    return G * peak_period(state) ** 2 / (2 * math.pi)
+    return G * peak_period(state, spectrum) ** 2 / (2 * math.pi)
 
 
-def tile_grid(state, tiles):
+def tile_grid(state, tiles, spectrum='pms'):
     """
     Return (tile in m, points per side).
 
@@ -50,12 +63,12 @@ def tile_grid(state, tiles):
     """
     if tiles == 'fixed' or state == 0:
         return 200.0, 128
-    return 8 * peak_wavelength(state), 256
+    return 8 * peak_wavelength(state, spectrum), 256
 
 
-def sampling(state):
+def sampling(state, spectrum='pms'):
     """Return (sample period in s, sample count): 16 per Tp for 200 Tp."""
-    return peak_period(state) / 16, 16 * 200
+    return peak_period(state, spectrum) / 16, 16 * 200
 
 
 def gauges(tile, grid):
@@ -64,6 +77,17 @@ def gauges(tile, grid):
     cell = grid // 4
     corner = np.array([(i, j) for i in range(4) for j in range(4)]) * cell
     return (corner + rng.integers(0, cell, (16, 2))) * tile / grid
+
+
+def case(tiles, state, spectrum='pms'):
+    """Return the name of a case, for its files."""
+    prefix = '' if spectrum == 'pms' else spectrum + '_'
+    return prefix + (f'{tiles}_{state}' if state != DEFAULT else 'default')
+
+
+def gammas():
+    """Return the JONSWAP peak sharpening Ehukai draws for each seed."""
+    return np.loadtxt(path('gammas.txt'))
 
 
 def path(name):

@@ -29,6 +29,60 @@ def pierson_moskowitz(w, wind):
     return s
 
 
+def jonswap(w, wind, gamma, fetch=c.FETCH):
+    """Hasselmann et al. (1973), fetch in m."""
+    w = np.asarray(w, float)
+    x = c.G * fetch / wind ** 2
+    peak = 2 * np.pi * 3.5 * c.G / wind * x ** -0.33
+    s = np.zeros_like(w)
+    p = w > 0
+    v = w[p]
+    width = np.where(v <= peak, 0.07, 0.09)
+    s[p] = (0.076 * x ** -0.22 * c.G ** 2 / v ** 5 *
+            np.exp(-1.25 * (peak / v) ** 4) *
+            gamma ** np.exp(-((v - peak) / (width * peak)) ** 2 / 2))
+    return s
+
+
+def depth_factor(w):
+    """
+    Kitaigorodskii's factor for finite depth, from linear wave theory.
+
+    It is k^-3 dk/dw at this depth over the same in deep water, as in Bouws
+    et al. (1985). Ehukai has a tanh curve fitted to it.
+    """
+    k = np.geomspace(1e-7, 1e4, 20000)
+    kh = k * DEPTH
+    w_k = np.sqrt(c.G * k * np.tanh(kh))
+    ratio = np.where(kh < 300, 2 * kh / np.sinh(np.minimum(2 * kh, 600)), 0)
+    group = w_k / (2 * k) * (1 + ratio)
+    factor = w_k ** 5 / (2 * c.G ** 2 * k ** 3 * group)
+    return np.interp(w, w_k, factor)
+
+
+def tma(w, wind, gamma):
+    """Bouws et al. (1985): JONSWAP in finite depth."""
+    return jonswap(w, wind, gamma) * depth_factor(w)
+
+
+def specified(w, state, spectrum='pms', gamma=3.3, scaled=True):
+    """
+    Return the spectrum specified for a sea state.
+
+    'tma' is scaled to the Hs of the sea state, as the engine does, unless
+    scaled is False.
+    """
+    wind = c.wind(state)
+    if spectrum == 'pms':
+        return pierson_moskowitz(w, wind)
+    s = tma(w, wind, gamma)
+    if scaled:
+        fine = np.geomspace(0.2, 200, 20000) * 2 * np.pi / c.peak_period(
+            state, spectrum)
+        s *= c.HS[state] ** 2 / 16 / np.trapz(tma(fine, wind, gamma), fine)
+    return s
+
+
 def dispersion(k):
     """Return w and dw/dk of capillary-gravity waves in finite depth."""
     def w_of(q):
@@ -37,9 +91,9 @@ def dispersion(k):
     return w_of(k), (w_of(k + h) - w_of(k - h)) / (2 * h)
 
 
-def hasselmann(w, theta, wind, fetch=300e3):
+def hasselmann(w, theta, wind, fetch=c.FETCH):
     """Directional spreading of Hasselmann et al. (1980), per rad."""
-    modal = 22 * c.G / wind * (c.G * fetch / wind ** 2) ** -0.33
+    modal = 2 * np.pi * 3.5 * c.G / wind * (c.G * fetch / wind ** 2) ** -0.33
     r = w / modal
     s = np.where(r > 1, 9.77 * r ** (-2.33 - 1.45 * (wind * modal / c.G -
                                                      1.17)), 6.97 * r ** 4.06)
@@ -48,7 +102,7 @@ def hasselmann(w, theta, wind, fetch=300e3):
     return np.exp(log_norm) * np.abs(np.cos(theta / 2)) ** (2 * s)
 
 
-def lattice(state, tile, grid):
+def lattice(state, tile, grid, spectrum='pms', gamma=3.3, scaled=True):
     """
     Return kx, ky, w and the specified variance of every wave of the grid.
 
@@ -64,7 +118,8 @@ def lattice(state, tile, grid):
     k[0, 0] = dk
     w, slope = dispersion(k)
     wind = c.wind(state)
-    cell = pierson_moskowitz(w, wind) * slope / k * dk ** 2
+    density = specified(w, state, spectrum, gamma, scaled)
+    cell = density * slope / k * dk ** 2
     theta = np.arctan2(ky, kx)
     ahead = cell * hasselmann(w, theta, wind)
     back = cell * hasselmann(w, theta + np.pi, wind)

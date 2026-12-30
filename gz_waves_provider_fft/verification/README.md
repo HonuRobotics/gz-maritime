@@ -16,10 +16,11 @@ source build_wv/install/local_setup.bash
 cd gz_waves_provider_fft/verification
 cmake -S . -B ../../build_wv/verification
 cmake --build ../../build_wv/verification
-python3 record.py ../../build_wv/verification bins
-python3 record.py ../../build_wv/verification chosen
-python3 record.py ../../build_wv/verification fixed 0 1 3 5 7
-python3 record.py ../../build_wv/verification gazebo
+for spectrum in pms tma; do
+  for what in bins chosen fixed gazebo; do
+    python3 record.py ../../build_wv/verification $spectrum $what
+  done
+done
 ```
 
 ## Analyze
@@ -27,11 +28,13 @@ python3 record.py ../../build_wv/verification gazebo
 From `gz_waves_provider_fft/verification`, on the host:
 
 ```bash
-python3 check_bins.py              # the spectrum inside Ehukai
-python3 analyze.py figures check   # the analysis, on known records
-python3 analyze.py figures chosen  # the tile the engine chooses
-python3 analyze.py figures fixed   # a fixed 200 m tile
-python3 analyze.py figures gazebo  # Gazebo against the engine
+python3 analyze.py figures check       # the analysis, on known records
+python3 check_bins.py pms              # the spectrum inside Ehukai
+python3 analyze.py figures chosen pms  # the tile the engine chooses
+python3 analyze.py figures fixed pms   # a fixed 200 m tile
+python3 analyze.py figures gazebo pms  # Gazebo against the engine
 ```
+
+Then the last four again with `tma`.
 
 `check` should show agreement in its first figure and an offset in its second. If it does not, the analysis is broken and the other figures mean nothing.

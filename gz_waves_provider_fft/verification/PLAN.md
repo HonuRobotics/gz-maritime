@@ -1,6 +1,6 @@
 # Plan: verify the FFT wave field
 
-Status: approved 2026-12-30. Phase 1 has been run, see [RESULTS.md](RESULTS.md); Phase 2 has not started.
+Status: approved 2026-12-30. Both phases have been run, see [RESULTS.md](RESULTS.md).
 
 Goal: Verify that the synthetic, generated wave field is statistically consistent with the input spectrum.
 

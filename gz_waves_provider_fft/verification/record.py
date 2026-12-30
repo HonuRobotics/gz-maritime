@@ -9,9 +9,11 @@
 """
 Record the waves, inside the ROS environment.
 
-    python3 record.py BUILD_DIR bins
-    python3 record.py BUILD_DIR chosen|fixed [sea state ...]
-    python3 record.py BUILD_DIR gazebo
+    python3 record.py BUILD_DIR pms|tma bins
+    python3 record.py BUILD_DIR pms|tma chosen|fixed [sea state ...]
+    python3 record.py BUILD_DIR pms|tma gazebo
+
+For tma, 'fixed' includes the world without a sea state, -1.
 
 Each seed runs on a core of its own, leaving two free.
 """
@@ -53,40 +55,56 @@ def gauge_file(name, tile, grid):
 
 def main():
     """Run the recordings asked for."""
-    build, what = sys.argv[1:3]
-    states = [int(s) for s in sys.argv[3:]] or list(c.STATES)
+    build, spectrum, what = sys.argv[1:4]
+    # What each spectrum adds: a flat sea, or a world with nothing set.
+    extra = 0 if spectrum == 'pms' else c.DEFAULT
+    states = [int(s) for s in sys.argv[4:]] or [
+        *c.STATES, *([extra] if what == 'fixed' else [])]
     recorder = os.path.join(build, 'wave_recorder')
     os.makedirs(c.DATA, exist_ok=True)
     commands = []
+    if spectrum == 'tma':
+        subprocess.run([recorder, 'gammas', '1', str(c.SEEDS),
+                        c.path('gammas.txt')], check=True)
     if what == 'bins':
         for s in states:
-            tile, grid = c.tile_grid(s, 'chosen')
-            commands.append([recorder, 'bins', repr(c.wind(s)), repr(tile), grid, 1,
-                             c.SEEDS, c.path(f'bins_{s}.bin')])
+            tile, grid = c.tile_grid(s, 'chosen', spectrum)
+            commands.append([recorder, 'bins', spectrum, repr(c.wind(s)),
+                             repr(tile), grid, 1, c.SEEDS,
+                             c.path(c.case('bins', s, spectrum) + '.bin')])
     elif what in ('chosen', 'fixed'):
         for s in states:
-            tile, grid = c.tile_grid(s, what)
-            at = gauge_file(f'gauges_{what}_{s}.txt', tile, grid)
-            dt, steps = c.sampling(s) if s else (0.1, 1000)
-            ask = (0, 0) if what == 'chosen' else (tile, grid)
+            tile, grid = c.tile_grid(s, what, spectrum)
+            name = c.case(what, s, spectrum)
+            at = gauge_file(f'gauges_{name}.txt', tile, grid)
+            dt, steps = c.sampling(s, spectrum) if s else (0.1, 1000)
+            # Ask only for what the case is about; the engine has the rest.
+            ask = (0, 0) if what == 'chosen' or s == c.DEFAULT else (
+                tile, grid)
+            named = 'auto' if s == c.DEFAULT or spectrum == 'pms' else spectrum
             for seed in range(1, (c.SEEDS if s else 1) + 1):
                 commands.append(
-                    [recorder, 'gauges', s, *ask, seed, c.T0, repr(dt),
-                     steps, at, c.path(f'{what}_{s}_{seed}.bin')])
+                    [recorder, 'gauges', named, s, *ask, seed, c.T0, repr(dt),
+                     steps, at, c.path(f'{name}_{seed}.bin')])
     elif what == 'gazebo':
         here = os.path.dirname(os.path.abspath(__file__))
         template = open(os.path.join(here, 'verification.sdf.in')).read()
-        for s in [0, *c.STATES]:
-            tile, grid = c.tile_grid(s, 'chosen')
+        for s in [extra, *c.STATES]:
+            tile, grid = c.tile_grid(
+                s, 'fixed' if s == c.DEFAULT else 'chosen', spectrum)
+            name = c.case('gazebo', s, spectrum)
+            named = '' if s == c.DEFAULT or spectrum == 'pms' else (
+                f'<spectrum>{spectrum}</spectrum>')
             world = template
-            for key, value in (('sea_state', s), ('seed', 1)):
+            for key, value in (('sea_state', s), ('seed', 1),
+                               ('spectrum', named)):
                 world = world.replace(f'@{key}@', str(value))
-            with open(c.path(f'world_{s}.sdf'), 'w') as out:
+            with open(c.path(f'world_{name}.sdf'), 'w') as out:
                 out.write(world)
-            at = gauge_file(f'gauges_gazebo_{s}.txt', tile, grid)
+            at = gauge_file(f'gauges_{name}.txt', tile, grid)
             commands.append([os.path.join(build, 'gazebo_recorder'),
-                             c.path(f'world_{s}.sdf'), 60, at,
-                             c.path(f'gazebo_{s}.bin')])
+                             c.path(f'world_{name}.sdf'), 60, at,
+                             c.path(f'{name}.bin')])
     else:
         sys.exit(__doc__)
     run_all(commands)
@@ -95,15 +113,17 @@ def main():
         # The engine alone, at the times Gazebo updated it: where the height
         # changed, plus the first step.
         commands = []
-        for s in [0, *c.STATES]:
-            rows = np.fromfile(c.path(f'gazebo_{s}.bin')).reshape(-1, 33)
+        for s in [extra, *c.STATES]:
+            name = c.case('gazebo', s, spectrum)
+            named = 'auto' if s == c.DEFAULT else spectrum
+            rows = np.fromfile(c.path(f'{name}.bin')).reshape(-1, 33)
             new = np.any(np.diff(rows[:, 1:17], axis=0) != 0, axis=1)
             keep = np.concatenate([[True], new])
-            np.savetxt(c.path(f'times_{s}.txt'), rows[keep, 0], fmt='%.17g')
-            commands.append([recorder, 'replay', s, 0, 0, 1,
-                             c.path(f'times_{s}.txt'),
-                             c.path(f'gauges_gazebo_{s}.txt'),
-                             c.path(f'replay_{s}.bin')])
+            np.savetxt(c.path(f'times_{name}.txt'), rows[keep, 0], fmt='%.17g')
+            commands.append([recorder, 'replay', named, s, 0, 0, 1,
+                             c.path(f'times_{name}.txt'),
+                             c.path(f'gauges_{name}.txt'),
+                             c.path(f'replay_{name}.bin')])
         run_all(commands)
 
 

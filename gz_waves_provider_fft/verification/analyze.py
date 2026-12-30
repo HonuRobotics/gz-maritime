@@ -10,8 +10,8 @@
 Estimate the spectrum from the recorded heights and draw the figures.
 
     python3 analyze.py OUT_DIR check            # known synthetic records
-    python3 analyze.py OUT_DIR chosen|fixed   # the engine's records
-    python3 analyze.py OUT_DIR gazebo           # Gazebo against the engine
+    python3 analyze.py OUT_DIR chosen|fixed [pms|tma]  # the engine's records
+    python3 analyze.py OUT_DIR gazebo [pms|tma]  # Gazebo against the engine
 """
 import os
 import sys
@@ -27,6 +27,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402, I100
 
 SEGMENT = 40 * 16  # samples: 40 Tp
+LABEL = {'pms': 'PM', 'tma': 'TMA'}
 BLUE, ORANGE, INK, MUTED, GRID = (
     '#2a78d6', '#eb6834', '#0b0b0b', '#52514e', '#e1e0d9')
 plt.rcParams.update({
@@ -73,29 +74,35 @@ def interval(x):
     return x.mean(0), student.ppf(0.95, n - 1) * x.std(0, ddof=1) / n ** 0.5
 
 
-def settings(state, tiles):
+def settings(state, tiles, spectrum='pms'):
     """Return the tile and grid settings, for a title."""
-    tile, grid = c.tile_grid(state, tiles)
+    tile, grid = c.tile_grid(state, tiles, spectrum)
     size = f'{tile:.1f}' if tile < 100 else f'{tile:.0f}'
     return (f'{size} m tile, {grid} × {grid} points, '
             f'{tile / grid:.2g} m apart')
 
 
-def figure(state, w, seeds, grid_s, name, title, out,
+def figure(wp, w, seeds, specs, grids, name, title, out,
            expected='Expected on this tile'):
-    """Draw a sea state's two panels and return a row for the table."""
-    wp = 2 * np.pi / c.peak_period(state)
-    spec = spectra.pierson_moskowitz(w, c.wind(state))
-    mean, half = interval(seeds)
+    """
+    Draw a sea state's two panels and print a row for the table.
+
+    seeds, specs and grids hold the spectra measured, specified and expected
+    for each seed.
+    """
+    spec, grid_s = specs.mean(0), grids.mean(0)
+    # The uncertainty is that of each seed against its own spectrum.
+    mean, half = seeds.mean(0), interval(seeds - specs)[1]
     show = (w > 0.45 * wp) & (w < 3 * wp)
     # Energy in bands of 0.1 wp, for the ratio.
     edges = np.arange(0.65, 2.76, 0.1) * wp
     index = np.digitize(w, edges)
     bands = range(1, len(edges))
     summed = np.stack([seeds[:, index == b].sum(1) for b in bands], 1)
-    spec_b = np.array([spec[index == b].sum() for b in bands])
+    specs_b = np.stack([specs[:, index == b].sum(1) for b in bands], 1)
+    spec_b = specs_b.mean(0)
     grid_b = np.array([grid_s[index == b].sum() for b in bands])
-    ratio, ratio_half = interval(summed / spec_b)
+    ratio, ratio_half = interval(summed / specs_b)
     centers = (edges[1:] + edges[:-1]) / 2
 
     fig, (top, low) = plt.subplots(
@@ -135,6 +142,7 @@ def figure(state, w, seeds, grid_s, name, title, out,
 
     want = numbers(w, spec, wp)
     each = np.array([numbers(w, s, wp) for s in seeds])
+    each -= [numbers(w, s, wp) for s in specs]
     got = numbers(w, mean, wp)
     _, spread = interval(each)
     print('  %-8s Hs %.3f/%.3f+-%.3f  Tp %.2f/%.2f+-%.2f  Tm02 '
@@ -167,60 +175,80 @@ def check(out):
              'Known record, sea state 3, height 20% too high')):
         est = [estimate(gain * r, dt) for r in records]
         w_est = est[0][0]
-        figure(state, w_est, np.array([e[1] for e in est]),
-               as_measured(w, s * dw, w_est, dt), name, title, out,
+        figure(2 * np.pi / c.peak_period(state), w_est,
+               np.array([e[1] for e in est]),
+               spectra.pierson_moskowitz(w_est, c.wind(state))[None],
+               as_measured(w, s * dw, w_est, dt)[None], name, title, out,
                'Expected from the estimate')
 
 
-def engine(out, tiles):
+def engine(out, tiles, spectrum):
     """Draw the engine's records for one kind of tile."""
-    for state in c.STATES:
-        dt, steps = c.sampling(state)
+    tma = spectrum == 'tma'
+    gammas = c.gammas() if tma else [3.3]
+    for state in c.STATES + ((c.DEFAULT,) if tma and tiles == 'fixed'
+                             else ()):
+        name = c.case(tiles, state, spectrum)
+        dt, steps = c.sampling(state, spectrum)
         est = []
         drawn = []
         for seed in range(1, c.SEEDS + 1):
-            data = np.fromfile(c.path(f'{tiles}_{state}_{seed}.bin'))
+            data = np.fromfile(c.path(f'{name}_{seed}.bin'))
             data = data.reshape(steps, 32)
             w, s = estimate(data[:, :16], dt)
             est.append(s)
             drawn.append(estimate(data[:, 16:], dt)[1])
-        tile, grid = c.tile_grid(state, tiles)
-        _, _, lw, ahead, back = spectra.lattice(state, tile, grid)
-        held = as_measured(lw.ravel(), (ahead + back).ravel(), w, dt)
-        figure(state, w, np.array(est), held, f'{tiles}_{state}',
-               f'Sea state {state}: {settings(state, tiles)}', out)
-        wp = 2 * np.pi / c.peak_period(state)
+        tile, grid = c.tile_grid(state, tiles, spectrum)
+        specs, held = [], []
+        for gamma in gammas:
+            _, _, lw, ahead, back = spectra.lattice(state, tile, grid,
+                                                    spectrum, gamma)
+            specs.append(spectra.specified(w, state, spectrum, gamma))
+            held.append(as_measured(lw.ravel(), (ahead + back).ravel(), w,
+                                    dt))
+        specs, held = np.array(specs), np.array(held)
+        wp = 2 * np.pi / c.peak_period(state, spectrum)
+        sea = (f'Sea state {state}' if state != c.DEFAULT
+               else 'No sea state, 5 s period')
+        figure(wp, w, np.array(est), specs, held, name,
+               f'{sea}, {LABEL[spectrum]}: '
+               f'{settings(state, tiles, spectrum)}', out)
         print('      drawn surface: Hs %.3f Tp %.2f Tm02 %.2f' % tuple(
             numbers(w, np.mean(drawn, 0), wp)))
-        mean, half = interval(np.array(est))
-        np.savez(c.path(f'mean_{tiles}_{state}.npz'), w=w, mean=mean,
-                 half=half, held=held, drawn=np.mean(drawn, 0))
-    if tiles == 'fixed':
+        np.savez(c.path(f'mean_{name}.npz'), w=w, mean=np.mean(est, 0),
+                 half=interval(np.array(est) - specs)[1], spec=specs.mean(0),
+                 held=held.mean(0), drawn=np.mean(drawn, 0))
+    if tiles == 'fixed' and not tma:
         flat = np.fromfile(c.path('fixed_0_1.bin'))
         print(f'  Sea state 0: {flat.size} heights, largest |height| '
               f'{np.abs(flat).max()} m')
 
 
-def panels(tiles, draw, name, out):
+def panels(tiles, spectrum, draw, name, out):
     """Draw one panel per sea state, with one legend above them."""
     fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.6))
     for ax, state in zip(axes.flat, c.STATES):
-        data = np.load(c.path(f'mean_{tiles}_{state}.npz'))
-        wp = 2 * np.pi / c.peak_period(state)
+        data = np.load(c.path(
+            f'mean_{c.case(tiles, state, spectrum)}.npz'))
+        wp = 2 * np.pi / c.peak_period(state, spectrum)
         use = (data['w'] > 0.45 * wp) & (data['w'] < 3 * wp)
         x = data['w'][use] / wp
         # In units of m0 / wp, so that the panels share their axes.
         unit = c.HS[state] ** 2 / 16 / wp
-        spec = spectra.pierson_moskowitz(data['w'][use], c.wind(state))
-        draw(ax, x, {k: data[k][use] / unit for k in data if k != 'w'},
-             spec / unit)
-        ax.set_title(f'Sea state {state}', loc='left', fontsize=10,
-                     fontweight='bold', pad=18)
-        ax.text(0, 1.03, settings(state, tiles), transform=ax.transAxes,
-                fontsize=8.5, color=MUTED)
+        curves = {k: data[k][use] / unit for k in data if k != 'w'}
+        draw(ax, x, curves, curves['spec'])
+        ax.set_title(f'Sea state {state}, {LABEL[spectrum]}', loc='left',
+                     fontsize=10, fontweight='bold', pad=18)
+        ax.text(0, 1.03, settings(state, tiles, spectrum),
+                transform=ax.transAxes, fontsize=8.5, color=MUTED)
         ax.set_ylim(0)
+    finish(fig, axes, 'Frequency / specified peak frequency', name, out)
+
+
+def finish(fig, axes, xlabel, name, out):
+    """Add the axis labels and the legend, and save."""
     for ax in axes[1]:
-        ax.set_xlabel('Frequency / specified peak frequency')
+        ax.set_xlabel(xlabel)
     for ax in axes[:, 0]:
         ax.set_ylabel('S(ω), scaled')
     handles, labels = axes[0, 0].get_legend_handles_labels()
@@ -231,7 +259,7 @@ def panels(tiles, draw, name, out):
     plt.close(fig)
 
 
-def overview(out, tiles):
+def overview(out, tiles, spectrum):
     """Draw measured and specified spectra of the four sea states."""
     def draw(ax, x, data, spec):
         ax.fill_between(x, data['mean'] - data['half'],
@@ -241,7 +269,33 @@ def overview(out, tiles):
         ax.plot(x, spec, color=INK, lw=1.6, label='Specified')
         ax.plot(x, data['held'], color=ORANGE, lw=1.4, ls='--',
                 label='Expected on this tile')
-    panels(tiles, draw, f'overview_{tiles}', out)
+    prefix = '' if spectrum == 'pms' else spectrum + '_'
+    panels(tiles, spectrum, draw, f'{prefix}overview_{tiles}', out)
+
+
+def against_sea_state(out):
+    """Draw the TMA sea against the one the sea state asks for."""
+    fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.6))
+    for ax, state in zip(axes.flat, c.STATES):
+        data = np.load(c.path(f'mean_{c.case("chosen", state, "tma")}.npz'))
+        period = c.peak_period(state)
+        w = np.linspace(0.1, 3, 600) * 2 * np.pi / period
+        unit = c.HS[state] ** 2 / 16 / (2 * np.pi / period)
+        ax.plot(w * period / 2 / np.pi,
+                spectra.pierson_moskowitz(w, c.wind(state)) / unit, color=INK,
+                lw=1.8, label='Sea state (PM)')
+        use = (data['w'] > w[0]) & (data['w'] < w[-1])
+        ax.plot(data['w'][use] * period / 2 / np.pi, data['mean'][use] / unit,
+                color=BLUE, lw=2, label='TMA, measured')
+        ax.set_title(f'Sea state {state}', loc='left', fontsize=10,
+                     fontweight='bold', pad=18)
+        ax.text(0, 1.03, f'Peak period: asked for {period:.1f} s, TMA has '
+                f'{c.peak_period(state, "tma"):.1f} s',
+                transform=ax.transAxes, fontsize=8.5, color=MUTED)
+        ax.set_ylim(0)
+        ax.set_xlim(0, 3)
+    finish(fig, axes, 'Frequency / peak frequency of the sea state',
+           'tma_against_sea_state', out)
 
 
 def drawn_surface(out):
@@ -251,15 +305,16 @@ def drawn_surface(out):
         ax.plot(x, data['mean'], color=BLUE, lw=2, label='Elevation')
         ax.plot(x, data['drawn'], color=ORANGE, lw=1.4, ls='--',
                 label='Drawn surface, with chop')
-    panels('chosen', draw, 'drawn_surface', out)
+    panels('chosen', 'pms', draw, 'drawn_surface', out)
 
 
-def gazebo():
+def gazebo(spectrum):
     """Compare Gazebo's heights with the engine's at the same times."""
-    for state in (0, *c.STATES):
-        rows = np.fromfile(c.path(f'gazebo_{state}.bin')).reshape(-1, 33)
-        times = np.atleast_1d(np.loadtxt(c.path(f'times_{state}.txt')))
-        alone = np.fromfile(c.path(f'replay_{state}.bin')).reshape(-1, 32)
+    for state in (0 if spectrum == 'pms' else c.DEFAULT, *c.STATES):
+        name = c.case('gazebo', state, spectrum)
+        rows = np.fromfile(c.path(f'{name}.bin')).reshape(-1, 33)
+        times = np.atleast_1d(np.loadtxt(c.path(f'times_{name}.txt')))
+        alone = np.fromfile(c.path(f'replay_{name}.bin')).reshape(-1, 32)
         at = np.searchsorted(times, rows[:, 0], 'right') - 1
         diff = np.abs(rows[:, 1:] - alone[at]).max(axis=0)
         gap = np.diff(times).mean() if times.size > 1 else float('nan')
@@ -271,14 +326,16 @@ def gazebo():
 
 
 if __name__ == '__main__':
-    folder, what = sys.argv[1:3]
+    folder, what, spectrum = [*sys.argv[1:], 'pms'][:3]
     os.makedirs(folder, exist_ok=True)
     if what == 'check':
         check(folder)
     elif what == 'gazebo':
-        gazebo()
+        gazebo(spectrum)
     else:
-        engine(folder, what)
-        overview(folder, what)
-        if what == 'chosen':
+        engine(folder, what, spectrum)
+        overview(folder, what, spectrum)
+        if what == 'chosen' and spectrum == 'pms':
             drawn_surface(folder)
+        elif what == 'chosen':
+            against_sea_state(folder)

@@ -6,7 +6,13 @@
 # You may obtain a copy of the License at
 #
 #     http://www.apache.org/licenses/LICENSE-2.0
-"""Steps 1 and 2: the PM function and the bins inside Ehukai."""
+"""
+Steps 1 and 2: the spectrum and the bins inside Ehukai.
+
+    python3 check_bins.py [pms|tma]
+"""
+import sys
+
 import common as c
 import numpy as np
 import spectra
@@ -14,9 +20,19 @@ import spectra
 
 def main():
     """Print the comparison for each sea state."""
+    spectrum = (sys.argv[1:] or ['pms'])[0]
+    # Ehukai draws the peak sharpening of 'tma' from the seed.
+    gammas = c.gammas() if spectrum == 'tma' else np.full(c.SEEDS, 3.3)
+    if spectrum == 'tma':
+        print('Peak sharpening: mean %.2f, standard deviation %.2f, %.2f to '
+              '%.2f' % (gammas.mean(), gammas.std(ddof=1), gammas.min(),
+                        gammas.max()))
     for state in c.STATES:
-        tile, n = c.tile_grid(state, 'chosen')
-        raw = np.fromfile(c.path(f'bins_{state}.bin'), dtype=np.uint8)
+        def density_of(w, gamma=gammas[0]):
+            return spectra.specified(w, state, spectrum, gamma, scaled=False)
+        tile, n = c.tile_grid(state, 'chosen', spectrum)
+        raw = np.fromfile(c.path(c.case('bins', state, spectrum) + '.bin'),
+                          dtype=np.uint8)
         size = n * (n // 2 + 1)
         w = raw[:4 * size].view(np.float32).reshape(n, -1).astype(float)
         density = raw[4 * size:8 * size].view(np.float32).reshape(n, -1)
@@ -25,13 +41,20 @@ def main():
             c.SEEDS, 2, n, -1)
         variance = seeds[:, 16 * size:].copy().view(np.float64).ravel()
 
-        _, _, w_ref, ahead, back = spectra.lattice(state, tile, n)
+        waves = [spectra.lattice(state, tile, n, spectrum, gamma, False)
+                 for gamma in gammas]
+        w_ref = waves[0][2]
+        # Per seed; its mean over seeds where only the pattern matters.
+        both_ways = np.array([[ahead, back] for *_, ahead, back in waves])
+        ahead, back = both_ways.mean(0)
+        given = both_ways.sum(axis=(1, 2, 3))
         big = density > 1e-3 * density.max()
-        s_ref = spectra.pierson_moskowitz(w, c.wind(state))
-        ws = np.linspace(0.3, 60, 600000) * 2 * np.pi / c.peak_period(state)
-        s = spectra.pierson_moskowitz(ws, c.wind(state))
+        s_ref = density_of(w)
+        ws = np.linspace(0.3, 60, 600000) * 2 * np.pi / c.peak_period(
+            state, spectrum)
+        s = density_of(ws)
         print(f'\nSea state {state}: tile {tile} m, {n} points')
-        print('  PM: Hs %.4f m (table %.4f), Tp %.3f s (table %.3f)' % (
+        print('  Specified: Hs %.4f m (table %.4f), Tp %.3f s (table %.3f)' % (
             4 * np.sqrt(np.trapz(s, ws)), c.HS[state],
             2 * np.pi / ws[s.argmax()], c.peak_period(state)))
         print('  Ehukai/ours, largest difference: S(w) %.1e, w(k) %.1e' % (
@@ -40,14 +63,13 @@ def main():
 
         # A cosine of variance v has a coefficient of mean square v / 2, and
         # v where the grid stores both members of a pair (first and last kx).
-        target = np.stack([ahead, back]) / 2
-        target[:, :, 0] *= 4  # lattice() has already halved these
-        target[:, :, -1] *= 2
-        total = target.sum()
+        target = both_ways / 2
+        target[..., 0] *= 4  # lattice() has already halved these
+        target[..., -1] *= 2
+        total = target.sum(axis=(1, 2, 3))
         stored = (np.abs(h) ** 2).sum(axis=(1, 2, 3)) / total
-        spec = c.HS[state] ** 2 / 16
-        held = (ahead + back).sum() / spec
-        ratio = variance / (ahead + back).sum()
+        held = given[0] / np.trapz(s, ws)
+        ratio = variance / given
         sem = 1.645 / np.sqrt(c.SEEDS)
         print('  Variance the grid holds / specified: %.3f' % held)
         print('  Mean square amplitude / intended: %.3f +- %.3f' % (
@@ -58,7 +80,7 @@ def main():
         # Variance of the waves with kx = 0, averaged over several times.
         spec_0 = (ahead + back)[:, 0].sum()
         got = np.zeros(c.SEEDS)
-        for t in np.arange(12) * 7.3 * c.peak_period(state):
+        for t in np.arange(12) * 7.3 * c.peak_period(state, spectrum):
             turn = np.exp(-1j * w[:, 0] * t)
             q = h[:, 0, :, 0] * turn + h[:, 1, :, 0] * turn.conj()
             real = (q + np.roll(q[:, ::-1], 1, 1).conj()) / 2
@@ -69,6 +91,7 @@ def main():
                   100 * spec_0 / (ahead + back).sum()))
 
         z = h / np.sqrt(np.maximum(target, 1e-300))
+        target = target.mean(0)
         use = np.broadcast_to((target > 1e-6 * target.max()) &
                               np.all(h != 0, axis=0), z.shape)
         a2 = np.abs(z[use]) ** 2
