@@ -4,9 +4,8 @@ These worlds share one contract: the systems every vehicle needs, the
 gz-maritime buoyancy reading marked collisions, the waterline at z = 0 and
 the wave field for the drawn sea. Pass any of them to the simulation launch
 as `world:=<name>.sdf`; the spawn launch then puts vehicles into it by name.
-Four of them are venues of the [Virtual RobotX (VRX)]( https://robotx.org/programs/) competitions. 
-and the
-[Virtual Ocean Robotics Challenge (VORC)](https://github.com/osrf/vorc).
+Four of them are venues of the [Virtual RobotX (VRX)](https://robotx.org/programs/) competitions
+and the [Virtual Ocean Robotics Challenge (VORC)](https://github.com/osrf/vorc).
 All of them are named `default` inside, so the [services](services-and-topics.md) work on
 every one.
 
