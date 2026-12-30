@@ -13,22 +13,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """
-Draw the underwater camera plan's figures, and the results it must produce.
+Draw the underwater camera design's figures, and the results it must produce.
 
 The schematics show how an underwater image forms and how each step is
-tested. The rest is computed from the model the plan implements, so a built
+tested. The rest is computed from the model the design describes, so a built
 step can be checked against it:
 
 * the colour of a grey target against range, per channel, per water;
-* the veil and a lit target against the camera's depth;
 * a colour chart as the camera must see it at each range;
 * a lamp's beam: its glow across the image, and the image itself;
 * the Jerlov presets themselves: attenuation per channel, veil, visibility.
 
 The waters are read from gz_water_optics' Jerlov table (src/Jerlov.cc) and
 resolved as the optics system resolves them, so the figures are the expected
-results for those presets, as far as the table is right: it is not yet
-checked against the printed paper.
+results for those presets.
 
 Needs numpy and matplotlib.
 
@@ -164,7 +162,7 @@ def image_formation():
     ax.add_patch(Polygon([[1.4, -4.4], [6.2, -5.9], [6.2, -4.2]], color='#ffe9a8', alpha=0.7))
     ax.add_patch(Rectangle((1.1, -4.55), 0.3, 0.3, color='#c98a00'))
     ax.text(0.15, -4.95, 'lamp', fontsize=10, weight='bold', color='#8a6400')
-    ax.text(6.35, -5.35, 'the beam: lamp light\nscattered back to\nthe camera (§4.1)', fontsize=9,
+    ax.text(6.35, -5.35, 'the beam: lamp light\nscattered back to\nthe camera', fontsize=9,
             color='#8a6400')
     ax.text(0.1, 1.25, 'range $r$ along each ray, from depth; $\\beta^D \\neq \\beta^B$ (revised model)',
             fontsize=8.5, color=MUTE)
@@ -192,31 +190,6 @@ def expected_range():
     fig.text(0.01, -0.04, "Waters from gz_water_optics' Jerlov table (Solonenko and Mobley 2015). "
              'The reference camera must match these curves within one 8-bit step.', fontsize=8.5, color=MUTE)
     save(fig, 'uw-expected-range.svg')
-
-
-def expected_depth():
-    """The veil and a lit target against the camera's depth."""
-    z = np.linspace(0, 40, 300)
-    fig, axs = plt.subplots(1, 2, figsize=(10, 3.9))
-    w = WATERS['Jerlov 3C, coastal']
-    for ax, what in zip(axs, ('veil', 'target')):
-        style(ax)
-        for i in range(3):
-            if what == 'veil':
-                y = to_srgb(veil(w, z[:, None]))[:, i]
-            else:
-                j = 0.5 * SUN * np.exp(-w['kd'][i] * z)
-                y = to_srgb(j * np.exp(-w['c'][i] * 2)
-                            + veil(w, z[:, None])[:, i] * (1 - np.exp(-w['c'][i] * 2)))
-            ax.plot(z, y, color=CHC[i], lw=2, label=CH[i])
-        ax.set_xlabel('camera depth (m)', color=MUTE)
-        ax.set_title('the veil (open water)' if what == 'veil' else 'a 50 % grey target 2 m away',
-                     loc='left', fontsize=11, weight='bold', color=INK)
-    axs[0].set_ylabel('pixel value (sRGB)', color=MUTE)
-    axs[0].legend(frameon=False, fontsize=9)
-    fig.suptitle('Expected: the scene darkens and shifts colour with depth (Jerlov 3C, no lamps)',
-                 x=0.01, ha='left', fontsize=11, color=INK)
-    save(fig, 'uw-expected-depth.svg')
 
 
 def expected_chart():
@@ -294,7 +267,7 @@ def expected_beam():
             axs[1, k].plot(row[:, i] / max(img.max(), 1e-9), color=CHC[i], lw=1.8)
         axs[1, k].set_xlabel('image column (centre row)', color=MUTE, fontsize=9)
     axs[1, 0].set_ylabel('beam glow (relative)', color=MUTE)
-    fig.suptitle('Expected: one lamp beside the camera, aimed ahead, at night, nothing in view but water (§4.1)',
+    fig.suptitle('Expected: one lamp beside the camera, aimed ahead, at night, nothing in view but water',
                  x=0.01, ha='left', fontsize=11, color=INK)
     fig.text(0.01, -0.02, 'Single scatter, Henyey-Greenstein g = 0.9, 35° cone, 12 m. IB: a faint glow; '
              "7C: a bright haze on the lamp's side, close to the lens, that dies within metres.",
@@ -378,7 +351,6 @@ if __name__ == '__main__':
     presets()
     image_formation()
     expected_range()
-    expected_depth()
     expected_chart()
     expected_beam()
     test_scenes()

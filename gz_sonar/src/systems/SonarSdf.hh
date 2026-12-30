@@ -42,8 +42,109 @@ inline constexpr const char *kProfilingSonar = "profiling_sonar";
 /// \return True for a sonar's type.
 bool IsSonarType(const std::string &_type);
 
-/// \brief A sonar's configuration: its type's exemplar, with whatever its
-/// <gz:sonar> block sets on top. Angles in radians, as SDF gives them.
+/// \brief A sonar's configuration, read from its <gz:sonar> block.
+///
+/// This comment is the reference for the parameters of a sonar sensor: the
+/// docs link here. When you add or change one, change it here.
+///
+///   <sensor name="sonar" type="custom" gz:type="imaging_sonar">
+///     <update_rate>10</update_rate>
+///     <topic>my_vehicle/sonar/image</topic>
+///     <gz:sonar>
+///       <range><min>0.2</min><max>30</max></range>
+///       <noise_floor>-140</noise_floor>
+///     </gz:sonar>
+///   </sensor>
+///
+/// Every element of <gz:sonar> is optional. One that is absent takes its
+/// type's default, that of an exemplar device (Config.cc): the Sonoptix ECHO
+/// (imaging), the Cerulean Surveyor 240-16 (profiling) and one side of the
+/// Cerulean Omniscan 450 SS (sidescan). "(c)" marks a default chosen here
+/// because the device's documentation gives no value. What each parameter
+/// does to the sonar's data, and its typical range, is on the field of the
+/// same name in Config.hh (<beam_width> is beamWidth).
+///
+///   Element              Unit     Imaging  Profiling  Sidescan  Allowed
+///   frequency            Hz       700000   240000     450000    1e3 to 1e7
+///   horizontal_fov       rad      2.094    1.396      0.0087    1e-4 to 2 pi
+///   vertical_fov         rad      0.349    0.070      0.873     1e-4 to pi
+///   beams                -        256      160        1         1 to 2048
+///   beam_width           rad      0.026    0.017      0.0087    1e-4 to pi
+///   sidelobe_level       dB       -25 (c)  -13.3 (c)  -13.3 (c) -300 to < 0
+///   range/min            m        0.2      2.5        1 (c)     0 to < max
+///   range/max            m        30       50         50        0.1 to 1e4
+///   samples              -        1024 (c) 400        600       1 to 20000
+///   pulse_length         s        1e-5     1e-4 (c)   1e-4 (c)  1e-7 to 0.1
+///   sound_speed          m/s      world's  world's    world's   1300 to 1700
+///   gain                 dB       52 (c)   45 (c)     45 (c)    auto, +-300
+///   gain_time_constant   s        0        0          1         0 to 3600
+///   tvg                  -        s+a      none       s+a       see below
+///   tvg_spreading        dB/dec.  30       30         30        0 to 100
+///   noise_floor          dB       -140 (c) -150 (c)   -150 (c)  +-300
+///   speckle              bool     true     true       true
+///   labels               bool     false    false      false
+///   always_ping          bool     false    false      false
+///   dynamic_range        dB       60       -          -         0.1 to 300
+///   detection            -        -        aoa        -         see below
+///   max_soundings        -        -        20         -         1 to 1024
+///   detection_threshold  dB       -        15 (c)     -         +-300
+///   range_noise          m        -        half (c)   -         0 to 1e4
+///   angle_noise          rad      -        0.009 (c)  -         0 to pi/2
+///   water_column         bool     -        false      -
+///   rays_per_beam        -        4        4          8         1 to 32
+///   elevation_rays       -        64       16         400       1 to 2048
+///   elevation_span       half-w.  3        2          2         0.1 to 10
+///   threads              -        unset    unset      unset     1 to 1024
+///
+/// Notes:
+///
+/// * <range_min> and <range_max> are flat spellings of <range><min> and
+///   <range><max>, for configurations that cannot nest.
+/// * <beams> of the profiling sonar is the fan's intensity before detection;
+///   the soundings per ping are <max_soundings>. Its default <beam_width> is
+///   the Surveyor's angle of arrival resolution, 1 degree; with <detection>
+///   beamformed, set 7 degrees.
+/// * <sound_speed> is what the device assumes. A profiling sonar only
+///   reports it, since its soundings are travel times.
+/// * <gain> is a number or `auto`, which puts each frame's median echo 24 dB
+///   below full scale but clips no more than its brightest 0.1 % of echoes.
+/// * <tvg> is `none`, `spreading` or `spreading_absorption` (s+a above).
+/// * <detection> is `beamformed` or `angle_of_arrival` (aoa above).
+/// * <range_noise> defaults to half a range step.
+/// * <labels> publishes the ground truth on <topic>/labels; <water_column>
+///   publishes a profiling sonar's intensity before detection on
+///   <topic>/water_column.
+/// * <always_ping> pings with no subscriber too.
+/// * <rays_per_beam>, <elevation_rays>, <elevation_span> and <threads> set
+///   how finely the engine samples the scene, not anything about the sonar.
+///   Lowering them buys speed at the cost of fidelity. rays_per_beam is the
+///   largest lever: below 4, small targets and edges fall between rays and
+///   shadows lose detail, and 2 is the practical minimum. Fewer
+///   elevation_rays leave gaps in range on surfaces seen at grazing angles,
+///   which the footprints of neighboring rays only partly fill. An
+///   elevation_span of 3 costs about 50 % more rays than 2. <threads> unset
+///   shares the whole pool; 1 keeps a ping on the sonar's own worker, which
+///   suits a profiling or sidescan sonar beside an imaging one, and is slow
+///   for an imaging sonar.
+///
+/// <update_rate>, on the sensor itself, is the pings per second, default 10.
+/// It is held to c / 2R, so one ping's echoes return before the next, and to
+/// no slower than one ping in 1000 s.
+///
+/// Every value but <water_column> is checked. A value that is not a finite
+/// number (or true or false for a flag), a count that is not a whole number,
+/// or a value outside its range refuses the sensor with an error that names
+/// it, and the rest of the world runs. <vertical_fov> times <elevation_span>
+/// must stay under 2.967 rad (170 degrees). The values together are then
+/// sized by PlanCameraLayout: the fan (the horizontal field of view plus four
+/// beam widths) may not pass a full circle, and may have at most 32 768
+/// columns of rays, 2 097 152 rays and 33 554 432 column samples (columns
+/// times samples); the cameras that draw it may be at most six, 8192 pixels a
+/// side and 67 108 864 pixels in all. An unknown element is warned about and
+/// ignored.
+///
+/// The configuration returned is the type's exemplar with whatever the block
+/// sets on top. Angles in radians, as SDF gives them.
 /// Every value is checked against a range, and the ray fan and cameras the
 /// whole would need against PlanCameraLayout's limits, so a configuration
 /// this returns can be built.
