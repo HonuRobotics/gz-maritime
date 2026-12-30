@@ -24,9 +24,11 @@
           <iyy>0.00002</iyy><iyz>0</iyz><izz>0.00033</izz>
         </inertia>
       </inertial>
+      <!-- The mesh's origin is the model's; the file is in glTF's axes, Y up
+           and its front toward +Z. -->
       <visual name="body">
-        <geometry><box><size>0.033 0.175 0.03</size></box></geometry>
-        <material><ambient>0.15 0.15 0.17 1</ambient><diffuse>0.15 0.15 0.17 1</diffuse></material>
+        <pose>0 0 -0.015 1.5708 0 1.5708</pose>
+        <geometry><mesh><uri>model://stereolabs_zed2/meshes/stereolabs_zed2_visual.glb</uri></mesh></geometry>
       </visual>
       <collision name="body_collision">
         <geometry><box><size>0.033 0.175 0.03</size></box></geometry>

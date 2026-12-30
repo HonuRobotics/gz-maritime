@@ -21,6 +21,9 @@ you downloaded, one you wrote. It names no vehicle. These come with
 | `lidar_rangefinder` | One beam, 12 m, 30 Hz | `range` |
 | `hydrophone_array` | Bearing to an [acoustic pinger](../../tutorials/sensors/acoustic-pingers.md) | `pings` |
 
+The lidar, the stereo camera and the hydrophone array each carry a glTF
+mesh, built by [`build_accessory_meshes.py`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_gazebo/tools/build_accessory_meshes.py).
+
 ## Say what goes where
 
 A list, one entry per accessory:
@@ -38,7 +41,7 @@ A list, one entry per accessory:
 
 - name: hydrophones
   model: model://hydrophone_array
-  xyz: "0.30 0.15 0.10"
+  xyz: "0.328 0.108 0.10"
 ```
 
 - `name` is the mount. Topics and frames carry it, so it is unique on the

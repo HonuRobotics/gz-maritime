@@ -9,7 +9,7 @@
   model: model://stereolabs_zed2
   parent: payload
   xyz: "0.016 0 -0.007"
-- name: hydrophones                    # over the side, the array under the water
+- name: hydrophones                    # bolted under the payload bracket, the array under the water
   model: model://hydrophone_array
   parent: base_link
-  xyz: "0.30 0.15 0.10"
+  xyz: "0.328 0.108 0.10"
