@@ -1,4 +1,30 @@
 <?xml version="1.0"?>
+<!--
+  Open water: the open sea at Portuguese Ledge, Monterey Bay, with no terrain
+  and no vehicle. It is the default world of the simulation launch, and the
+  one to copy for a world of your own (docs/how-to/own-world.md).
+
+  What it sets, each documented beside its block below:
+
+  * Physics: DART, 4 ms step.
+  * Systems for any vehicle: spawning, moving and removing models (user
+    commands), the scene for the GUI (scene broadcaster), rendered sensors
+    (sensors, on ogre2), and the IMU, magnetometer, GPS (navsat) and barometer
+    (air pressure) sensors.
+  * The fluid: gz-maritime's buoyancy, seawater below z = 0 and air above, for
+    the collisions a vehicle marks.
+  * The environment, all changed while running: still air, slack water, clear
+    open ocean optics, and the acoustics of locator beacons.
+  * The drawn sea: sea state 1, by the FFT waves, with a Gerstner alternative
+    commented out.
+  * A landing pad for aerial vehicles at (8, -8).
+  * The ocean current, wind, scenario and acoustics panels in the GUI.
+
+  The world's name is "default", as in every world of this package, so topics
+  and services are the same in all of them:
+
+      ros2 launch kai_bringup simulation.launch.xml world:=open_water.sdf
+-->
 <sdf version="1.12">
   <world name="default">
 

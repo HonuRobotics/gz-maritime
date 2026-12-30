@@ -10,16 +10,92 @@ Maritime RobotX Challenge 2026, plain and set up for it; the last is an indoor p
 All of them are named `default` inside, so the [services](services-and-topics.md) work on
 every one.
 
-| World | Site | Terrain | Water |
-|---|---|---|---|
-| `open_water.sdf` | Open sea, Monterey Bay coordinates | None; a landing pad at (8, -8); spawn anywhere | Open sea, any sea state |
-| `sydney_regatta.sdf` | [Sydney International Regatta Centre](competition-sites.md#sydney-international-regatta-centre), VRX 2022 to 2024 | Built from open data | Rowing lake, fresh water |
-| `benderson_park.sdf` | [Nathan Benderson Park](competition-sites.md#nathan-benderson-park), Sarasota, RobotX 2022 | Built from open data | Rowing lake, fresh water |
-| `sand_island.sdf` | [Sand Island](competition-sites.md#sand-island), Honolulu, RobotX 2016 and 2018, VRX 2019 | Built from open data | Harbor channel and open ocean |
-| `la_spezia.sdf` | [La Spezia](competition-sites.md#la-spezia), VORC 2020 | Built from open data | Port and gulf |
-| `marina_bay.sdf` | [Marina Bay](competition-sites.md#marina-bay), Singapore, RobotX 2026 | Built from OpenStreetMap | Freshwater reservoir |
-| `robotx_2026.sdf` | [Marina Bay set up for the Maritime RobotX Challenge 2026](competition-sites.md#robotx-2026) | `marina_bay.sdf`'s site with the four courses, their task elements and the dressed pontoon | Freshwater reservoir |
-| `aquatic_centre.sdf` | [An indoor aquatic center](competition-sites.md#the-aquatic-center): an Olympic pool and a diving well with a 15 m pit | A hall | Still pool, no drawn sea |
+````{list-table}
+:header-rows: 1
+:widths: 30 70
+:width: 100%
+
+* - View
+  - World
+* - ```{image} ../tutorials/images/open-water.jpg
+    :alt: The open sea to the horizon
+    :width: 240px
+    ```
+  - **`open_water.sdf`**
+
+    Monterey Bay coordinates\
+    Open sea, any sea state\
+    No terrain, a landing pad at (8, -8), spawn anywhere
+* - ```{image} ../how-to/images/sydney-regatta.jpg
+    :alt: A rowing lake with eucalypts on its banks and mountains on the horizon
+    :width: 240px
+    ```
+  - **`sydney_regatta.sdf`**
+
+    [Sydney International Regatta Centre](competition-sites.md#sydney-international-regatta-centre), VRX 2022 to 2024\
+    Rowing lake, fresh water\
+    Terrain built from open data
+* - ```{image} ../how-to/images/benderson-park.jpg
+    :alt: The rowing lake at Nathan Benderson Park
+    :width: 240px
+    ```
+  - **`benderson_park.sdf`**
+
+    [Nathan Benderson Park](competition-sites.md#nathan-benderson-park), Sarasota, RobotX 2022\
+    Rowing lake, fresh water\
+    Terrain built from open data
+* - ```{image} ../how-to/images/sand-island.jpg
+    :alt: Honolulu harbor, with container cranes along the quay
+    :width: 240px
+    ```
+  - **`sand_island.sdf`**
+
+    [Sand Island](competition-sites.md#sand-island), Honolulu, RobotX 2016 and 2018, VRX 2019\
+    Harbor channel and open ocean\
+    Terrain built from open data
+* - ```{image} ../how-to/images/la-spezia.jpg
+    :alt: The port of La Spezia
+    :width: 240px
+    ```
+  - **`la_spezia.sdf`**
+
+    [La Spezia](competition-sites.md#la-spezia), VORC 2020\
+    Port and gulf\
+    Terrain built from open data
+* - ```{image} ../how-to/images/marina-bay.jpg
+    :alt: Marina Bay, with Marina Bay Sands across the water
+    :width: 240px
+    ```
+  - **`marina_bay.sdf`**
+
+    [Marina Bay](competition-sites.md#marina-bay), Singapore, RobotX 2026\
+    Freshwater reservoir\
+    Terrain built from OpenStreetMap
+* - ```{image} ../how-to/images/robotx-2026.jpg
+    :alt: Marina Bay with the RobotX 2026 courses
+    :width: 240px
+    ```
+  - **`robotx_2026.sdf`**
+
+    [Marina Bay set up for the Maritime RobotX Challenge 2026](competition-sites.md#robotx-2026)\
+    Freshwater reservoir\
+    `marina_bay.sdf` with the four courses, their task elements and the dressed pontoon
+* - ```{image} ../how-to/images/aquatic-centre.jpg
+    :alt: An indoor competition pool with the diving well beyond
+    :width: 240px
+    ```
+  - **`aquatic_centre.sdf`**
+
+    [An indoor aquatic center](competition-sites.md#the-aquatic-center)\
+    An Olympic pool and a diving well with a 15 m pit, in a hall\
+    Still water, no drawn sea
+````
+
+This list is not guaranteed to be complete. To see every world, look in the source: each world is an SDF file in a package's `worlds/` folder, and the comment at its top says what it is.
+
+- [`kai_gazebo/worlds`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/kai_gazebo/worlds): the worlds above, their lite tiers, and the acoustic and underwater camera demos.
+- [`gz_sonar/worlds`](https://github.com/HonuRobotics/gz-maritime/tree/lyrical/gz_sonar/worlds): the sonar scenes.
+- [`blueboat_gazebo/worlds`](https://github.com/HonuRobotics/bluerobotics_models/tree/lyrical/blueboat_gazebo/worlds), [`bluerov2_gazebo/worlds`](https://github.com/HonuRobotics/bluerobotics_models/tree/lyrical/bluerov2_gazebo/worlds) and [`x500_gazebo/worlds`](https://github.com/HonuRobotics/holybro_models/tree/lyrical/x500_gazebo/worlds): worlds for one vehicle.
 
 Start points, sea states, download sizes, lite tiers and optional seabeds
 are in [Competition sites and the pool](competition-sites.md).
@@ -30,23 +106,3 @@ sees more than wind chop (code 2 is 0.3 m waves), while the open water
 world and the sea sites, Sand Island and La Spezia, take them all.
 Change it with the
 [wave service](services-and-topics.md#examples).
-
-## The `open_water.sdf` world
-
-World name: `default`.
-
-| Element | Setting |
-|---|---|
-| Physics | DART, 4 ms step |
-| `gz-sim-user-commands-system` | Spawning, moving and removing models |
-| `gz-sim-scene-broadcaster-system` | Scene for the GUI |
-| `gz-sim-sensors-system` | Rendered sensors (ogre2) |
-| `gz-sim-imu-system`, `gz-sim-magnetometer-system`, `gz-sim-navsat-system`, `gz-sim-air-pressure-system` | IMU, magnetometer, GPS and barometer sensors |
-| `gz-maritime-buoyancy-system` | Seawater 1025 kg/m³ below z = 0, air 1 kg/m³ above; `<enable_by_default>false</enable_by_default>`, no `<enable>` list |
-| `gz-maritime-wind-system` | Still air by default (`<speed>0</speed>`) at a 10 m reference height, falling off toward the water with a 0.0002 m roughness length, changed at run time on the wind topic; pushes only marked collisions; see [Wind](plugins/wind.md) |
-| `gz-maritime-ocean-current-system` | Slack water by default (`<speed>0</speed>`); a uniform, horizontal current set in the world file and changed at run time on the ocean current topic, kept on the world as a recipe any system can ask at a point and published as ground truth. A vehicle feels it through `gz-maritime-hydrodynamics-system`, or through collisions it marks; gz-sim's own Hydrodynamics does not see it; see [Ocean current](plugins/ocean-current.md) |
-| `gz-sim-waves-fft-system` | Sea state 1, updated at 30 Hz; the waves travel toward +x (Gerstner alternative in the file, commented out) |
-| `model://water_surface` | Draws the sea |
-| `model://landing_pad` at (8, -8) | A static 4 m deck 1 m above the water, the only solid ground; spawn a quad on it at z = 1.25 |
-| `<spherical_coordinates>` | 36.693509° N, 121.936568° W, elevation 0, ENU |
-| `<gui>`: `OceanCurrentPanel`, `WindPanel`, `ScenarioPanel`, `AcousticsPanel` | The ocean current, wind, scenario and acoustics panels, docked on the right, drawing off, a wind sock on the landing pad's corner; see [The Gazebo panels](../tutorials/environment/index.md#the-gazebo-panels) |
