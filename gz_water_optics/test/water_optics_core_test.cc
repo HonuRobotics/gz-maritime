@@ -18,8 +18,10 @@
 
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -1198,4 +1200,46 @@ TEST(Sunlight, DrawnShaftsAreHanded)
 
   water_optics::SetDrawnShafts({});
   EXPECT_FLOAT_EQ(water_optics::GetDrawnShafts().strength, 0.0f);
+}
+
+/////////////////////////////////////////////////
+// The plugin's header, the reference for its parameters, documents every
+// element the plugin reads, every water type and both topics.
+TEST(Docs, EveryElementAndPresetDocumented)
+{
+  std::ifstream in(SYSTEM_HEADER);
+  std::stringstream ss;
+  ss << in.rdbuf();
+  const std::string header = ss.str();
+  ASSERT_FALSE(header.empty()) << SYSTEM_HEADER;
+
+  std::vector<std::string> tags{"jerlov", "publish_rate"};
+  for (const auto &param : water_optics::NumberParams())
+    tags.push_back(param.name);
+  for (const auto &param : water_optics::ColourParams())
+    tags.push_back(param.name);
+  for (const auto &tag : tags)
+  {
+    EXPECT_NE(header.find("/// * `<" + tag + ">`"), std::string::npos)
+        << "<" << tag << "> is not in " << SYSTEM_HEADER;
+  }
+
+  // The types, in the entry of <jerlov>
+  const auto start = header.find("/// * `<jerlov>`");
+  ASSERT_NE(start, std::string::npos);
+  std::string entry =
+      header.substr(start, header.find("/// * `", start + 1) - start);
+  for (char &c : entry)
+  {
+    if (!std::isalnum(static_cast<unsigned char>(c)))
+      c = ' ';
+  }
+  for (const auto &type : water_optics::JerlovTypes())
+  {
+    EXPECT_NE(entry.find(" " + type.name + " "), std::string::npos)
+        << "type " << type.name << " is not in " << SYSTEM_HEADER;
+  }
+
+  for (const std::string topic : {"water_optics/set", "water_optics_info"})
+    EXPECT_NE(header.find(topic), std::string::npos) << topic;
 }

@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <cmath>
+#include <fstream>
 #include <limits>
 #include <string>
 #include <thread>
@@ -833,5 +834,28 @@ TEST(Optics, FlatPortRefracts)
     dome.port = Optics::Port::kDome;
     MakeUnderwater(rgb, z, rays, clear, Response{}, rng, out, dome);
     EXPECT_EQ(out, rgb) << "a dome centred on the lens does not refract";
+  }
+}
+
+/////////////////////////////////////////////////
+// The plugin's header, the reference for its parameters, documents each one.
+TEST(Docs, EveryParameterDocumented)
+{
+  std::ifstream in(SYSTEM_HEADER);
+  // The first line of each entry in the list of parameters
+  std::string entries;
+  for (std::string line; std::getline(in, line);)
+  {
+    if (line.find("/// * `<") != std::string::npos)
+      entries += line + "\n";
+  }
+  ASSERT_FALSE(entries.empty()) << SYSTEM_HEADER;
+  for (const std::string tag : {"output_topic", "exposure", "max_gain",
+                                "white_balance", "shot_noise", "read_noise",
+                                "seed", "forward_scatter", "port",
+                                "water_index"})
+  {
+    EXPECT_NE(entries.find("`<" + tag + ">`"), std::string::npos)
+        << "<" << tag << "> is not in " << SYSTEM_HEADER;
   }
 }

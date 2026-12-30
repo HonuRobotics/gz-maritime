@@ -96,7 +96,16 @@ if(BUILD_TESTING)
   if(TARGET water_optics_core_test)
     target_link_libraries(water_optics_core_test ${PROJECT_NAME}
       gz_waves::gz_waves)
+    # The header that documents every parameter.
+    target_compile_definitions(water_optics_core_test PRIVATE
+      "SYSTEM_HEADER=\"${CMAKE_CURRENT_SOURCE_DIR}/src/systems/WaterOptics.hh\"")
   endif()
+
+  # The design page's figures, regenerated from the Jerlov table, are the
+  # committed ones (skipped with another matplotlib than the one they were
+  # drawn with).
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_figures test/test_figures.py TIMEOUT 120)
 
   # The system in running worlds: the recipe, the set topic, the ground
   # truth, and depth below a wave.

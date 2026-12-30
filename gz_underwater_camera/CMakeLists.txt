@@ -90,6 +90,9 @@ if(BUILD_TESTING)
   ament_add_gtest(underwater_image_test test/underwater_image_test.cc)
   if(TARGET underwater_image_test)
     target_link_libraries(underwater_image_test ${PROJECT_NAME})
+    # The header that documents every parameter.
+    target_compile_definitions(underwater_image_test PRIVATE
+      "SYSTEM_HEADER=\"${CMAKE_CURRENT_SOURCE_DIR}/src/systems/UnderwaterCamera.hh\"")
   endif()
 
   # The validation tools: the metric, a closed loop on synthetic charts, and

@@ -71,6 +71,22 @@ A reading is a `gz.msgs.Param` with VRX's keys, so code written for VRX still wo
 
 Left out for now: sound blocked by hulls or terrain, since gz-sim gives a system no cheap ray query; time differences per hydrophone; and transponders that answer, such as USBL. Acoustic data links are not part of it: Gazebo has its own system for those, `AcousticComms`.
 
+## What other simulators do
+
+A survey of the sources in November 2026, except HoloOcean, taken from its documentation. No code comes from the GPL-3 projects.
+
+| Project | License | What it gives | Taken from it |
+|---|---|---|---|
+| VRX, `AcousticPingerPlugin` | Apache-2.0 | Range, bearing and elevation to a point held in the receiver's plugin, at a fixed rate, with noise | The baseline, the noise blocks and the key names |
+| gz-sim, `AcousticComms` | Apache-2.0 | Packets with a travel time, a maximum range and loss with range | Delivery when the sound has covered the distance |
+| UF-MIL, `mil_passive_sonar_gazebo` and NaviGator's `pinger_plugin` | MIT | The pinger as a model; bearing only, with frequency and amplitude | The pinger as a thing in the world, direction first |
+| LRAUV, `RangeBearingPlugin` | Apache-2.0 | Two-way ranging, with a turnaround delay | Of use for transponders |
+| DAVE, USBL | Apache-2.0 | A transceiver and transponders | The vocabulary only |
+| RWTH, `usbl-simulator` | BSD-3-Clause | Noise on the travel times, then a solved position | Of use for time differences per hydrophone |
+| Stonefish, USBL and modem | GPL-3.0 | Travel time, maximum range, field of view, blocked sound | Ideas only |
+| MOOS, `uFldBeaconRangeSensor` | GPL-3.0 | Many beacons, at fixed or random intervals | Ideas only |
+| HoloOcean, `AcousticBeaconSensor` | MIT, on Unreal | Delay, maximum distance, line of sight | The idea of a soft range limit |
+
 ## What gives a range away
 
 A passive receiver hears a direction, not a distance, but four things give
