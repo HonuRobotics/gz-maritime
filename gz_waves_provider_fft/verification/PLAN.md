@@ -3,26 +3,29 @@
 Status: draft for review, 2026-12-30. No verification code has been written or run.
 
 Goal: Verify that the synthetic, generated wave field is statistically consistent with the input spectrum.
-- specify a sea state, 
-- generate the waves, 
+
+- specify a sea state,
+- generate the waves,
 - measure the surface height at fixed points,
-- estimate the spectrum from those measurements, and 
-- show it is statistically equivalent to the spectrum specified. Sea states 0, 1, 3, 5 and 7.
+- estimate the spectrum from those measurements, and
+- show it is statistically consistent with the spectrum specified.
+
+Sea states 0, 1, 3, 5 and 7.
+
+The work is in two phases. Phase 1 does this for the Pierson-Moskowitz (PM) spectrum, and we review the results together. Phase 2 repeats it for TMA, the default spectrum, once PM is working.
 
 This covers ehukai issues [#16](https://github.com/HonuRobotics/ehukai/issues/16) (spectrum round trip) and [#4](https://github.com/HonuRobotics/ehukai/issues/4) (amplitude scaling).
 
-## Decisions for you
+## Decisions
 
-Each has a default, which I will use unless you change it.
-
-1. **Which spectrum is "specified"?** `<sea_state>` sets Hs and Tp from Pierson-Moskowitz (PM) relations, but the default spectrum is TMA with a 300 km fetch, whose peak is elsewhere. Default: use `pms` as the main case, where the two agree, then run `tma` and compare it with both its own formula and the sea state's Hs and Tp.  % CLAUDE: Maybe just do PMS for now. 
-2. **Which grid?** The shipped 200 m, 128-point tile cannot represent every sea state. Default: pass or fail on a tile scaled to the waves, and report the shipped tile separately.% CLAUDE: yes
-3. **How close is "equivalent"?** Default: Hs and Tp within 5%, energy in each frequency band within 10%, at 90% confidence.% CLAUDE: There isn't really a quantifiable threshold.  Just want it to verify thhe processing is consistent. 
-4. **What happens when a check fails?** Default: this work reports it. Fixes are separate PRs, agreed with you first.% CLAUDE: Will cross that bridge when we get to it. 
+1. **Spectrum:** PM first (`<spectrum>pms</spectrum>`). `<sea_state>` sets Hs and Tp from the PM relations, so the specified spectrum is unambiguous. TMA waits for Phase 2.
+2. **Grid:** the main comparison uses a tile scaled to the waves, because the shipped 200 m, 128-point tile cannot represent every sea state. The shipped tile is reported separately.
+3. **Consistency:** there is no numerical threshold. The measured and specified spectra are plotted together with the measurement's uncertainty, and we judge them by eye.
+4. **Problems found:** reported, and discussed when we get to them.
 
 ## What reading the code already shows
 
-These come from the source and from evaluating the published formulas. None has been measured yet.
+These come from the source and from evaluating the published formulas. None has been measured yet. The TMA column matters for Phase 2.
 
 | Sea state | Hs (m) | Specified Tp (s) | Peak wavelength (m) | Tp of default TMA (s) | Peak wavelengths per 200 m tile | PM variance the shipped grid holds |
 |---|---|---|---|---|---|---|
@@ -42,7 +45,7 @@ Four steps, each isolating one part of the chain, so that a failure points to it
 
 ### Step 1: the reference spectrum
 
-Write PM, JONSWAP and TMA independently in Python, from the published formulas, and compare them with Ehukai's functions point by point. Check Hs and Tp from the integrated spectrum against the sea-state table.
+Write PM independently in Python, from the published formula, and compare it with Ehukai's function point by point. Check Hs and Tp from the integrated spectrum against the sea-state table.
 
 Convention: one-sided S(ω) in m²·s/rad, whose integral over ω is the variance. This is Γxx in your scaling note. `scipy.signal.welch` returns the one-sided density per Hz, so it is divided by 2π.
 
@@ -60,7 +63,7 @@ This is the main result. It runs `FFTWaveSimulation`, the engine Gazebo uses, in
 |---|---|---|
 | Tile | 16 peak wavelengths | Enough separate waves near the peak |
 | Grid | 256 × 256 | Resolves to about 2.8 times the peak frequency along each axis; holds 98% of the variance |
-| Seeds | 32 per case | Brings the noisiest band to about ±5% |
+| Seeds | 32 per case | Brings the noisiest part of the spectrum, just below the peak, to about ±5% |
 | Gauges | 16 fixed points, on grid nodes | Waves of equal frequency interfere, so one point is not representative |
 | Record | 200 Tp, after the startup ramp | |
 | Sampling | 16 samples per Tp | Well above the highest frequency on the grid |
@@ -70,29 +73,49 @@ Then, for each case:
 1. Record η(t) at each gauge with `Elevation`.
 2. Estimate S(ω) by Welch's method, with Hann windows of 40 Tp and 50% overlap.
 3. Average over gauges, then over seeds.
-4. Compare Hs, Tp, the mean period and the energy in seven bands from 0.7 to 3 times the peak frequency.
+4. Plot the measured spectrum against the specified one, and tabulate Hs, Tp and the mean period of each.
 
-**Seeds matter more than record length.** Each seed fixes the wave amplitudes for the whole run. A longer record measures that one sea more precisely, but does not bring it closer to the specified spectrum. Confidence intervals therefore come from the spread between seeds.
+**Seeds matter more than record length.** Each seed fixes the wave amplitudes for the whole run. A longer record measures that one sea more precisely, but does not bring it closer to the specified spectrum. The uncertainty therefore comes from the spread between seeds.
 
-**The test is for equivalence.** A case passes when the whole 90% confidence interval lies inside the tolerance. Finding "no significant difference" is not enough, since a noisy measurement would pass that easily. The reference is summed over the same grid of waves, so the finite tile is not counted as an error.% CLAUDE: Illustrate visually
+**The comparison is visual.** Each sea state gets one figure with two panels:
 
-**Sea state 0** has no spectrum. It passes if the height is exactly zero at every gauge and time.% CLAUDE: Yes, but good to verify the trivial case
+- S(ω) against ω: the specified spectrum as a line, the measured mean over it, and a shaded 90% confidence band from the spread between seeds. Individual seeds are drawn faintly behind, to show how much one sea varies.
+- The ratio of measured to specified against ω, with the same band and a line at 1. A scale error shows as an offset, and a shape error as a slope or bump.
+
+The two are consistent where the band covers the specified spectrum with no systematic offset. The specified spectrum is also drawn as the grid represents it, summed over the same waves, so an effect of the finite tile is not mistaken for an error in the processing.
+
+**Sea state 0** is the trivial case, and is run like the others. The height should be exactly zero at every gauge and time.
 
 ### Step 4: the same waves in Gazebo
 
 Run a headless world with the `gz-sim-waves-fft-system` plugin and record the same gauges through `SurfaceElevation`. The engine is deterministic, so for the same seed the heights should equal those of step 3 at each engine update. That carries the step 3 result into the simulator without repeating its statistics. One seed per sea state is enough.
 
-Also record `SurfaceHeight`, the surface vehicles float on. It includes the horizontal displacement that sharpens the crests, so its spectrum should differ from the linear one. I will report the difference, without a pass or fail.
+Also record `SurfaceHeight`, the surface vehicles float on. It includes the horizontal displacement that sharpens the crests, so its spectrum should differ from the linear one. Both are plotted.
 
-## Runs
+## Phases
 
-| Set | Spectrum | Tile | Result |
-|---|---|---|---|
-| A | `pms` | scaled | Pass or fail: the engine reproduces the specified spectrum |
-| B | `tma` | scaled | Pass or fail against the TMA formula; difference from the sea state's Hs and Tp reported |
-| C | `pms` and `tma` | shipped, 200 m and 128 | Reported: what users get today |
+### Phase 1: Pierson-Moskowitz
 
-Each set covers sea states 1, 3, 5 and 7. Before the full sets, a pilot at sea state 3 checks the seed count and run time. The analysis is also run on a synthetic record with a known spectrum, and on one with a deliberate 20% error in Hs, to show that it passes the first and rejects the second.
+| Set | Tile | Question it answers |
+|---|---|---|
+| A | Scaled to the waves | Does the processing reproduce the specified spectrum? |
+| B | Shipped, 200 m and 128 | What do users of the shipped grid get with this spectrum? |
+
+Each set covers sea states 1, 3, 5 and 7. Sea state 0 is run once, on the shipped tile.
+
+The analysis is first run on a synthetic record with a known spectrum, and on one with a deliberate 20% error in Hs. The figure should show agreement for the first and an obvious offset for the second. A pilot at sea state 3 then checks the seed count and run time.
+
+**Review.** Phase 1 ends with the results in front of you. Phase 2 starts when we agree that PM is working.
+
+Write the approach and resutls as a reference page, under pluings.  New page, after Waves, named Wavefield verification.
+
+
+### Phase 2: TMA
+
+Repeat the four steps and both sets with `tma`, reusing the recorder and analysis. Two things differ:
+
+- The reference needs JONSWAP and TMA written independently as well. Ehukai draws the JONSWAP peak sharpening at random from the seed, so each seed has its own reference.
+- There are two comparisons: with the TMA formula, which checks the processing, and with the sea state's Hs and Tp, which checks that the default sea is the one the user asked for. The table above predicts that the second will disagree, most of all at sea state 1.
 
 ## Deliverables
 
@@ -100,17 +123,22 @@ All on branch `bsb/wave-verification`, in `gz_waves_provider_fft/verification/`:
 
 - the C++ recorder and the headless world
 - the Python analysis (host Python, since the container has no SciPy)
-- `RESULTS.md`, with a table and a plot of measured against specified spectrum for each sea state
+- `RESULTS.md`, with the figure for each sea state and a table of Hs, Tp and mean period, extended in Phase 2
+- a short `README.md` with the commands to repeat the verification
 
-After you have seen the results, I will propose a short regression test for CI: one sea state, few seeds, wider tolerances.% CLAUDE: No CI test - this will change rarely and these can be a semi-manual verification step
+This is a semi-manual check, to be repeated when the wave generation changes. It is not added to CI.
 
 ## Order of work
 
-1. Steps 1 and 2. Stop and report, since a scale error in Ehukai affects how the rest is read.
+Phase 1:
+
+1. Steps 1 and 2 for PM. Report, since a scale error in Ehukai affects how the rest is read.
 2. The analysis self-check and the sea state 3 pilot.
-3. Sets A, B and C.
+3. Sea state 0, then sets A and B.
 4. Step 4 in Gazebo.
-5. `RESULTS.md`, then the proposed fixes and CI test for discussion.
+5. `RESULTS.md`, and the review with you.
+
+Phase 2, after that review: the same order for TMA.
 
 The worktree is built into its own build and install directories, so your workspace build is untouched.
 
