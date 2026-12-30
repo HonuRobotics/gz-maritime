@@ -12,7 +12,7 @@
 //
 //   wave_recorder gammas SEED0 SEEDS OUT
 //     The JONSWAP peak sharpening Ehukai draws for each seed.
-//   wave_recorder bins SPECTRUM WIND TILE GRID SEED0 SEEDS OUT
+//   wave_recorder bins SPECTRUM WIND FETCH TILE GRID SEED0 SEEDS OUT
 //     Ehukai alone: its spectrum for the first seed and, per seed, the
 //     amplitudes of every spectral bin and the variance of the height grid
 //     they give.
@@ -86,16 +86,17 @@ int Bins(char **_argv)
   const bool tma = std::string(_argv[2]) == "tma";
   ehukai::Parametersf p;
   p.windSpeed = std::stof(_argv[3]);
-  p.domain = std::stof(_argv[4]);
-  const int grid = std::stoi(_argv[5]);
+  p.fetch = std::stof(_argv[4]);
+  p.domain = std::stof(_argv[5]);
+  const int grid = std::stoi(_argv[6]);
   p.resolutionPowerOfTwo = static_cast<int>(std::lround(std::log2(grid)));
   // Gravity as Gazebo's worlds have it by default, not Ehukai's own 9.81.
   p.gravity = static_cast<float>(waves::WaveParameters().gravity);
   p.spectrum.type = tma ? ehukai::kTMASpectrum :
       ehukai::kPiersonMoskowitzSpectrum;
-  const int seed0 = std::stoi(_argv[6]);
-  const int seeds = std::stoi(_argv[7]);
-  std::ofstream out(_argv[8], std::ios::binary);
+  const int seed0 = std::stoi(_argv[7]);
+  const int seeds = std::stoi(_argv[8]);
+  std::ofstream out(_argv[9], std::ios::binary);
 
   ehukai::Propagationf propagation(p);
   ehukai::PropagatedStatef state(p);
@@ -190,7 +191,7 @@ int main(int _argc, char **_argv)
   const std::string mode = _argc > 1 ? _argv[1] : "";
   if (mode == "gammas" && _argc == 5)
     return Gammas(_argv);
-  if (mode == "bins" && _argc == 9)
+  if (mode == "bins" && _argc == 10)
     return Bins(_argv);
   if ((mode == "gauges" && _argc == 12) || (mode == "replay" && _argc == 10))
   {

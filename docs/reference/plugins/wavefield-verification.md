@@ -4,7 +4,7 @@ The FFT wave model generates a random sea from a wave spectrum. This verificatio
 
 - In a world that sets only `<sea_state>`, the measured spectrum follows the specified one at every sea state.
 - On a fixed 200 m tile, it does so only at sea state 3.
-- With the TMA spectrum, the measured spectrum also follows the specified one, but the wave period is not the one asked for.
+- The same holds for the TMA spectrum.
 
 ## Approach
 
@@ -47,9 +47,9 @@ Measured and specified spectra. The band is the 90% confidence interval of the m
 | Sea state | Tile (m) | Significant wave height (m), measured / specified | Mean period (s), measured / specified |
 |---|---|---|---|
 | 1 | 15.5 | 0.049 / 0.049 | 0.85 / 0.86 |
-| 3 | 271 | 0.866 / 0.863 | 3.60 / 3.59 |
-| 5 | 1007 | 3.21 / 3.21 | 6.93 / 6.91 |
-| 7 | 2323 | 7.43 / 7.40 | 10.47 / 10.50 |
+| 3 | 271 | 0.868 / 0.863 | 3.60 / 3.59 |
+| 5 | 1007 | 3.22 / 3.21 | 6.93 / 6.91 |
+| 7 | 2323 | 7.41 / 7.40 | 10.47 / 10.50 |
 
 The numbers cover the frequencies from 0.5 to 2.8 times the peak, so the specified heights are slightly below those of the sea-state code. The significant wave height of a single seed varies by about 4%. At sea state 0 the water is exactly flat.
 
@@ -66,9 +66,9 @@ Measured and specified spectra on a 200 m tile with 128 points a side.
 | Sea state | Peak wavelength (m) | Wave height (m), measured / specified | Peak waves |
 |---|---|---|---|
 | 1 | 1.9 | 0.014 / 0.049 | Too short for the grid |
-| 3 | 34 | 0.846 / 0.863 | Held well |
-| 5 | 126 | 3.11 / 3.21 | Only a few held |
-| 7 | 290 | 6.03 / 7.40 | Longer than the tile |
+| 3 | 34 | 0.848 / 0.863 | Held well |
+| 5 | 126 | 3.14 / 3.21 | Only a few held |
+| 7 | 290 | 6.24 / 7.40 | Longer than the tile |
 
 ## TMA
 
@@ -80,23 +80,15 @@ A world can ask for the TMA spectrum with `<spectrum>tma</spectrum>`. A world wi
 Measured and specified TMA spectra, on the tile picked for the sea state.
 ```
 
-The generated sea has the TMA spectrum and the wave height of the sea state. Its period differs, because TMA takes the period from the wind and from `<fetch>`, which is 300 km by default.
-
-| World sets | Peak period asked for (s) | Peak period of TMA (s) |
+| World sets | Significant wave height (m), measured / specified | Mean period (s), measured / specified |
 |---|---|---|
-| Sea state 1 | 1.1 | 4.6 |
-| Sea state 3 | 4.7 | 7.5 |
-| Sea state 5 | 9.0 | 9.3 |
-| Sea state 7 | 13.6 | 10.8 |
-| Nothing (`<period>` is 5 s) | 5.0 | 7.6 |
+| Sea state 1 | 0.049 / 0.050 | 0.92 / 0.92 |
+| Sea state 3 | 0.873 / 0.869 | 3.86 / 3.84 |
+| Sea state 5 | 3.22 / 3.23 | 7.40 / 7.40 |
+| Sea state 7 | 7.53 / 7.44 | 11.00 / 10.99 |
+| Nothing (`<period>` is 5 s) | 0.98 / 1.00 | 4.09 / 4.12 |
 
-```{figure} images/wavefield-verification-tma-period.png
-:alt: Four panels, sea states 1, 3, 5 and 7. The TMA peak is at a much lower frequency than the sea state's at 1 and 3, close to it at 5, and higher at 7.
-
-The measured TMA sea and the one the sea state asks for.
-```
-
-To get the period asked for, use `<spectrum>pms</spectrum>`.
+The peak is at the period of the sea state, or at `<period>`. A world that sets `<fetch>` moves it: a shorter fetch gives shorter waves.
 
 ## Limits
 

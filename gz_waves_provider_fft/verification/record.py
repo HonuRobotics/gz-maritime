@@ -70,6 +70,7 @@ def main():
         for s in states:
             tile, grid = c.tile_grid(s, 'chosen', spectrum)
             commands.append([recorder, 'bins', spectrum, repr(c.wind(s)),
+                             repr(c.developed_fetch(c.wind(s)) / 1e3),
                              repr(tile), grid, 1, c.SEEDS,
                              c.path(c.case('bins', s, spectrum) + '.bin')])
     elif what in ('chosen', 'fixed'):

@@ -19,7 +19,6 @@ import numpy as np
 G = 9.8  # Gazebo's default gravity, m/s^2
 HS = {0: 0.0, 1: 0.05, 3: 0.875, 5: 3.25, 7: 7.5}  # WMO band midpoints, m
 STATES = (1, 3, 5, 7)
-FETCH = 300e3  # m, the engine's default
 
 # A world without a sea state, at the plugin's defaults: a 5 s period.
 DEFAULT = -1
@@ -36,6 +35,16 @@ def wind(state):
     return math.sqrt(HS[state] * G / 0.21)
 
 
+def developed_fetch(speed):
+    """
+    Return the fetch, m, the engine uses when the world sets none.
+
+    It is where JONSWAP's peak, 3.5 g / U (g F / U^2)^-0.33 in Hz, reaches
+    that of a fully developed sea, 0.879 g / U in rad/s.
+    """
+    return (2 * math.pi * 3.5 / 0.879) ** (1 / 0.33) * speed ** 2 / G
+
+
 def peak_period(state, spectrum='pms'):
     """
     Return the peak period of the spectrum, s.
@@ -45,7 +54,7 @@ def peak_period(state, spectrum='pms'):
     """
     if spectrum == 'tma':
         u = wind(state)
-        return 1 / (3.5 * G / u * (G * FETCH / u ** 2) ** -0.33)
+        return 1 / (3.5 * G / u * (G * developed_fetch(u) / u ** 2) ** -0.33)
     return 2 * math.pi * wind(state) / (0.879 * G)
 
 

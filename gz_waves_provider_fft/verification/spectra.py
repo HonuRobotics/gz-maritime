@@ -29,10 +29,10 @@ def pierson_moskowitz(w, wind):
     return s
 
 
-def jonswap(w, wind, gamma, fetch=c.FETCH):
-    """Hasselmann et al. (1973), fetch in m."""
+def jonswap(w, wind, gamma):
+    """Hasselmann et al. (1973), at the fetch of a fully developed sea."""
     w = np.asarray(w, float)
-    x = c.G * fetch / wind ** 2
+    x = c.G * c.developed_fetch(wind) / wind ** 2
     peak = 2 * np.pi * 3.5 * c.G / wind * x ** -0.33
     s = np.zeros_like(w)
     p = w > 0
@@ -49,7 +49,7 @@ def depth_factor(w):
     Kitaigorodskii's factor for finite depth, from linear wave theory.
 
     It is k^-3 dk/dw at this depth over the same in deep water, as in Bouws
-    et al. (1985). Ehukai has a tanh curve fitted to it.
+    et al. (1985). Ehukai solves for kh and uses the closed form.
     """
     k = np.geomspace(1e-7, 1e4, 20000)
     kh = k * DEPTH
@@ -91,9 +91,10 @@ def dispersion(k):
     return w_of(k), (w_of(k + h) - w_of(k - h)) / (2 * h)
 
 
-def hasselmann(w, theta, wind, fetch=c.FETCH):
+def hasselmann(w, theta, wind):
     """Directional spreading of Hasselmann et al. (1980), per rad."""
-    modal = 2 * np.pi * 3.5 * c.G / wind * (c.G * fetch / wind ** 2) ** -0.33
+    modal = 2 * np.pi * 3.5 * c.G / wind * (
+        c.G * c.developed_fetch(wind) / wind ** 2) ** -0.33
     r = w / modal
     s = np.where(r > 1, 9.77 * r ** (-2.33 - 1.45 * (wind * modal / c.G -
                                                      1.17)), 6.97 * r ** 4.06)
