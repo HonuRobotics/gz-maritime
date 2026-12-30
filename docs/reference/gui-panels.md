@@ -4,7 +4,7 @@ Four panels in the Gazebo GUI show and change the ocean current, the wind and th
 
 - Ocean current and Wind, used in [Current](../tutorials/environment/current.md) and [Wind](../tutorials/environment/wind.md).
 - Scenarios, used in [Environmental forcing](../tutorials/environment/index.md#run-the-scenarios-and-the-demo).
-- Acoustics, used in [Locating pinger](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
+- Acoustic pingers, used in [Locating pinger](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 ## Ocean current and Wind
 
@@ -80,9 +80,9 @@ The panel steers the current and the wind to these presets.
 | Fresh breeze | 0.3 m/s setting 090° | 10 m/s from 270°, gusts of 2 m/s and 10° |
 | Squall | 0.5 m/s setting 135° | 18 m/s from 300°, gusts of 5 m/s and 25° |
 
-## Acoustics
+## Acoustic pingers
 
-What the panel lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
+This panel is titled **Acoustics** in the GUI. What it lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 When turned on, the max range and the pings are drawn on the water, where a boat's
 hydrophone listens. For a vehicle under the water, pick **a depth** or **a

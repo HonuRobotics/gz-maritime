@@ -14,7 +14,7 @@
   * The fluid: gz-maritime's buoyancy, seawater below z = 0 and air above, for
     the collisions a vehicle marks.
   * The environment, all changed while running: still air, slack water, clear
-    open ocean optics, and the acoustics of locator beacons.
+    open ocean optics, and the acoustics of locator pingers.
   * The drawn sea: sea state 1, by the FFT waves, with a Gerstner alternative
     commented out.
   * A landing pad for aerial vehicles at (8, -8).

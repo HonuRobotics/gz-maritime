@@ -6,16 +6,16 @@ What each system reads from a model and from a world, and what it can be told wh
 - [Buoyancy](buoyancy.md)
 - [Wind](wind.md)
 - [Ocean current](ocean-current.md)
-- [Water optics](water-optics.md)
-- [Water pressure](water-pressure.md)
-- [Underwater camera](underwater-camera.md)
+- [Underwater pressure (depth)](water-pressure.md)
+- [Underwater optics](water-optics.md)
 - [Underwater rendering](underwater-rendering.md)
-- [Thruster](thruster.md)
-- [Acoustic locator beacons](locator-beacon.md)
-- [Sonar](sonar.md)
-- [Lens drops](lens-drops.md)
-- [Glare](glare.md)
+- [Underwater camera](underwater-camera.md)
+- [Surface camera glare](glare.md)
+- [Surface camera lens drops](lens-drops.md)
 - [Camera pipeline](camera-pipeline.md)
+- [Sonar sensors](sonar.md)
+- [Acoustic locator pingers](locator-pinger.md)
+- [Thruster](thruster.md)
 
 ```{toctree}
 :hidden:
@@ -25,14 +25,14 @@ waves
 buoyancy
 wind
 ocean-current
-water-optics
 water-pressure
-underwater-camera
+water-optics
 underwater-rendering
-thruster
-locator-beacon
-sonar
-lens-drops
+underwater-camera
 glare
+lens-drops
 camera-pipeline
+sonar
+locator-pinger
+thruster
 ```

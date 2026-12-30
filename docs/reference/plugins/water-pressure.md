@@ -1,4 +1,4 @@
-# Water pressure
+# Underwater pressure (depth)
 
 ## Water pressure parameters
 

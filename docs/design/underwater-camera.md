@@ -2,7 +2,7 @@
 
 Status: implemented. It has not been compared with real footage yet.
 
-This is the design of the packages that make a camera see through water: `gz_water_optics`, `gz_underwater_camera` and `gz_underwater_rendering`. It records the decisions, what else was considered, how the result is checked and what is left. [Underwater optics and cameras](../explanation/optics.md) has the model and its equation, and the settings are in the Reference under [Water optics](../reference/plugins/water-optics.md), [Underwater camera](../reference/plugins/underwater-camera.md) and [Underwater rendering](../reference/plugins/underwater-rendering.md).
+This is the design of the packages that make a camera see through water: `gz_water_optics`, `gz_underwater_camera` and `gz_underwater_rendering`. It records the decisions, what else was considered, how the result is checked and what is left. [Underwater optics and cameras](../explanation/optics.md) has the model and its equation, and the settings are in the Reference under [Underwater optics](../reference/plugins/water-optics.md), [Underwater camera](../reference/plugins/underwater-camera.md) and [Underwater rendering](../reference/plugins/underwater-rendering.md).
 
 ## Scope
 

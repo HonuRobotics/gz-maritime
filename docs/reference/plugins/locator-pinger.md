@@ -1,8 +1,8 @@
-# Acoustic locator beacons
+# Acoustic locator pingers
 
 The settings of an acoustic pinger, what a receiver publishes, and when it hears a ping. Every parameter, with its unit and default, is documented in the source: the pinger's in [`AcousticPinger.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticPinger.hh), the receiver's in [`AcousticReceiver.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticReceiver.hh) and the world system's in [`Acoustics.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/Acoustics.hh).
 
-The propagation model is a simple one, with straight rays and no echoes: see [What the model assumes](../../explanation/locator-beacon.md#what-the-model-assumes).
+The propagation model is a simple one, with straight rays and no echoes: see [What the model assumes](../../explanation/locator-pinger.md#what-the-model-assumes).
 
 ## Pinger settings
 

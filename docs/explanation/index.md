@@ -9,7 +9,7 @@ These are typically technical notes intended to clarify how a part of the simula
 - [Hydrodynamics](hydrodynamics.md): damping, where the drag acts, and added mass.
 - [Underwater optics and cameras](optics.md): seeing through the water.
 - [Sonar sensors](sonar-sensors.md): one engine for imaging, profiling and sidescan sonar, and how much a sonar slows a world.
-- [Acoustic locator beacons](locator-beacon.md), for example the Benthos ALP-365: pingers in the world, receivers on vehicles.
+- [Acoustic locator pingers](locator-pinger.md), for example the Benthos ALP-365: pingers in the world, receivers on vehicles.
 - [Autopilots](autopilots.md): PX4 and ArduPilot in the loop, and what a run in simulation shows.
 
 How the BlueBoat and BlueROV2 are assembled from parts, and how they keep their floating volume on a link of its own, is explained in the [bluerobotics_models design pages](https://honurobotics.github.io/bluerobotics_models/lyrical/design/index.html).
@@ -25,6 +25,6 @@ buoyancy
 hydrodynamics
 optics
 sonar-sensors
-locator-beacon
+locator-pinger
 autopilots
 ```

@@ -6,7 +6,7 @@ At the end the boat has turned from the green buoy to the red one, and Gazebo dr
 
 RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
-pings. The simulation uses a simple ray model, enough to exercise the autonomy; its assumptions are in [What the model assumes](../../explanation/locator-beacon.md#what-the-model-assumes).
+pings. The simulation uses a simple ray model, enough to exercise the autonomy; its assumptions are in [What the model assumes](../../explanation/locator-pinger.md#what-the-model-assumes).
 
 Every world in `kai_gazebo` runs the acoustics system, silent until a pinger shows up.
 `marina_bay.sdf` and `marina_bay_lite.sdf` have the two pingers of the
@@ -72,11 +72,11 @@ draws, each with its own check box:
   reported, from where the receiver was when it heard it, so the ray stays
   on the pinger while the boat turns; red when the reading was invalid.
 
-To draw them at a depth, or as spheres in 3D, see [GUI panels](../../reference/gui-panels.md#acoustics).
+To draw them at a depth, or as spheres in 3D, see [GUI panels](../../reference/gui-panels.md#acoustic-pingers).
 
 Colors go with frequency, from orange at 25 kHz to violet at 40 kHz, so the
 37 kHz decoy is a different color from the course pingers. The demo world
 draws all three; every other `kai_gazebo` world starts with the drawing off. The
 drawings are the GUI's only: a camera on a vehicle does not see them.
 
-To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/locator-beacon.md#coming-from-vrx).
+To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/locator-pinger.md#coming-from-vrx).

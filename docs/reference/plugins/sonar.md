@@ -1,4 +1,4 @@
-# Sonar
+# Sonar sensors
 
 What a sonar sensor, the sonar world system and the acoustic marks read, and what the sonars publish. How the model works is in [Sonar sensors](../../explanation/sonar-sensors.md).
 

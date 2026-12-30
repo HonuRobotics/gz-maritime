@@ -1,6 +1,6 @@
 # gz_acoustics
 
-Acoustic locator beacons for Gazebo Sim: pingers that ping on a schedule at
+Acoustic locator pingers for Gazebo Sim: sources that ping on a schedule at
 a frequency, and receivers that report the direction each ping they hear
 came from. The propagation model is a simple one: a straight ray from pinger to
 receiver, in an infinite, anechoic field, with the delay at the speed of
@@ -8,7 +8,7 @@ sound, spherical spreading and a few rules that each can be switched off.
 There is no ray bending, no sound speed profile, no reverberation and no
 waveform. That suits the short ranges of the VRX scenarios and is enough to
 exercise a vehicle's autonomy; it is not an acoustician's model. See
-[What the model assumes](../docs/explanation/locator-beacon.md#what-the-model-assumes).
+[What the model assumes](../docs/explanation/locator-pinger.md#what-the-model-assumes).
 
 It continues VRX's `AcousticPingerPlugin`, which kept the pinger as a
 position inside the receiving boat's plugin. Here a pinger is a thing in

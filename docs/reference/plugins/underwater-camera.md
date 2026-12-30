@@ -21,4 +21,4 @@ It publishes `<topic>/underwater/image` (`gz.msgs.Image`, RGB 8 bit) and `<topic
 
 Every parameter, with its unit, default and range, is documented in the source, in [`UnderwaterCamera.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_underwater_camera/src/systems/UnderwaterCamera.hh).
 
-The water is the world's ([Water optics](water-optics.md)). Without it, above the water, or where the [underwater rendering](underwater-rendering.md) draws the water, only the exposure, the white balance and the noise apply, which by default change nothing. The plugin works only while its output has a subscriber.
+The water is the world's ([Underwater optics](water-optics.md)). Without it, above the water, or where the [underwater rendering](underwater-rendering.md) draws the water, only the exposure, the white balance and the noise apply, which by default change nothing. The plugin works only while its output has a subscriber.

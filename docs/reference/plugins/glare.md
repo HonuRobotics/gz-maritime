@@ -1,4 +1,4 @@
-# Glare
+# Surface camera glare
 
 ## Glare parameters
 

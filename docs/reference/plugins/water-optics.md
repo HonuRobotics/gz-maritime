@@ -1,4 +1,4 @@
-# Water optics
+# Underwater optics
 
 ## Water optics parameters
 

@@ -20,7 +20,7 @@ read by plain XML tools should declare the prefix on its root,
 `xmlns:experimental="http://sdformat.org/schemas/experimental"`.
 
 A pinger can also go on any link of your own model, a buoy, a mooring or a
-vehicle, with the plugin directly; an example and its main settings are in [Pinger settings](../../reference/plugins/locator-beacon.md#pinger-settings).
+vehicle, with the plugin directly; an example and its main settings are in [Pinger settings](../../reference/plugins/locator-pinger.md#pinger-settings).
 
 ## Give your vehicle a receiver
 
@@ -44,4 +44,4 @@ Bridge the readings and the retuning topic:
 :end-before: "- ros_topic_name: /@name@/navsat"
 ```
 
-What the receiver publishes, and when it hears a ping, is in [Acoustic locator beacons](../../reference/plugins/locator-beacon.md). To keep the range from a receiver, see [What gives a range away](../../explanation/locator-beacon.md#what-gives-a-range-away).
+What the receiver publishes, and when it hears a ping, is in [Acoustic locator pingers](../../reference/plugins/locator-pinger.md). To keep the range from a receiver, see [What gives a range away](../../explanation/locator-pinger.md#what-gives-a-range-away).
