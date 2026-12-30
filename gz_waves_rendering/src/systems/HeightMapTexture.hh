@@ -49,6 +49,25 @@ namespace gz::sim::systems
                      std::size_t _gridSize,
                      const std::string &_textureName);
 
+    /// \brief Construct a float RGBA texture of a size bound to a named
+    /// texture unit of the material, the sampler of that name in its vertex
+    /// or fragment shader. Not ready with a bridge that cannot.
+    /// \param[in] _scene The (Ogre2) scene.
+    /// \param[in] _material The material whose pass to bind to.
+    /// \param[in] _size Texels per side.
+    /// \param[in] _textureName Unique name for the GPU texture.
+    /// \param[in] _unit The texture unit's and the sampler's name.
+    /// \param[in] _fragment The sampler is the fragment shader's.
+    public: HeightMapTexture(const gz::rendering::ScenePtr &_scene,
+                             const gz::rendering::MaterialPtr &_material,
+                             std::size_t _size,
+                             const std::string &_textureName,
+                             const std::string &_unit, bool _fragment);
+
+    /// \brief Upload four floats a texel, texel (u, v) at 4 (u + v n).
+    /// \return True on success.
+    public: bool UploadRgba(const float *_rgba, std::size_t _n);
+
     /// \brief Destructor — releases the TextureGpu.
     public: ~HeightMapTexture();
 

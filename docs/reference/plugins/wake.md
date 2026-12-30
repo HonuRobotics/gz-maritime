@@ -28,3 +28,29 @@ A hull with a size that is missing or not positive is an error that names
 it, and it is left out; so are hulls past the fourth. With no hull left the
 vehicle leaves no wake. How the wakes are computed is in the
 [gz_wake README](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_wake/README.md).
+
+## Drawing the wakes
+
+The water draws the wakes of the vehicles that leave one: their waves tilt
+the surface and their foam whitens it, for the four vehicles nearest the
+camera, on either wave engine and under any shelter. A `<wake>` in the
+water's plugin tunes them.
+
+```xml
+<wake>
+  <foam>0.5</foam>
+  <vehicles>4</vehicles>
+  <foam_time>4</foam_time>
+</wake>
+```
+
+- `<enabled>` draws the wakes or not.
+- `<foam>` sets how white their foam is drawn, 0 to 1.
+- `<vehicles>` sets how many vehicles' wakes are drawn, nearest the camera first, 1 to 4.
+- `<foam_time>` sets the seconds for their foam to fade to 1/e.
+- `<synchronous>` makes every step wait for the wakes. For a simulation much faster than real time, such as a test or a film made a frame at a time, which would otherwise outrun them.
+
+Every element, with defaults, is documented in the source, in [`WaterVisual.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_rendering/src/systems/WaterVisual.hh).
+
+The wakes are stepped in a thread of their own, off the simulation and
+the render threads; they do not move the water the vehicles float on.

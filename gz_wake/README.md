@@ -6,8 +6,8 @@ stern, and a trail that fades.
 
 A vehicle that leaves a wake says so with a model plugin, which puts its
 hulls on its model. Whatever draws or feels the wakes steps them with the
-core in this package. Nothing draws them yet: the water surface of
-`gz_waves_rendering` will.
+core in this package: the water surface of `gz_waves_rendering` draws
+them, for every camera and the GUI.
 
 ## A vehicle that leaves a wake
 

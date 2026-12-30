@@ -71,6 +71,22 @@ uniform vec4 uwShafts;
 uniform vec4 uwShaftPhase;
 uniform float uwShaftSteps;
 
+// The wakes boats leave (gz_wake), up to four vehicles' fields. Each is a
+// square window over a grid fixed in the world, stored as a torus, so a
+// texture with repeat addressing reads it at world XY / side: (height,
+// slope east, slope north, foam). wakeWindowK is the window's south west
+// corner and side; outside it, that field is still water.
+uniform int wakeCount;
+uniform float wakeFoam;
+uniform vec4 wakeWindow0;
+uniform vec4 wakeWindow1;
+uniform vec4 wakeWindow2;
+uniform vec4 wakeWindow3;
+uniform sampler2D wakeMap0;
+uniform sampler2D wakeMap1;
+uniform sampler2D wakeMap2;
+uniform sampler2D wakeMap3;
+
 in block
 {
   mat3 rotMatrix;
@@ -201,10 +217,52 @@ vec4 FromBelow(vec3 _E, vec3 _N)
   return vec4(mix(below.rgb, sky.rgb, transmission), 1.0);
 }
 
+// One wake field at a world XY: zero outside its window, faded out over its
+// outermost 2 m, where the field's sponge is, so its edge never shows.
+vec4 WakeAt(sampler2D _map, vec4 _window, vec2 _p)
+{
+  vec2 rel = (_p - _window.xy) / _window.z;
+  if (any(lessThan(rel, vec2(0.0))) || any(greaterThanEqual(rel, vec2(1.0))))
+    return vec4(0.0);
+  vec2 inside = min(rel, vec2(1.0) - rel) * _window.z;
+  float edge = clamp(min(inside.x, inside.y) / 2.0, 0.0, 1.0);
+  return texture(_map, _p / _window.z) * edge;
+}
+
+// Every wake at a world XY: their slopes add, the most foam shows.
+vec4 Wakes(vec2 _p)
+{
+  vec4 w = vec4(0.0);
+  if (wakeCount <= 0)
+    return w;
+  vec4 a = WakeAt(wakeMap0, wakeWindow0, _p);
+  w = vec4(a.xyz, a.w);
+  if (wakeCount > 1)
+  {
+    a = WakeAt(wakeMap1, wakeWindow1, _p);
+    w = vec4(w.xyz + a.xyz, max(w.w, a.w));
+  }
+  if (wakeCount > 2)
+  {
+    a = WakeAt(wakeMap2, wakeWindow2, _p);
+    w = vec4(w.xyz + a.xyz, max(w.w, a.w));
+  }
+  if (wakeCount > 3)
+  {
+    a = WakeAt(wakeMap3, wakeWindow3, _p);
+    w = vec4(w.xyz + a.xyz, max(w.w, a.w));
+  }
+  return w;
+}
+
 void main()
 {
   vec4 bump = texture(bumpMap, inPs.bumpCoord) * 2.0 - 1.0;
   vec3 N = normalize(inPs.rotMatrix * bump.xyz);
+  // The wakes tilt the surface by their slopes: a surface z = h(x, y) has
+  // the normal (-dh/dx, -dh/dy, 1)
+  vec4 wake = Wakes(inPs.baseXY);
+  N = normalize(N + vec3(-wake.y, -wake.z, 0.0));
 
   vec3 E = normalize(inPs.eyeVec);
   // Seen from below: the view ray runs along the normal of the triangle
@@ -262,6 +320,8 @@ void main()
   // identifies a compression zone.
   // Sheltered water breaks less: foam scales with the waves drawn.
   float foam = ComputeFoamMask() * foamStrength * inPs.shelter;
+  // A wake's white water, whatever the sea's own foam and its shelter
+  foam = max(foam, clamp(wake.w, 0.0, 1.0) * wakeFoam);
   color.rgb = mix(color.rgb, vec3(1.0), foam);
 
   // Opaque surface: alpha 1.0 keeps the water out of the transparent

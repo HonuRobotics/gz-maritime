@@ -26,6 +26,8 @@ find_package(gz_sim_vendor REQUIRED)
 find_package(gz-sim REQUIRED)
 find_package(gz_waves REQUIRED)   # IWaveField + WaveField2D + Wavefield component
 find_package(gz_water_optics REQUIRED)   # the water an underwater camera sees the surface through
+find_package(gz_wake REQUIRED)   # the wakes boats leave, drawn on the surface
+find_package(Threads REQUIRED)   # the wakes are stepped in a thread of their own
 find_package(gz_math_vendor REQUIRED)
 find_package(gz-math REQUIRED)
 find_package(gz_common_vendor REQUIRED)
@@ -85,6 +87,7 @@ install(
 add_library(gz-sim-water-visual-system SHARED
   src/systems/WaterVisual.cc
   src/systems/HeightMapTexture.cc
+  src/systems/WakeWorker.cc
 )
 target_include_directories(gz-sim-water-visual-system PRIVATE
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/systems>
@@ -94,6 +97,8 @@ target_link_libraries(gz-sim-water-visual-system
     gz_waves::gz_waves        # IWaveField + Field() + Wavefield component +
                               # CreateWaveSimulation (engine-agnostic registry)
     gz_water_optics::gz_water_optics
+    gz_wake::gz_wake
+    Threads::Threads
     gz-sim::core
     gz-math::gz-math
     gz-plugin::register
@@ -156,6 +161,15 @@ if(BUILD_TESTING)
       gz_waves::gz_waves gz-sim::core gz-common::gz-common)
     set_tests_properties(water_visual_test PROPERTIES
       ENVIRONMENT "${_drawn_surface_env}")
+  endif()
+
+  # The wake worker without rendering: what it packs, for which vehicles,
+  # and that it stops.
+  ament_add_gtest(wake_worker_test
+    test/wake_worker_test.cc src/systems/WakeWorker.cc TIMEOUT 120)
+  if(TARGET wake_worker_test)
+    target_include_directories(wake_worker_test PRIVATE src/systems)
+    target_link_libraries(wake_worker_test gz_wake::gz_wake Threads::Threads)
   endif()
 
   # The height texture and the Ogre bridge behind it, driven without Gazebo:
