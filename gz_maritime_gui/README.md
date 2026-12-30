@@ -5,7 +5,7 @@ The Gazebo GUI for the maritime environment: four GUI plugins.
 exactly, draw it on the water as flow trails or arrows coloured by speed,
 and show the water and the wind each vehicle meets; the wind panel also
 flies wind socks. `ScenarioPanel` steers both fields to named conditions
-and runs a demo. `AcousticsPanel` shows the acoustic pingers and what the
+and runs a demo. `LocatorPingerPanel` shows the acoustic pingers and what the
 receivers hear, and switches the pingers (see below). How to use them is in the
 docs, [Environmental forcing](../docs/tutorials/environment/index.md).
 
@@ -67,22 +67,22 @@ from north. The compass in each draws the flow.
 
 They need no ROS.
 
-## The acoustics panel
+## The locator pinger panel
 
-`AcousticsPanel` shows `gz_acoustics` in the GUI. It lists the pingers,
+`LocatorPingerPanel` shows `gz_locator_pinger` in the GUI. It lists the pingers,
 each with its frequency, period, offset and max range and a switch that sends
-`active` on its `set` topic. The pingers are those the acoustics system
-lists on `/world/<world>/acoustics/pingers`, each as its `AcousticPinger`
+`active` on its `set` topic. The pingers are those the locator pinger system
+lists on `/world/<world>/locator_pinger/pingers`, each as its `LocatorPinger`
 component in the GUI's ECM has it when the GUI has one, which is newer. A
 panel loaded with the GUI has them all in the ECM. One added later from the
 plugin menu has only those that changed since, and the list fills in the
-rest, at the acoustics system's `<publish_rate>`. It never asks for the
-world's state: no pinger is the normal case, in every world but the demo. It lists the receivers, which the acoustics system publishes on
-`/world/<world>/acoustics/receivers` (the GUI's copy of a custom sensor
+rest, at the locator pinger system's `<publish_rate>`. It never asks for the
+world's state: no pinger is the normal case, in every world but the demo. It lists the receivers, which the locator pinger system publishes on
+`/world/<world>/locator_pinger/receivers` (the GUI's copy of a custom sensor
 loses its `gz:type`, so the panel cannot find them in the ECM), each with its
 last reading and a field to retune it. It draws, each switched on its own:
 
-- **Reach:** the circle where each pinger's max range meets the water, in its
+- **Max range:** the circle where each pinger's max range meets the water, in its
   frequency's colour, grey and dashed when the pinger is off, and inside it
   a lighter dashed ring where pings start to drop, one per dropout start
   the receivers use.
@@ -118,7 +118,7 @@ paused, a drag is redrawn at once.
 
 Colours run with frequency from orange at 25 kHz to violet at 40 kHz.
 The panel's configuration is documented in the source, in
-[`AcousticsPanel.hh`](src/AcousticsPanel.hh).
+[`LocatorPingerPanel.hh`](src/LocatorPingerPanel.hh).
 
 No camera sensor sees what the panels draw, because they draw only through
 the GUI's marker service, `/marker`: the server's sensors take markers on
@@ -127,7 +127,7 @@ does not do it on its own; `markers_camera_test` renders a camera and shows
 both (it needs a GPU and skips without one). Never point `<marker_service>`
 at `/sensors/marker`.
 
-## How they reach the recipes
+## How they max range the recipes
 
 Gazebo creates the GUI runner, loads the plugins in the world's `<gui>`
 block, and applies the world's first full state after that. The plugins
@@ -169,11 +169,11 @@ It never writes into the GUI's ECM.
 | `include/gz/sim/maritime_gui/FieldControl.hh`, `src/FieldControl.cc` | A panel's control of a field: the world's name, the field's topic, the state service, tracking, steering, the status line and number parsing. |
 | `include/gz/sim/maritime_gui/FieldDrawing.hh`, `src/FieldDrawing.cc` | A panel's drawing of a field: arrows or trails, and the vehicles and socks beside them. |
 | `include/gz/sim/maritime_gui/MarkerLayer.hh`, `src/MarkerLayer.cc` | One drawing on the scene: what is drawn, replaced and deleted through MarkerManager, for every panel, and the panels' default marker service. |
-| `include/gz/sim/maritime_gui/Acoustics.hh`, `src/Acoustics.cc` | The acoustics panel's logic: the pingers from the ECM and from the list, the listener, and the max range, rings and rays as markers. |
-| `src/OceanCurrentPanel.*`, `src/WindPanel.*`, `src/ScenarioPanel.*`, `src/AcousticsPanel.*` | The four GUI systems and their QML panels. |
+| `include/gz/sim/maritime_gui/LocatorPinger.hh`, `src/LocatorPinger.cc` | The locator pinger panel's logic: the pingers from the ECM and from the list, the listener, and the max range, rings and rays as markers. |
+| `src/OceanCurrentPanel.*`, `src/WindPanel.*`, `src/ScenarioPanel.*`, `src/LocatorPingerPanel.*` | The four GUI systems and their QML panels. |
 | `src/Compass.qml`, `src/Legend.qml`, `src/NumberField.qml` | The steering compass, the colour legend and the number field both panels use. |
 | `test/fields_test.cc` | gtests on the core. |
-| `test/test_gui_reads_recipes.py` | The plugins in a running GUI on Qt's offscreen platform, reading the recipes from the GUI's state and, in a world without a wind, asking the state service; the acoustics panel's drawings, as `test/marker_recorder.cc` receives them in MarkerManager's place, redrawn at once while the world is paused (a buoy dragged, a pinger switched off), the panel added late from the plugin menu (`test/MenuLoader.cc` does what the menu does), and a world without pingers. |
+| `test/test_gui_reads_recipes.py` | The plugins in a running GUI on Qt's offscreen platform, reading the recipes from the GUI's state and, in a world without a wind, asking the state service; the locator pinger panel's drawings, as `test/marker_recorder.cc` receives them in MarkerManager's place, redrawn at once while the world is paused (a buoy dragged, a pinger switched off), the panel added late from the plugin menu (`test/MenuLoader.cc` does what the menu does), and a world without pingers. |
 
 The core (`gz_maritime_gui_core`, the first six rows) has no Qt. The
 plugins install to `lib/gz_maritime_gui`, a folder of their own, and the
@@ -188,4 +188,4 @@ Each panel takes its configuration, all of it optional, in the plugin's element 
 - [`OceanCurrentPanel.hh`](src/OceanCurrentPanel.hh)
 - [`WindPanel.hh`](src/WindPanel.hh)
 - [`ScenarioPanel.hh`](src/ScenarioPanel.hh)
-- [`AcousticsPanel.hh`](src/AcousticsPanel.hh)
+- [`LocatorPingerPanel.hh`](src/LocatorPingerPanel.hh)

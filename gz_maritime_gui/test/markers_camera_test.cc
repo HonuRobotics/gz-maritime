@@ -46,7 +46,7 @@
 #include <gz/sim/ServerConfig.hh>
 #include <gz/transport/Node.hh>
 
-#include "gz/sim/maritime_gui/Acoustics.hh"
+#include "gz/sim/maritime_gui/LocatorPinger.hh"
 #include "gz/sim/maritime_gui/Fields.hh"
 #include "gz/sim/maritime_gui/Flow.hh"
 #include "gz/sim/maritime_gui/MarkerLayer.hh"
@@ -177,12 +177,12 @@ TEST(MarkersCamera, PanelMarkersStayOutOfCameras)
   if (!before)
     GTEST_SKIP() << "no camera image: this machine cannot render";
 
-  // The panels' drawings: the acoustics panel's reach and a solid square,
-  // both built as every panel builds its markers.
+  // The panels' drawings: the locator pinger panel's max range and a solid
+  // square, both built as every panel builds its markers.
   PingerView pinger;
-  pinger.data.reach = 4.0;
+  pinger.data.max_range = 4.0;
   pinger.position = math::Vector3d(0, 0, -1);
-  auto panel = ReachMarkers({pinger}, 0.0, "test/reach");
+  auto panel = MaxRangeMarkers({pinger}, 0.0, "test/max_range");
   panel.push_back(Square(msgs::Marker::GUI));
 
   // Where the panels send them by default, kMarkerService, which every

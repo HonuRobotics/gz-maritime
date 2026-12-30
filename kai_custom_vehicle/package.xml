@@ -28,7 +28,7 @@
   <exec_depend>gz_wind</exec_depend>
   <exec_depend>gz_thruster</exec_depend>
   <!-- The acoustic receiver and the acoustic demo's pinger homing. -->
-  <exec_depend>gz_acoustics</exec_depend>
+  <exec_depend>gz_locator_pinger</exec_depend>
   <exec_depend>ros_gz_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>xacro</exec_depend>
