@@ -128,10 +128,10 @@ The VRX 2027 tasks are not released yet. The section has one page, which says wh
 
 ## State of the first draft
 
-The refactor put the existing pages into this structure, split the ones that mixed kinds, and edited each to read as its kind. It added no new content.
+The refactor put the existing pages into this structure, split the ones that mixed kinds, and edited each to read as its kind. It added little new content.
 
 - Missing pages, and pages whose content is thin, are tracked from [gz-maritime #42](https://github.com/HonuRobotics/gz-maritime/issues/42).
-- "Render a ping without Gazebo" is a how-to guide for contributors to the sonar engine, the only such page. It sits under Sensors until the site has a place for contributor guides.
+- "Render a ping without Gazebo" is a how-to guide for contributors to the sonar engine, the only such page. It sits under Customize sensing until the site has a place for contributor guides.
 - The BlueBoat and BlueROV2 tuning pages are how-to guides for a developer of the models, and stay with the code they check.
 - The VRX 2027 page grows as the tasks are released.
 - The docs build on every pull request. Re-running the tutorials from a clean workspace is done by hand.

@@ -6,9 +6,7 @@ on a camera sensor's images.
 
 How the drops look, move and dry is in [Water on the lens](../../explanation/optics.md#water-on-the-lens).
 
-It works with a plain `camera` sensor and the ogre2 render engine, and it
-needs a GPU, as every camera does. Only the sensor's images show the drops;
-the Gazebo GUI's view stays clear.
+It works with a plain `camera` sensor and the ogre2 render engine. A GPU is recommended, as for every camera ([Set up the workspace](../../tutorials/setup.md)). Only the sensor's images show the drops; the Gazebo GUI's view stays clear.
 
 ## Add it to a camera
 
