@@ -1,14 +1,14 @@
-# Competition sites and the pool
+# Competition worlds
 
-gz-maritime ships five real venues: the three
+gz-maritime ships six competition worlds. Five are real venues: the three
 sites of the Virtual RobotX competition (VRX), the one of the Virtual Ocean
 Robotics Challenge (VORC), and Marina Bay in Singapore, where the Maritime
-RobotX Challenge 2026 is held. It also ships an indoor pool, the aquatic center.
+RobotX Challenge 2026 is held. The sixth is an indoor competition pool, the aquatic center.
 
 All of them keep the same world contract as `open_water.sdf`
 ([Worlds](worlds.md)), so every launch file, spawn command and service works on
 them unchanged. To try a few, follow
-[Competition worlds](../tutorials/worlds/site-worlds.md).
+the [Competition worlds tutorial](../tutorials/worlds/site-worlds.md).
 
 ## What the competition sites share
 

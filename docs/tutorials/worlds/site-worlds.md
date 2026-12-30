@@ -6,7 +6,7 @@ Singapore. It starts from [First simulation](../first-simulation.md). At the
 end a Blue Robotics vehicle is in the pool.
 
 Every venue, with its start points, water and downloads, is in
-[Competition sites and the pool](../../reference/competition-sites.md).
+the [Competition worlds reference](../../reference/competition-sites.md).
 
 ## Start a site
 

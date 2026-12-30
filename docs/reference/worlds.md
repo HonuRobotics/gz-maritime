@@ -4,9 +4,9 @@ These worlds share one contract: the systems every vehicle needs, the
 gz-maritime buoyancy reading marked collisions, the waterline at z = 0 and
 the wave field for the drawn sea. Pass any of them to the simulation launch
 as `world:=<name>.sdf`; the spawn launch then puts vehicles into it by name.
-Four of them are venues of the Virtual RobotX competition (VRX) and the
-Virtual Ocean Robotics Challenge (VORC), two are the venue of the
-Maritime RobotX Challenge 2026, plain and set up for it; the last is an indoor pool.
+Four of them are venues of the [Virtual RobotX (VRX)]( https://robotx.org/programs/) competitions. 
+and the
+[Virtual Ocean Robotics Challenge (VORC)](https://github.com/osrf/vorc).
 All of them are named `default` inside, so the [services](services-and-topics.md) work on
 every one.
 
@@ -98,7 +98,7 @@ This list is not guaranteed to be complete. To see every world, look in the sour
 - [`blueboat_gazebo/worlds`](https://github.com/HonuRobotics/bluerobotics_models/tree/lyrical/blueboat_gazebo/worlds), [`bluerov2_gazebo/worlds`](https://github.com/HonuRobotics/bluerobotics_models/tree/lyrical/bluerov2_gazebo/worlds) and [`x500_gazebo/worlds`](https://github.com/HonuRobotics/holybro_models/tree/lyrical/x500_gazebo/worlds): worlds for one vehicle.
 
 Start points, sea states, download sizes, lite tiers and optional seabeds
-are in [Competition sites and the pool](competition-sites.md).
+are in [Competition worlds](competition-sites.md).
 
 Every world starts at sea state 1, Sand Island at 3 and the indoor pool
 at 0, and takes any of the ten codes (the pool draws no sea), but each site's section says what fits it: a rowing lake never

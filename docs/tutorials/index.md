@@ -15,7 +15,7 @@ Then, in any order:
 
 - [Sensors](sensors/index.md): acoustic (imaging, profiling and sidescan sonar, and a locating pinger) and optical (an underwater camera).
 - [Environmental forcing](environment/index.md): customize the sea state, the surface wind and the water current.
-- [Worlds and fleets](worlds/index.md): the competition sites, the pool, and several vehicles at once.
+- [Worlds and fleets](worlds/index.md): the competition worlds, and several vehicles at once.
 - [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4, then fly a waypoint mission.
 
 ```{toctree}

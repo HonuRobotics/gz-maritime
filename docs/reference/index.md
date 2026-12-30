@@ -4,7 +4,7 @@ Details of the launch files, the worlds, the plugins, the services and the vehic
 
 - [Launch files](launch-files.md)
 - [Worlds](worlds.md)
-- [Competition sites and the pool](competition-sites.md): each venue's launch command, start points, water and downloads.
+- [Competition worlds](competition-sites.md): each one's launch command, start points, water and downloads.
 - [Plugins](plugins/index.md): what each system reads from a model and from a world.
 - [Services and topics](services-and-topics.md)
 - [GUI panels](gui-panels.md)
