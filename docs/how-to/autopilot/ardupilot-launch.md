@@ -106,6 +106,7 @@ the ArduPilot one up to 4 m and down beside it.
 - **The same mission for two vehicles is the same place for two
   vehicles.** A plan's positions are on the Earth, not from where each
   quad stands: give each its own plan.
-- **One ground station port.** Each ArduPilot's MAVProxy, and PX4, send to
-  QGroundControl on UDP 14550 unless told otherwise.
-  Flying one of each at once, give one of them another port.
+- **The ground station port.** The first ArduPilot's MAVProxy and PX4 both
+  send to QGroundControl on UDP 14550 unless told otherwise. Flying one of
+  each at once, give one of them another port. A second ArduPilot,
+  instance 1, sends to 14560.

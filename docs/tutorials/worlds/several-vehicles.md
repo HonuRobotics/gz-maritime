@@ -93,8 +93,8 @@ ros2 node list
 ```
 
 Each vehicle has its own bridge and state publisher in its namespace. The
-bridge at the root is the simulation launch's, and it carries `/clock`
-alone; the vehicles' bridges drop their clock entries, so the clock has one
+bridge at the root is the simulation launch's, and it carries `/clock` and
+the world's wind, current and water topics; the vehicles' bridges drop their clock entries, so the clock has one
 publisher:
 
 ```bash
@@ -167,10 +167,10 @@ command on `/bluerov2/thruster_1/cmd` and its siblings, and the X500's
 rotors take one speed per rotor:
 
 ```bash
-ros2 topic pub --once /x500/command/motor_speed actuator_msgs/msg/Actuators "{velocity: [700, 700, 700, 700]}"
+ros2 topic pub --once /x500/command/motor_speed actuator_msgs/msg/Actuators "{velocity: [400, 400, 400, 400]}"
 ```
 
-They spin, and with no flight controller in the loop that is all they do.
+They spin, too slowly to lift it. From about 700 rad/s it leaves the ground, and with no flight controller in the loop nothing holds it level.
 
 ## Drive one with a gamepad
 

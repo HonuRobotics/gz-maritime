@@ -42,8 +42,9 @@ topics. Whichever flies it, it is the same vehicle.
 - **One of each in one world** works: see
   [ArduPilot with the launch](../how-to/autopilot/ardupilot-launch.md#one-of-each-autopilot).
 - **The model's sensors and ArduPilot.** A change to the model's GPS,
-  barometer or compass reaches ROS 2 and PX4, not ArduPilot, which makes
-  its own from where the model is.
+  barometer or compass does not reach ArduPilot, which makes its own from
+  where the model is. A change to the barometer or compass reaches PX4,
+  but one to the GPS does not: PX4 reads a GPS sensor of its own.
 
 ## What a run in simulation shows
 
@@ -55,7 +56,7 @@ The controller stack can obviously be optimized - as it always can.  However, th
 
 ## Why ArduPilot's Python packages go in a venv
 
-[Set up ArduPilot SITL](../how-to/autopilot/ardupilot-setup.md#build-the-ardupilot-firmware) puts ArduPilot's Python dependencies into a virtual environment rather than into the system Python. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and ArduPilot pins `empy==3.3.4` while ROS 2's `ament` uses empy 4.x, so installing their list system-wide would break colcon in a way that is unpleasant to diagnose.
+[Set up ArduPilot SITL](../how-to/autopilot/ardupilot-setup.md#build-the-ardupilot-firmware) puts ArduPilot's Python dependencies into a virtual environment rather than into the system Python. The system Python is externally managed, so `pip install` into it is refused without `--break-system-packages`; and anything it did install there would be shared with ROS 2, whose build tools depend on the system's versions.
 
 The venv is created with `--system-site-packages`, so ROS stays visible from inside it. Activate it before `waf` and before `sim_vehicle.py`: a build outside it fails on a missing `pexpect` import.
 

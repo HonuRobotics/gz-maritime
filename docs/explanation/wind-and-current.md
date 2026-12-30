@@ -49,7 +49,7 @@ Gazebo and VRX already have a wind, and Gazebo has a current. These are the reas
 
 **The load is on marked shapes.** Gazebo's wind pushes on a link in proportion to its mass, about thirty times too hard for a small hull: the custom USV would drift at 1 m/s in a 5 m/s breeze, where 0.07 m/s is right. VRX pushes only on the models its world lists by name. A marked shape is pushed by its own area, on any vehicle, whatever its name, and at its own height, so a mast heels the boat and turns it.
 
-**The gusts repeat.** A test of station keeping needs a wind that veers the same way in every run. The gusts are a sum of sinusoids with phases drawn from a seed, on both the speed and the direction. They depend only on the seed, the place and the time, so every system that asks computes the same gust.
+**The gusts repeat, given a seed.** A test of station keeping needs a wind that veers the same way in every run. The gusts are a sum of sinusoids with phases drawn from a seed, on both the speed and the direction. They depend only on the seed, the place and the time, so every system that asks computes the same gust. Set `<seed>` for the same gusts in every run; the default, 0, draws a new seed each run.
 
 **The wind can grow with height.** Over the sea, the wind at the deck of a boat can be well under the wind at 10 m. With a roughness length set, a drone above a boat feels more wind than the boat does.
 

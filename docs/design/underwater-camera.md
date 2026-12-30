@@ -27,7 +27,7 @@ flowchart LR
 - **The water's optics belong to the world**, as the waves, the wind and the current do: a recipe any system can read, changed while running. A lidar or a sonar can read the same water later.
 - **The model runs in two places.** A camera on the CPU is the measurable reference, and a GPU path serves every camera and the GUI, and must match it. The reference came first, since the quality of perception data cannot be added later.
 - **No changes to gz-rendering.** Two changes proposed upstream would simplify the GPU path to one pass per camera, with no patched shader pieces, once a release has both: a depth input for render passes, merged in December 2026 ([gz-rendering #1463](https://github.com/gazebosim/gz-rendering/pull/1463)), and a public hook to customize the Hlms shaders, still open ([gz-rendering #1464](https://github.com/gazebosim/gz-rendering/pull/1464)).
-- **Techniques from POSIM, no code.** We learned from it and wrote our own implementation.
+- **Techniques from POSIM, no code.** We learned from it and wrote our own implementation: shading in the material pass, sunlight that fades with depth where a surface is lit rather than on the finished image, the water seen from below as a far veil, marine snow on a grid fixed in the world, and the test that a depth image stays the same byte for byte.
 - **No GPL code.** Stonefish is a source of ideas only. The Jerlov table comes from the published optical properties.
 
 ## What other projects do
@@ -68,7 +68,7 @@ Forward scatter and the port are only here, since both need the whole image. For
 The model is a piece in Ogre's PBS shaders, chained with gz-rendering's own pieces and its Hlms listener. What follows cost the most to find out.
 
 - **Lamps are lit in the shader**, by Ogre's own default model, and hidden from Ogre's lighting so that they count once. Switching Forward+ off by property instead does not work: Ogre still writes its data into the pass buffer, and every field after it moves.
-- **Beams** are single scatter along the view ray, marched over the part of the ray inside each lamp's cone, in steps that are denser at the near end. Uniform steps over the whole ray were 57 % off in coastal water.
+- **Beams** are single scatter along the view ray, marched over the part of the ray inside each lamp's cone, in steps that are denser at the near end. Uniform steps over the whole ray were 57 % off in coastal water, and equi-angular and exponential spacings were worse than the one used.
 - **"Brighter near the lens the murkier the water" is not true** with a lamp 35 cm from the lens: in the murkiest water the lamp's light fades before it reaches the view. Clear water carries the beam farther, and murky water keeps it nearer the lamp.
 - **The water surface casts no shadow.** It is an opaque mesh to the renderer, and with a sun that casts shadows it left the seabed a quarter as bright.
 - **Open water needs something to shade.** Past the last thing in view a camera saw the sky, so a black box around the world, drawn behind everything, carries the veil.
@@ -111,3 +111,4 @@ These check the simulation against its own model. The tools to compare it with r
 1. Is there real footage with a color chart to validate against? The target is a mean RGB angular error under 10°.
 2. Which camera settings (resolution, field of view, port) match the real BlueROV2?
 3. Should the water also degrade the depth camera and the lidar, and when?
+4. Why did Snell's window, the view up through the surface, once draw black in a run with a Gerstner sea? Fourteen runs since, with both wave models, all drew the sky.

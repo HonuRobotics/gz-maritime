@@ -13,7 +13,7 @@ ros2 launch blueboat_gazebo sim.launch.xml \
   world:=$(ros2 pkg prefix --share blueboat_gazebo)/worlds/blueboat_waves.sdf
 ```
 
-The world starts at sea state 3, a slight sea. The boat heaves, pitches and rolls with the waves, about 0.2 m up and down.
+The world starts at sea state 3, a slight sea. The boat heaves, pitches and rolls with the waves, typically about 0.35 m above and below the still water level.
 
 ## Make it rougher
 
@@ -25,7 +25,7 @@ gz service -s /world/blueboat_waves/wave/set_parameters --reqtype gz.msgs.Param 
   --req 'params {key: "sea_state" value {type: INT32 int_value: 5}}'
 ```
 
-The service replies `data: true` and the waves build over a few seconds. The boat now moves nearly 1 m up and down.
+The service replies `data: true` and the waves build over a few seconds. The boat now moves nearly 1 m above and below it.
 
 ## Return to still water
 

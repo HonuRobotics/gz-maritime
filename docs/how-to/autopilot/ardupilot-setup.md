@@ -23,10 +23,11 @@ Four pieces, which stay separate:
 
 ## Clone the sources
 
-Both checkouts below are pinned: ArduPilot to the `Rover-4.7.1` release tag, and the `ardupilot_gazebo` clone is fixed by commit hash.
+Both checkouts below are pinned: ArduPilot to the `Rover-4.7.1` release tag, and the `ardupilot_gazebo` clone is fixed by commit hash. The `COLCON_IGNORE` file keeps `colcon build` out of `thirdparty`, where it would find ArduPilot's own ROS packages.
 
 ```bash
 mkdir -p ~/maritime_ws/thirdparty
+touch ~/maritime_ws/thirdparty/COLCON_IGNORE
 cd ~/maritime_ws/thirdparty
 git clone https://github.com/ArduPilot/ardupilot.git
 git -C ardupilot checkout Rover-4.7.1
@@ -63,7 +64,7 @@ The resulting shared libraries are in `build/`, e.g.,  `libArduPilotPlugin.so`.
 In the same shell:
 
 ```bash
-sudo apt install python3-venv python3-pexpect
+sudo apt install python3-venv python3-pexpect python3-wxgtk4.0
 
 cd ~/maritime_ws/thirdparty/ardupilot
 python3 -m venv --system-site-packages venv-ardupilot
@@ -76,7 +77,7 @@ pip install MAVProxy future
 ./waf copter
 ```
 
-ArduPilot's own installer, `install-prereqs-ubuntu.sh`, does not support Ubuntu 26.04 at this release, so the packages are installed directly.
+ArduPilot's own installer, `install-prereqs-ubuntu.sh`, does not support Ubuntu 26.04 at this release, so the packages are installed directly. `python3-wxgtk4.0` is for MAVProxy's `--console` and `--map` windows.
 
 Building `rover` alone is enough for the BlueBoat, and `sub` for the BlueROV2. `./waf copter` as well if you want the Iris smoke test below.
 

@@ -33,4 +33,4 @@ The world includes `model://water_surface`, which draws whichever wave model the
 
 The service `/world/default/wave/set_parameters` takes a `gz.msgs.Param` whose keys are the names inside `<wave>`; [Services and topics](../services-and-topics.md#examples) has the command.
 
-After a reset of the world, set the waves again.
+A reset of the world keeps the last waves set, so vehicles go on riding them, but the drawn sea can go back to the world file's. Set the waves again to make the two agree. A reset also removes any vehicle spawned after the world started.

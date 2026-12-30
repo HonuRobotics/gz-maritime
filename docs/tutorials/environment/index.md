@@ -58,7 +58,7 @@ What else a world needs is in [Bring your own world](../../how-to/own-world.md).
 
 A change while the simulation runs is a message with the parameters to change, by name. The names are those in the world file, and anything the message leaves out keeps its value. Not every parameter can be changed this way; the reference pages in the table link to the full list.
 
-A change lasts until the next one. After a reset of the world, make it again.
+A change lasts until the next one. A reset of the world puts the wind, the current and the water back to the world file's; the waves keep the change, though the drawn sea can go back. Make the change again after a reset. A reset also removes any vehicle spawned after the world started, so spawn it again.
 
 ## The Gazebo panels
 

@@ -257,7 +257,7 @@ ros2 launch kai_bringup robotx_2026.launch.py            # course:=a to d
 | `bluerov2` | Camera, IMU, compass, depth (water pressure), DVL at 8 Hz | |
 | `x500` | IMU, barometer, compass, GPS at 10 Hz, gimbal camera looking down | Rangefinder looking down |
 
-Every sensor has noise, and every topic is under its vehicle's name:
+Every sensor has noise except the BlueROV2's camera and the BlueBoat's Ping, and every topic is under its vehicle's name:
 `ros2 topic list | grep blueboat`. The bridges publish reliably and only
 what is subscribed to, so the simulation runs in real time until you ask
 for the images: with every camera and lidar of the three vehicles

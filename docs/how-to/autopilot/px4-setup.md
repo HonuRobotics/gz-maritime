@@ -32,12 +32,13 @@ against the Gazebo that ROS 2 Lyrical ships; older ones do not.
 
 ```bash
 mkdir -p ~/maritime_ws/thirdparty
+touch ~/maritime_ws/thirdparty/COLCON_IGNORE
 cd ~/maritime_ws/thirdparty
 git clone --branch v1.18.0 --depth 1 https://github.com/PX4/PX4-Autopilot.git
 git -C PX4-Autopilot submodule update --init --recursive --depth 1
 ```
 
-About 1.8 GB.
+About 1.8 GB. The `COLCON_IGNORE` file keeps `colcon build` out of `thirdparty`, where it would find PX4's own ROS packages.
 
 ## The Python environment
 

@@ -81,7 +81,8 @@ colcon test --packages-select <pkg> && colcon test-result --verbose
 ./build/gz_waves/wave_core_test
 ./build/gz_waves_provider_gerstner/gerstner_test
 ./build/gz_waves_provider_fft/fft_test
-# the drawn sea against the wave field, through a depth camera (needs a GPU):
+# the drawn sea against the wave field, through a depth camera (skips where
+# nothing can render):
 colcon test --packages-select gz_waves_rendering
 # marked-collision buoyancy, the normalized thruster, the spawn launch's
 # instance script, and the example vehicle end to end (generation for two
@@ -90,24 +91,25 @@ colcon test --packages-select gz_buoyancy gz_hydrodynamics gz_thruster kai_bring
 # the acoustics: the rules without a world, and the systems in test worlds
 colcon test --packages-select gz_acoustics
 # the GUI: the core gtests, the four plugins in an offscreen GUI, and a
-# camera that must not see the panels' markers (needs a GPU, skips without)
+# camera that must not see the panels' markers (skips where
+# nothing can render)
 colcon test --packages-select gz_maritime_gui
 # the camera effects: the glare's maths, its system headless, and cameras
-# that must show it (need a GPU, skip without)
+# that must show it (skip where nothing can render)
 colcon test --packages-select gz_camera_effects
 # the lens drops: the drop model, the system headless, and a camera that
-# must show the drops (needs a GPU, skips without)
+# must show the drops (skips where nothing can render)
 colcon test --packages-select gz_lens_drops
 # the water's optics and the underwater camera, CPU and GPU (the rendered
-# tests skip without a GPU; build with --packages-up-to, they need
+# tests skip where nothing can render; build with --packages-up-to, they need
 # gz_waves_rendering):
 colcon test --packages-select gz_water_optics gz_underwater_camera gz_underwater_rendering
 # docs, strict (needs network for the requirements):
 pip install -r docs/requirements.txt && sphinx-build -W docs docs/_build/html
 ```
 
-Render-path changes cannot be verified without a GPU — they need a real
-`gz sim -r`. State plainly when a change is build-only and GUI-unverified. One
+Render-path changes need a real `gz sim -r` to verify, on a GPU when speed or
+appearance matters. State plainly when a change is build-only and GUI-unverified. One
 part is covered by a test: `gz_waves_rendering`'s `drawn_surface_test` compares
 the surface a depth camera sees with the wave field (it has to render too).
 
@@ -266,7 +268,7 @@ the full rationale (its section names are in parentheses below).
   server's sensors take markers on `/sensors/marker` instead. The markers'
   `visibility: GUI` flag does not keep them out of a camera on its own: sent
   to `/sensors/marker` they show in the image. `markers_camera_test`
-  (GPU, skips without one) holds both.
+  (skips where nothing can render) holds both.
 - **A pinger is on a link; a receiver is a sensor; the world names
   neither.** A pinger is the `gz-maritime-acoustic-pinger-system` plugin on
   the model that carries it, one per link, and moves with that link; never

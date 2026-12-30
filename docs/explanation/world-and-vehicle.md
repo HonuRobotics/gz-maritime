@@ -16,7 +16,8 @@ The world provides, and every world in `kai_gazebo` does
   field;
 - the gz-maritime buoyancy system, reading marked collisions and naming
   nobody, with the waterline at z = 0;
-- a wave source and the drawn sea, and somewhere solid for a vehicle that
+- a wave source and the drawn sea (the indoor pool, `aquatic_centre.sdf`,
+  has its own flat water instead), and somewhere solid for a vehicle that
   does not float, like the landing pad.
 
 The vehicle brings, for one instance name
