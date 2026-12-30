@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!--
+  WakeWaves: the wake system steps the wakes on the server for the physics,
+  the water 2 m up. "passer" leaves a wake, moved by the test at the
+  water's level; "bystander" leaves none.
+-->
+<sdf version="1.9">
+  <world name="wake_waves">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <gravity>0 0 0</gravity>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::WakeWaves">
+      <vehicles>2</vehicles>
+      <water_level>2</water_level>
+    </plugin>
+    <model name="passer">
+      <static>true</static>
+      <pose>-15 0 2 0 0 0</pose>
+      <link name="body"/>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <hull><length>1.2</length><beam>0.6</beam><draft>0.1</draft></hull>
+      </plugin>
+    </model>
+    <model name="bystander">
+      <static>true</static>
+      <pose>0 3 0 0 0 0</pose>
+      <link name="body"/>
+    </model>
+  </world>
+</sdf>

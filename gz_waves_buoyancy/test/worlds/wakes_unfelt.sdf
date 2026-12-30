@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!--
+  Wakes not felt: wakes.sdf without the wake system.
+  "floater", a 2 x 1 x 0.3 m box of 100 kg (draft 100 / (1025 * 2) =
+  0.0488 m), floats 3 m off the track of "passer", which the test moves
+  along x at 2 m/s. Both leave a wake; the floater must not feel its own.
+-->
+<sdf version="1.9" xmlns:gz="http://gazebosim.org/schema">
+  <world name="wakes_unfelt">
+    <physics name="fast" type="dart">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-maritime-wave-buoyancy-system"
+            name="gz::sim::maritime::WaveBuoyancy"/>
+    <model name="floater">
+      <pose>0 3 0.1012 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>100</mass>
+          <inertia>
+            <ixx>9.08</ixx><iyy>34.1</iyy><izz>41.7</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="hull" gz:buoyancy="true">
+          <geometry><box><size>2 1 0.3</size></box></geometry>
+          <surface><contact><collide_bitmask>0x00</collide_bitmask></contact></surface>
+        </collision>
+      </link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <hull><pose>0 0 -0.1012 0 0 0</pose><length>2</length><beam>1</beam><draft>0.0488</draft></hull>
+      </plugin>
+    </model>
+    <model name="passer">
+      <static>true</static>
+      <pose>-20 0 0 0 0 0</pose>
+      <link name="body"/>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <hull><length>1.2</length><beam>0.6</beam><draft>0.1</draft></hull>
+      </plugin>
+    </model>
+  </world>
+</sdf>

@@ -3,7 +3,8 @@
   Wake: vehicles marked as leaving a wake. "catamaran" has two hulls, one
   turned; "mixed" has a good hull and one with a negative beam, left out;
   "bare" has the plugin with no hull; "many" has five, one too many;
-  "plain" has no plugin.
+  "weighed" gives no draft, so its hollows hold its 16.96 kg, in fresh water;
+  "halfdrafted" gives a draft to one hull only; "plain" has no plugin.
 -->
 <sdf version="1.9">
   <world name="wake">
@@ -47,6 +48,25 @@
         <hull><length>3</length><beam>1</beam><draft>0.1</draft></hull>
         <hull><length>4</length><beam>1</beam><draft>0.1</draft></hull>
         <hull><length>5</length><beam>1</beam><draft>0.1</draft></hull>
+      </plugin>
+    </model>
+    <model name="weighed">
+      <pose>40 0 0 0 0 0</pose>
+      <link name="body"><inertial><mass>15</mass></inertial></link>
+      <link name="mast"><inertial><mass>1.96</mass></inertial></link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <water_density>1000</water_density>
+        <hull><pose>0 0.36 0 0 0 0</pose><length>1.2</length><beam>0.18</beam></hull>
+        <hull><pose>0 -0.36 0 0 0 0</pose><length>1.2</length><beam>0.18</beam></hull>
+      </plugin>
+    </model>
+    <model name="halfdrafted">
+      <pose>50 0 0 0 0 0</pose>
+      <link name="body"><inertial><mass>5</mass></inertial></link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <water_density>1000</water_density>
+        <hull><length>1</length><beam>0.2</beam><draft>0.05</draft></hull>
+        <hull><pose>0 1 0 0 0 0</pose><length>1</length><beam>0.2</beam></hull>
       </plugin>
     </model>
     <model name="plain">

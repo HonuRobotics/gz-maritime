@@ -32,6 +32,7 @@
 #include "Fft2.hh"
 #include "gz/sim/wake/Wake.hh"
 #include "gz/sim/wake/WakeField.hh"
+#include "gz/sim/wake/WakeHeights.hh"
 
 using namespace gz;
 using namespace sim::wake;
@@ -975,6 +976,210 @@ TEST(Wakes, AStillVehicleIsNotStepped)
   // It moves: stepped again
   w.Update(t, {{1u, Boat(0.125, 0.075)}}, {0, 0, 0});
   EXPECT_GT(w.Field(1u)->Steps(), steps);
+}
+
+//////////////////////////////////////////////////
+// Calibrated by the weight: the hollows hold the vehicle's weight, every
+// hull as deep, as the water under the hull holds it at rest; on the
+// water, the hollow a field settles to holds it too.
+TEST(WakeSourceData, TheHollowsHoldTheWeight)
+{
+  WakeSourceData d;
+  Hull a;
+  a.length = 1.2;
+  a.beam = 0.18;
+  Hull b = a;
+  b.pose.Pos().Y() = 0.72;
+  b.length = 1.0;
+  d.hulls = {a, b};
+  ASSERT_TRUE(d.Carry(16.96, 1025.0));
+  EXPECT_DOUBLE_EQ(d.hulls[0].draft, d.hulls[1].draft);
+  double held = 0.0;
+  for (const auto &h : d.hulls)
+    held += 1025.0 * kHollowVolume * h.length * h.beam * h.draft;
+  EXPECT_NEAR(held, 16.96, 1e-9);
+
+  const WakeSourceData before = d;
+  EXPECT_FALSE(d.Carry(0.0, 1025.0));
+  EXPECT_FALSE(d.Carry(10.0, -1.0));
+  EXPECT_FALSE(d.Carry(std::nan(""), 1025.0));
+  EXPECT_EQ(d, before);
+  EXPECT_FALSE(WakeSourceData().Carry(10.0, 1025.0));
+
+  // On the water: the rest a field holds down, over the hull, by the water
+  WakeSettings s;
+  WakeField f(s);
+  f.Centre({0, 0});
+  HullAt h;
+  h.length = d.hulls[0].length;
+  h.beam = d.hulls[0].beam;
+  h.draft = d.hulls[0].draft;
+  f.Step({h});
+  double volume = 0.0;
+  for (double x = -1.0; x <= 1.0; x += s.cell)
+  {
+    for (double y = -1.0; y <= 1.0; y += s.cell)
+      volume -= f.Rest({x + s.cell / 2, y + s.cell / 2}) * s.cell * s.cell;
+  }
+  EXPECT_NEAR(1025.0 * volume,
+              16.96 * (1.2 * 0.18) / (1.2 * 0.18 + 1.0 * 0.18), 0.01);
+}
+
+//////////////////////////////////////////////////
+// The wave resistance of a hull under way, the force of its pressure on
+// the slope of the water under it, is Havelock's (1932) for a pressure
+// moving on deep water,
+//   R / (rho g) = k0^3 / (2 pi) Int |D^(k0 sec^2 t, t)|^2 sec^5 t dt,
+// D^ the transform of the hollow, k0 = g / U^2: within 8 % at Froude
+// numbers of 0.47 and 0.58, the slope taken spectrally. At 0.35 the cells
+// are too coarse for the short waves of the hull's own size: 23 % short.
+TEST(WakeField, TheWaveResistanceIsHavelocks)
+{
+  const double length = 1.2, beam = 0.6, depth = 0.1;
+  for (const double speed : {1.6, 2.0})
+  {
+    const double k0 = kG / (speed * speed);
+    double integral = 0.0;
+    const int steps = 1000;
+    const double h = 0.01;
+    for (int it = 0; it < steps; ++it)
+    {
+      const double t = -kPi / 2 + (it + 0.5) * kPi / steps;
+      const double sec = 1.0 / std::cos(t);
+      const double k = k0 * sec * sec;
+      if (k > 100.0)
+        continue;
+      std::complex<double> d = 0.0;
+      for (double x = -length / 2; x <= length / 2; x += h)
+      {
+        for (double y = -beam / 2; y <= beam / 2; y += h)
+        {
+          const double r = std::hypot(2 * x / length, 2 * y / beam);
+          if (r >= 1.0)
+            continue;
+          const double c = std::cos(0.5 * kPi * r);
+          d += depth * c * c * h * h *
+               std::polar(1.0, -k * (std::cos(t) * x + std::sin(t) * y));
+        }
+      }
+      integral += std::norm(d) * std::pow(sec, 5) * kPi / steps;
+    }
+    const double havelock = k0 * k0 * k0 / (2 * kPi) * integral;
+
+    WakeSettings s;
+    s.cells = 512;
+    Voyage run(s);
+    run.field.Centre({0, 0});
+    run.hull.length = length;
+    run.hull.beam = beam;
+    run.hull.draft = depth;
+    run.hull.centre.Set(-36.0, 0.0);
+    const int n = s.cells;
+    Fft2 fft(n);
+    std::vector<float> height, re(n * n), im(n * n);
+    double sum = 0.0;
+    int samples = 0;
+    for (double end = 5.0 + 35.0 / speed; end < 5.0 + 55.0 / speed;
+         end += 2.0)
+    {
+      run.To(end, speed);
+      // The slope east, spectrally, of the heights as stored: the window
+      // is periodic, its edges still
+      run.field.Heights(height);
+      std::copy(height.begin(), height.end(), re.begin());
+      std::fill(im.begin(), im.end(), 0.0f);
+      fft.Run(re.data(), im.data(), false);
+      // Left transposed: the first index is east's wavenumber
+      for (int a = 0; a < n; ++a)
+      {
+        const double kx = 2 * kPi * (a < n / 2 ? a : a - n) / (n * s.cell);
+        for (int b = 0; b < n; ++b)
+        {
+          const std::size_t p = static_cast<std::size_t>(a) * n + b;
+          const float r0 = re[p];
+          re[p] = static_cast<float>(-kx * im[p]);
+          im[p] = static_cast<float>(kx * r0);
+        }
+      }
+      fft.Run(re.data(), im.data(), true);
+      const math::Vector2d o = run.field.Origin();
+      double force = 0.0;
+      for (int j = 0; j < n; ++j)
+      {
+        for (int i = 0; i < n; ++i)
+        {
+          const math::Vector2d c = o + math::Vector2d((i + 0.5) * s.cell,
+                                                      (j + 0.5) * s.cell);
+          const double rest = run.field.Rest(c);
+          if (rest == 0.0)
+            continue;
+          const auto I = std::llround(c.X() / s.cell - 0.5);
+          const auto J = std::llround(c.Y() / s.cell - 0.5);
+          const std::size_t q =
+              static_cast<std::size_t>(((J % n) + n) % n) * n +
+              static_cast<std::size_t>(((I % n) + n) % n);
+          force += -rest * re[q] / (static_cast<double>(n) * n) *
+                   s.cell * s.cell;
+        }
+      }
+      sum += force;
+      ++samples;
+    }
+    const double solver = sum / samples;
+    std::cout << speed << " m/s (Froude " << speed / std::sqrt(kG * length)
+              << "): R / rho g " << solver << " m^3, Havelock's " << havelock
+              << "\n";
+    EXPECT_NEAR(solver / havelock, 1.0, 0.08) << speed << " m/s";
+  }
+}
+
+//////////////////////////////////////////////////
+// The heights the physics reads are the wakes', a copy: the same at every
+// point, each vehicle leaving its own out, and unchanged as the wakes step
+// on. A world's latest are shared by name within the process.
+TEST(WakeHeights, AreTheWakesAndAreShared)
+{
+  Wakes w;
+  for (int i = 0; i <= 30 * 8; ++i)
+  {
+    const double t = i / 30.0;
+    w.Update(t, {{1u, Boat(-8.0 + 2.0 * t, 0)}, {2u, Boat(5.0, -6.0 + t)}},
+             {0, 0, 0});
+  }
+  const WakeHeights h(w);
+  EXPECT_DOUBLE_EQ(h.Time(), w.Time());
+  EXPECT_EQ(h.Fields().size(), 2u);
+  int points = 0;
+  double most = 0.0;
+  for (double x = -30.0; x <= 30.0; x += 0.73)
+  {
+    for (double y = -20.0; y <= 20.0; y += 0.61)
+    {
+      for (const std::uint64_t except : {0u, 1u, 2u})
+      {
+        // The same arithmetic on the same floats, the fields only added in
+        // another order: up to the edge of each window and past it
+        const double want = w.Height({x, y}, except);
+        ASSERT_NEAR(h.Height({x, y}, except), want, 1e-12)
+            << x << " " << y << " " << except;
+        most = std::max(most, std::abs(want));
+        ++points;
+      }
+    }
+  }
+  EXPECT_GT(most, 0.01);
+  const double here = h.Height({2.0, 1.0}, 0);
+  w.Update(8.5, {{1u, Boat(9.0, 0)}, {2u, Boat(5.0, 2.5)}}, {0, 0, 0});
+  EXPECT_DOUBLE_EQ(h.Height({2.0, 1.0}, 0), here) << "not a copy";
+
+  EXPECT_EQ(LatestWakeHeights("a"), nullptr);
+  auto shared = std::make_shared<const WakeHeights>(w);
+  PublishWakeHeights("a", shared);
+  EXPECT_EQ(LatestWakeHeights("a"), shared);
+  EXPECT_EQ(LatestWakeHeights("b"), nullptr);
+  PublishWakeHeights("a", nullptr);
+  EXPECT_EQ(LatestWakeHeights("a"), nullptr);
+  EXPECT_DOUBLE_EQ(WakeHeights().Height({0, 0}, 0), 0.0);
 }
 
 //////////////////////////////////////////////////
