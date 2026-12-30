@@ -28,8 +28,9 @@
 /// \file
 /// \brief The rules of the behavioural acoustics, apart from any world, so
 /// they can be tested alone: when a pinger pings, where a receiver hears it
-/// from, and whether it hears it at all. No acoustics: no propagation model,
-/// only geometry, a delay and a few switchable rules.
+/// from, and whether it hears it at all. The propagation model is a straight
+/// ray in an infinite, anechoic field, with a delay, spherical spreading and
+/// a few switchable rules.
 
 namespace gz::sim::acoustics
 {

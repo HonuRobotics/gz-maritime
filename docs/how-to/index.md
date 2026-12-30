@@ -1,68 +1,24 @@
-# How to guides
+# How-to guides
 
-## Bring your own vehicle
+How-to guides each address one task or feature, for a reader who already has a simulation running ([Tutorials](../tutorials/index.md)) and is adapting it to their own vehicle, world or code.
 
-Follow these in order the first time. Every step uses the
-[custom USV](../vehicles/custom-usv.md) as the worked example, so there is
-always a real file to look at, and the snippets on these pages are taken
-from its files.
-
-1. [Overview](own-vehicle.md): what the world gives you, what your vehicle
-   brings, and how a vehicle starts floating.
-2. [Describe the vehicle](vehicle-description.md): the URDF, with its frames,
-   mass, collision shapes and waterline.
-3. [Compose the Gazebo model](gazebo-composition.md): buoyancy registration,
-   thrusters, damping and sensors on top of the URDF.
-4. [Spawn and drive](spawn-and-drive.md): the spawn launch, the bridge, and
-   driving.
-5. [Add sensors](sensors.md): IMU, GPS, magnetometer and cameras.
-
-## Sonar
-
-Imaging, sidescan and profiling sonars, from watching one to labeled training data and a mapped shipwreck.
-
-1. [Imaging (forward-looking) sonar from the ROV](sonar-imaging.md)
-2. [USV survey examples: profiling and sidescan sonar](sonar-survey.md): a pass over the seabed, and mapping a shipwreck
-3. [Add a sonar to your vehicle](sonar-add.md)
-4. [Sonar features: acoustic properties and truth labels](sonar-features.md)
-
-## More
-
-- [Several vehicles on one ocean](several-vehicles.md)
-- [Mount an accessory on a vehicle](accessories.md)
-- [Sail the competition sites](site-worlds.md)
-- [Dive in the aquatic centre](aquatic-centre.md)
-- [Use your own world](own-world.md)
-- [Change and see the wind and the current](wind-and-current.md)
-- [Put rain on a camera's lens](lens-drops.md)
-- [Sun glare in a camera's lens](glare.md)
-- [A real camera's image](camera-pipeline.md)
-- [Find an acoustic pinger](acoustic-pingers.md)
-- [Troubleshooting](faq.md)
+- [Bring your own vehicle](own-vehicle/index.md): put a vehicle on the ocean, from its description to floating, thrusters and sensors. Follow these in order.
+- [Bring your own world](own-world.md): run the simulation in a world file of your own.
+- [Customize sensing](sensors/index.md): sonar, acoustic pingers, and cameras under water and in weather.
+- [Multiple vehicles](several-vehicles.md): copies of a vehicle, or different vehicles, in one world.
+- [Multiple simulations](multiple-simulations.md): separate simulations side by side on one computer.
+- [Autopilots](autopilot/index.md): install ArduPilot or PX4, and run ArduPilot from the launch.
+- [Troubleshooting](troubleshooting.md): fixes for common failures.
 
 ```{toctree}
 :hidden:
-:maxdepth: 1
+:maxdepth: 2
 
-own-vehicle
-vehicle-description
-gazebo-composition
-spawn-and-drive
-sensors
-several-vehicles
-accessories
-site-worlds
-aquatic-centre
+own-vehicle/index
 own-world
-wind-and-current
-lens-drops
-glare
-camera-pipeline
-underwater-camera
-sonar-imaging
-sonar-survey
-sonar-add
-sonar-features
-acoustic-pingers
-faq
+sensors/index
+several-vehicles
+multiple-simulations
+autopilot/index
+troubleshooting
 ```

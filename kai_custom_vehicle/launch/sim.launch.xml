@@ -14,12 +14,12 @@
 -->
 <launch>
   <arg name="world" default="open_water.sdf"
-       description="World SDF file name (resolved via GZ_SIM_RESOURCE_PATH)"/>
+       description="World file, by name on GZ_SIM_RESOURCE_PATH or as a full path"/>
   <arg name="gazebo_gui" default="true" description="Launch the Gazebo GUI"/>
   <arg name="use_composition" default="true"
        description="Run gz_server, the bridge and robot_state_publisher in one container"/>
   <arg name="name" default="custom_usv"
-       description="Instance name: model name, topic prefix, ROS namespace and TF prefix"/>
+       description="Instance name: model name, topic prefix, ROS namespace and TF prefix; letters, digits and underscores, starting with a letter"/>
   <arg name="x" default="0" description="Spawn position x [m]"/>
   <arg name="y" default="0" description="Spawn position y [m]"/>
   <arg name="z" default="0" description="Spawn position z [m]; 0 is the waterline"/>

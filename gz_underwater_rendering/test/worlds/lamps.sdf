@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  Night, 20 m down (scene D of the plan): no sun, no ambient, no daylight in
+  Night, 20 m down: no sun, no ambient, no daylight in
   the water. One spot lamp beside a camera, aimed ahead; a white plate 3 m
   away on the left, dark (1 % albedo) so the lamp does not saturate it; a black
   backdrop 12 m away. Starts in clear water; the

@@ -4,8 +4,8 @@ Vehicles that float on the waves, not on flat water.
 
 Every world here floats vehicles with `gz-maritime-buoyancy-system` on the
 flat plane z = 0, and draws the waves on top: a crest passes through a hull
-and moves nothing. This package is the wave field's physics consumer that
-`WAVES_DESIGN.md` plans. A world that runs it instead of the flat buoyancy
+and moves nothing. This package is the wave field's physics consumer
+([Waves design](../docs/design/waves.md)). A world that runs it instead of the flat buoyancy
 floats every vehicle on the surface the renderer draws.
 
 ## Buoyancy on the waves
@@ -48,6 +48,8 @@ advances every step, at a cost in speed.
   <water_level>0</water_level>          <!-- world z of the still water -->
 </plugin>
 ```
+
+The parameters and their defaults are documented in the source, in [`WaveBuoyancy.hh`](src/systems/WaveBuoyancy.hh).
 
 Run it **instead of** `gz-maritime-buoyancy-system`, never beside it. If
 both run, the wave buoyancy leaves every link the flat buoyancy floats (it

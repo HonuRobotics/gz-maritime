@@ -33,15 +33,26 @@ namespace gz::sim::maritime
   /// world system, `gz-maritime-acoustics-system`, makes it ping and decides
   /// who hears it. Without that system in the world the pinger is silent.
   ///
-  /// Every number can change while the world runs, on the topic
-  /// `/world/<world>/acoustics/<name>/set`: a gz.msgs.Param whose keys are the
-  /// parameter names below (ROS reaches it through ros_gz_bridge as
-  /// ros_gz_interfaces/msg/ParamVec). `active` takes a boolean or a number,
-  /// non zero being on.
+  /// The pinger is a component on its link, so there is one per link: a buoy
+  /// with two frequencies carries each on a link of its own.
+  ///
+  /// It changes while the world runs, on the topic
+  /// `/world/<world>/acoustics/<name>/set`: a gz.msgs.Param whose keys are
+  /// `frequency`, `period`, `offset`, `reach`, `pulse_length` and `active`,
+  /// as the parameters below (ROS reaches it through ros_gz_bridge as
+  /// ros_gz_interfaces/msg/ParamVec). Each takes a double, an integer or a
+  /// boolean; for `active` a number that is not zero is on. A key that is
+  /// unknown or out of range is ignored, with a warning, and the others are
+  /// applied. A reset puts back what the SDF set.
+  ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
   ///
   /// Model plugin parameters:
   ///
-  /// * `<name>`: unique in the world, default the model's name.
+  /// * `<name>`: unique in the world, since it scopes the `set` topic, default
+  ///   the model's name. A pinger that takes the name of another is refused,
+  ///   with an error.
   /// * `<link_name>`: the link that carries it, default the canonical link.
   /// * `<pose>`: where it sits in that link's frame, default the origin.
   /// * `<frequency>`: Hz, default 30000.
@@ -50,10 +61,14 @@ namespace gz::sim::maritime
   ///   that share a period and differ in offset ping in turn.
   /// * `<reach>`: m, the farthest a receiver hears it; 0 (default) is no
   ///   limit.
-  /// * `<pulse_length>`: s, default 0.004; two pings that reach one receiver
-  ///   in its band closer than this make both readings invalid. 0 turns the
-  ///   overlap off.
-  /// * `<active>`: default true.
+  /// * `<pulse_length>`: s, how long a ping sounds at a receiver, default
+  ///   0.004. A ping that reaches a receiver in its band while an earlier one
+  ///   still sounds makes both readings invalid. 0 turns the overlap off.
+  /// * `<active>`: whether it pings, default true.
+  ///
+  /// The frequency and the period must be above zero, the offset, the reach
+  /// and the pulse length not negative. A value out of range is warned about
+  /// and the default kept.
   class AcousticPinger
     : public System,
       public ISystemConfigure,
