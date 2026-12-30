@@ -69,7 +69,7 @@ namespace gz::sim::maritime
   ///
   /// The frequency and the period must be above zero, the offset, the max range
   /// and the pulse length not negative. A value out of range is warned about
-  /// and the default kept.
+  /// and the default kept. Any other element is ignored, with a warning.
   class LocatorPinger
     : public System,
       public ISystemConfigure,

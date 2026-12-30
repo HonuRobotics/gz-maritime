@@ -17,6 +17,7 @@
 #include "LocatorPinger.hh"
 
 #include <mutex>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -175,6 +176,21 @@ void LocatorPinger::Configure(const Entity &_entity,
   }
   GZ_LOCATOR_PINGER_PINGER_TABLE(GZ_LOCATOR_PINGER_LOAD)
 #undef GZ_LOCATOR_PINGER_LOAD
+
+  // A typo, or an old name such as <reach>, would otherwise leave the default
+  // in silence.
+  std::set<std::string> known{"name", "link_name", "pose", "active"};
+#define GZ_LOCATOR_PINGER_KNOWN(m, key) known.insert(key);
+  GZ_LOCATOR_PINGER_PINGER_TABLE(GZ_LOCATOR_PINGER_KNOWN)
+#undef GZ_LOCATOR_PINGER_KNOWN
+  for (auto e = _sdf->GetFirstElement(); e; e = e->GetNextElement())
+  {
+    if (0u == known.count(e->GetName()))
+    {
+      gzwarn << "LocatorPinger [" << d.pinger.name << "]: unknown element <"
+             << e->GetName() << ">, ignored\n";
+    }
+  }
 
   d.initial = d.pinger;
   d.Write(_ecm);
