@@ -40,11 +40,11 @@ namespace gz::sim::systems
 /// | `<gain>` | double | 1.0 | Amplitude multiplier |
 /// | `<tau>` | double [s] | 2.0 | Startup-ramp time constant, (1 - exp(-t/tau)) |
 /// | `<sea_state>` | int [0-9] | -1 (off) | WMO sea-state code; when >= 0 it OVERRIDES `<period>`/`<gain>` — see "Sea state" below |
-/// | `<tile_size>` | double [m] | 200.0 | Periodic tile extent per axis |
-/// | `<grid_size>` | uint | 128 | Grid samples/axis (power of two; rounded up) |
+/// | `<tile_size>` | double [m] | from the sea state, or 200 | Periodic tile extent per axis; 0 is the default |
+/// | `<grid_size>` | uint | 256 with a sea state, or 128 | Grid samples/axis (power of two; rounded up) |
 /// | `<seed>` | uint | 0 | RNG seed for the spectrum amplitudes |
 /// | `<choppiness>` | double | -1.0 | Tessendorf horizontal-displacement multiplier (~[-2, 0]); applied in the visual shader |
-/// | `<spectrum>` | string | tma | Ehukai spectrum: `pms`, `jonswap`, `tma` |
+/// | `<spectrum>` | string | pms with a sea state, or tma | Ehukai spectrum: `pms`, `jonswap`, `tma` |
 /// | `<spreading>` | string | hasselmann | Directional spreading: `poscos2`, `mitsuyasu`, `hasselmann`, `donelanbanner` |
 /// | `<dispersion>` | string | capillary | Dispersion relation: `deep`, `finite`, `capillary` |
 /// | `<depth>` | double [m] | 100 | Water depth (Ehukai dispersion input) |
@@ -66,9 +66,13 @@ namespace gz::sim::systems
 ///   alongside it has no effect, so use one approach or the other.
 /// - `0` is calm/glassy (flat) water; `-1` (the default, or simply omitting the
 ///   tag) means "manual": drive the sea with `<period>` + `<gain>` instead.
-/// - Every other knob (`<direction>`, `<tile_size>`, `<choppiness>`, the
-///   spectrum/spreading/dispersion tags, ...) is independent of `<sea_state>`
-///   and applies in both modes — combine freely.
+/// - From 1 up it also picks `<spectrum>`, `<tile_size>` and `<grid_size>` when
+///   they are left out: a Pierson-Moskowitz sea, whose height and period are
+///   the sea state's, on a tile 8 wavelengths of the peak wide. Set any of
+///   them to choose it yourself.
+/// - Every other knob (`<direction>`, `<choppiness>`, the spreading and
+///   dispersion tags, ...) is independent of `<sea_state>` and applies in
+///   both modes — combine freely.
 ///
 /// `<direction>` is parsed but not applied — Ehukai assumes wind along +X, so
 /// the waves travel towards +x.

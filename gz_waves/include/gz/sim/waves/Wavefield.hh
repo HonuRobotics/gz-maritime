@@ -74,12 +74,14 @@ struct WaveParameters
   // ---- FFT-only parameters (ignored by the Gerstner backend) -------------
 
   /// \brief Physical tile extent [m] along each axis for the periodic
-  /// FFT wave field.
-  double tileSize{200.0};
+  /// FFT wave field. 0 (default) leaves it to the engine: with a sea state,
+  /// a size that holds that sea's waves; without one, 200 m.
+  double tileSize{0.0};
 
   /// \brief Number of grid samples per axis for the FFT. Must be a power of
-  /// two (FFT/IFFT requirement). 64/128/256 typical.
-  std::size_t gridSize{128};
+  /// two (FFT/IFFT requirement). 64/128/256 typical. 0 (default) leaves it to
+  /// the engine: 256 with a sea state, 128 without one.
+  std::size_t gridSize{0};
 
   /// \brief RNG seed used to generate the stochastic spectral amplitudes.
   /// Same seed → bit-for-bit identical wave field.
@@ -91,8 +93,10 @@ struct WaveParameters
   /// [-2, 0]; 0 disables choppy displacement.
   double choppiness{-1.0};
 
-  /// \brief FFT spectrum model (Ehukai): "pms", "jonswap", or "tma".
-  std::string spectrum{"tma"};
+  /// \brief FFT spectrum model (Ehukai): "pms", "jonswap", or "tma". Empty
+  /// (default) leaves it to the engine: "pms" with a sea state, whose height
+  /// and period are those of a Pierson-Moskowitz sea; "tma" without one.
+  std::string spectrum;
 
   /// \brief FFT directional spreading (Ehukai): "poscos2", "mitsuyasu",
   /// "hasselmann", or "donelanbanner".

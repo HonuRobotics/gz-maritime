@@ -18,7 +18,7 @@ What a world says to the wave system. One system runs per world, and the one it 
 </plugin>
 ```
 
-- `<sea_state>` sets the whole sea from a WMO code, 0 (glassy) to 9. It overrides `<period>` and `<gain>`.
+- `<sea_state>` sets the whole sea from a WMO code, 0 (glassy) to 9. It overrides `<period>` and `<gain>`. For the FFT model, it also picks the spectrum (Pierson-Moskowitz), `<tile_size>` and `<grid_size>` to suit the sea, unless the world sets them.
 - `<period>` and `<gain>` set the sea by hand, without `<sea_state>`.
 - `<seed>`, for the FFT model, picks the random sea; the same seed gives the same sea.
 - `<update_rate>` is how often the waves advance, in Hz of simulation time. 0 advances them at every physics step, which is slower.
