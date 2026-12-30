@@ -1,17 +1,33 @@
 # Wavefield verification
 
-The FFT wave model generates a random sea from a wave spectrum. This verification measures the sea and checks that it has the spectrum that was specified. It covers the Pierson-Moskowitz spectrum, `<spectrum>pms</spectrum>`, at sea states 0, 1, 3, 5 and 7.
+The FFT wave model generates a random sea from a wave spectrum. This verification measures the sea and checks that it has the spectrum that was specified. It covers the Pierson-Moskowitz spectrum, the one `<sea_state>` uses, at sea states 0, 1, 3, 5 and 7.
 
-- With a wave tile sized for the sea state, the measured spectrum matches the specified one at every sea state.
-- With the default tile, it matches at sea state 3. The wave height is right at the others, but the wave periods are not.
+- In a world that sets only `<sea_state>`, the measured spectrum follows the specified one at every sea state.
+- On a fixed 200 m tile, it does so only at sea state 3.
 
 ## Approach
+
+```{mermaid}
+%%{init: {"flowchart": {"wrappingWidth": 420, "rankSpacing": 26, "padding": 8}}}%%
+flowchart TB
+  A["Sea state<br/><i>wave height and peak period</i>"] --> S["<b>Specified spectrum</b><br/><i>Pierson-Moskowitz</i>"]
+  S --> G["Generate the waves<br/><i>FFT wave model, 32 random seeds</i>"]
+  G --> R["Record the surface height<br/><i>16 fixed points, 200 peak periods</i>"]
+  R --> E["Estimate the spectrum<br/><i>Welch's method, averaged</i>"]
+  E --> M["<b>Measured spectrum</b>"]
+  S --> C(["<b>Compare</b>, spectrum to spectrum"])
+  M --> C
+  classDef spectrum fill:#cce3fd,stroke:#257de0,color:#191919
+  classDef compare fill:#fde3d3,stroke:#f47230,color:#191919
+  class S,M spectrum
+  class C compare
+```
 
 1. A sea state sets the significant wave height and the peak period, and with them the Pierson-Moskowitz spectrum.
 2. The wave model generates the sea on a square, repeating tile.
 3. The surface height is recorded at 16 fixed points for 200 peak periods.
 4. The spectrum is estimated from those records by Welch's method, and averaged over the points and over 32 random seeds.
-5. The measured and specified spectra are plotted together.
+5. The measured spectrum is compared with the specified one, by plotting them together.
 
 Many seeds are needed because each one fixes the waves of its sea for the whole run. A longer record of one seed does not bring it closer to the specified spectrum.
 
@@ -19,45 +35,45 @@ The records come from the wave model run on its own. In Gazebo, the same seed gi
 
 ## Results
 
-```{figure} images/wavefield-verification-scaled.png
-:alt: Four panels, sea states 1, 3, 5 and 7. In each, the measured spectrum lies on the specified one.
+`<sea_state>` picks a tile 8 peak wavelengths wide, with 256 points a side.
 
-Measured and specified spectra, on a tile of 16 peak wavelengths with 256 points a side. The band is the 90% confidence interval of the mean over seeds.
+```{figure} images/wavefield-verification-chosen.png
+:alt: Four panels, sea states 1, 3, 5 and 7. In each, the measured spectrum follows the specified one, with a ripple near the peak.
+
+Measured and specified spectra. The band is the 90% confidence interval of the mean over seeds. The dashed line is the specified spectrum as the tile can hold it: a few separate waves near the peak, which gives the ripple.
 ```
 
-| Sea state | `<tile_size>` (m) | Significant wave height (m), measured / specified | Mean period (s), measured / specified |
+| Sea state | Tile (m) | Significant wave height (m), measured / specified | Mean period (s), measured / specified |
 |---|---|---|---|
-| 1 | 31 | 0.050 / 0.049 | 0.86 / 0.86 |
-| 3 | 542 | 0.872 / 0.863 | 3.59 / 3.59 |
-| 5 | 2014 | 3.24 / 3.21 | 6.94 / 6.91 |
-| 7 | 4647 | 7.46 / 7.40 | 10.47 / 10.50 |
+| 1 | 15 | 0.049 / 0.049 | 0.85 / 0.86 |
+| 3 | 271 | 0.866 / 0.863 | 3.60 / 3.59 |
+| 5 | 1007 | 3.21 / 3.21 | 6.93 / 6.91 |
+| 7 | 2323 | 7.43 / 7.40 | 10.47 / 10.50 |
 
-Both columns cover the frequencies from 0.5 to 2.8 times the peak, so the specified heights are slightly below those of the sea-state code. At sea state 0 the water is exactly flat.
+The numbers cover the frequencies from 0.5 to 2.8 times the peak, so the specified heights are slightly below those of the sea-state code. The significant wave height of a single seed varies by about 4%. At sea state 0 the water is exactly flat.
 
-## The default tile
+## Choosing the tile
 
-The default is a `<tile_size>` of 200 m with a `<grid_size>` of 128. It can hold waves between about 3 m and 200 m long.
+A world can set `<tile_size>` and `<grid_size>` itself. The tile has to be several times longer than the waves at the peak, and the grid spacing several times shorter. A tile of 200 m with 128 points, which can hold waves between about 3 m and 200 m long, shows what happens otherwise.
 
-```{figure} images/wavefield-verification-default.png
-:alt: Four panels, sea states 1, 3, 5 and 7. The measured spectrum follows the specified one at sea state 3, breaks into separate spikes at 5, and misses the peak at 1 and 7.
+```{figure} images/wavefield-verification-fixed.png
+:alt: Four panels, sea states 1, 3, 5 and 7. The measured spectrum follows the specified one at sea state 3, breaks into separate spikes at 5, and misses most of it at 1 and 7.
 
-Measured and specified spectra on the default tile. The dashed line is the part of the specified spectrum that the grid can hold.
+Measured and specified spectra on a 200 m tile with 128 points a side.
 ```
 
-| Sea state | Peak wavelength (m) | Mean period (s), measured / specified | On the default tile |
+| Sea state | Peak wavelength (m) | Wave height (m), measured / specified | Peak waves |
 |---|---|---|---|
-| 1 | 1.9 | 1.41 / 0.86 | The peak waves are too short for the grid, so the sea is made of longer ones |
-| 3 | 34 | 3.59 / 3.59 | The sea matches the specified spectrum |
-| 5 | 126 | 6.68 / 6.91 | The sea is made of a few separate waves |
-| 7 | 290 | 8.91 / 10.50 | The peak waves are longer than the tile, so the sea is made of shorter ones |
-
-The significant wave height is right in all four, because the model scales each sea to it.
+| 1 | 1.9 | 0.014 / 0.049 | Too short for the grid |
+| 3 | 34 | 0.846 / 0.863 | Held well |
+| 5 | 126 | 3.11 / 3.21 | Only a few held |
+| 7 | 290 | 6.03 / 7.40 | Longer than the tile |
 
 ## Limits
 
-- The default spectrum, `tma`, is not covered.
+- The other spectra, `jonswap` and `tma`, are not covered. `tma` is the default in a world without `<sea_state>`.
 - The direction of the waves is not covered.
-- The heights are those of the wave model before its crests are sharpened. On the surface as drawn, the significant wave height is about 2% lower.
+- The heights are those of the wave model before its crests are sharpened. On the surface as drawn, the significant wave height is about 1% lower.
 
 ## Repeating it
 
