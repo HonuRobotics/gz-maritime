@@ -928,26 +928,26 @@
              
   <section id="acoustic-locator-pingers">
 <h1>Acoustic locator pingers<a class="headerlink" href="#acoustic-locator-pingers" title="Link to this heading"></a></h1>
-<p>The settings of an acoustic pinger, what a receiver publishes, and when it hears a ping. Every parameter, with its unit and default, is documented in the source: the pinger’s in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticPinger.hh"><code class="docutils literal notranslate"><span class="pre">AcousticPinger.hh</span></code></a>, the receiver’s in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticReceiver.hh"><code class="docutils literal notranslate"><span class="pre">AcousticReceiver.hh</span></code></a> and the world system’s in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/Acoustics.hh"><code class="docutils literal notranslate"><span class="pre">Acoustics.hh</span></code></a>.</p>
+<p>The settings of an acoustic pinger, what a receiver publishes, and when it hears a ping. Every parameter, with its unit and default, is documented in the source: the pinger’s in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/src/systems/LocatorPinger.hh"><code class="docutils literal notranslate"><span class="pre">LocatorPinger.hh</span></code></a>, the receiver’s in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/src/systems/AcousticReceiver.hh"><code class="docutils literal notranslate"><span class="pre">AcousticReceiver.hh</span></code></a> and the world system’s in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/src/systems/LocatorPingerWorld.hh"><code class="docutils literal notranslate"><span class="pre">LocatorPingerWorld.hh</span></code></a>.</p>
 <p>The propagation model is a simple one, with straight rays and no echoes: see <a class="reference internal" href="../../explanation/locator-pinger.html#what-the-model-assumes"><span class="std std-ref">What the model assumes</span></a>.</p>
 <section id="pinger-settings">
 <h2>Pinger settings<a class="headerlink" href="#pinger-settings" title="Link to this heading"></a></h2>
-<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;plugin</span><span class="w"> </span><span class="na">filename=</span><span class="s">"gz-maritime-acoustic-pinger-system"</span>
-<span class="w">        </span><span class="na">name=</span><span class="s">"gz::sim::maritime::AcousticPinger"</span><span class="nt">&gt;</span>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;plugin</span><span class="w"> </span><span class="na">filename=</span><span class="s">"gz-maritime-locator-pinger-system"</span>
+<span class="w">        </span><span class="na">name=</span><span class="s">"gz::sim::maritime::LocatorPinger"</span><span class="nt">&gt;</span>
 <span class="w">  </span><span class="nt">&lt;name&gt;</span>my_pinger<span class="nt">&lt;/name&gt;</span>
 <span class="w">  </span><span class="nt">&lt;pose&gt;</span>0<span class="w"> </span>0<span class="w"> </span>-1.5<span class="w"> </span>0<span class="w"> </span>0<span class="w"> </span>0<span class="nt">&lt;/pose&gt;</span>
 <span class="w">  </span><span class="nt">&lt;frequency&gt;</span>30000<span class="nt">&lt;/frequency&gt;</span>
 <span class="w">  </span><span class="nt">&lt;period&gt;</span>1<span class="nt">&lt;/period&gt;</span>
 <span class="w">  </span><span class="nt">&lt;offset&gt;</span>0<span class="nt">&lt;/offset&gt;</span>
-<span class="w">  </span><span class="nt">&lt;reach&gt;</span>300<span class="nt">&lt;/reach&gt;</span>
+<span class="w">  </span><span class="nt">&lt;max_range&gt;</span>300<span class="nt">&lt;/max_range&gt;</span>
 <span class="nt">&lt;/plugin&gt;</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;name&gt;</span></code> is the pinger’s own in the world. Its settings change while the simulation runs on the topic <code class="docutils literal notranslate"><span class="pre">/world/&lt;world&gt;/acoustics/&lt;name&gt;/set</span></code>, a <code class="docutils literal notranslate"><span class="pre">gz.msgs.Param</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;name&gt;</span></code> is the pinger’s own in the world. Its settings change while the simulation runs on the topic <code class="docutils literal notranslate"><span class="pre">/world/&lt;world&gt;/locator_pinger/&lt;name&gt;/set</span></code>, a <code class="docutils literal notranslate"><span class="pre">gz.msgs.Param</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;pose&gt;</span></code> places it in the frame of the link that carries it.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;frequency&gt;</span></code> (Hz) is what it sends. <code class="docutils literal notranslate"><span class="pre">&lt;period&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;offset&gt;</span></code> (s) set when.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;reach&gt;</span></code> (m) is its max range, the farthest a receiver hears it. The default, 0, is no limit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;max_range&gt;</span></code> (m) is the farthest a receiver hears it. The default, 0, is no limit.</p></li>
 </ul>
 <p>Pingers on one period with different offsets ping in turn, as the
 RoboNation rules have it. A pinger above the water sends nothing.</p>
@@ -961,7 +961,7 @@ RoboNation rules have it. A pinger above the water sends nothing.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">valid</span></code> is false when the ping overlapped another in the receiver’s band.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">range</span></code> is there only when the receiver sets <code class="docutils literal notranslate"><span class="pre">&lt;range&gt;true&lt;/range&gt;</span></code>.</p></li>
 </ul>
-<p>The others are listed in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticReceiver.hh"><code class="docutils literal notranslate"><span class="pre">AcousticReceiver.hh</span></code></a>.</p>
+<p>The others are listed in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/src/systems/AcousticReceiver.hh"><code class="docutils literal notranslate"><span class="pre">AcousticReceiver.hh</span></code></a>.</p>
 <p>The stamp of a reading is when the ping arrived: when it was sent plus the
 distance over the speed of sound.</p>
 </section>

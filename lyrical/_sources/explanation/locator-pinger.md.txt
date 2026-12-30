@@ -4,7 +4,7 @@ An acoustic locator pinger, also called a beacon, marks a place or a piece of eq
 
 gz-maritime simulates these pingers and their receivers with a simple ray model: pingers ping on a schedule at a frequency, and a receiver on a vehicle reports the direction each ping it hears came from, after the delay of the speed of sound, within a frequency band and a max range, with noise.
 
-The code is in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md), and the settings are in [Acoustic locator pingers](../reference/plugins/locator-pinger.md) in the Reference.
+The code is in [gz_locator_pinger](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/README.md), and the settings are in [Acoustic locator pingers](../reference/plugins/locator-pinger.md) in the Reference.
 
 ## What the model assumes
 
@@ -12,7 +12,7 @@ The propagation model is a very simple one. Each ping travels along one straight
 
 - **Straight rays.** The speed of sound is the same everywhere, so sound does not bend.
 - **No echoes.** Nothing reflects from the surface, the seabed, hulls or walls, and nothing blocks the direct ray. The water level only decides whether a pinger or a receiver is under water.
-- **Spherical spreading only.** The amplitude falls with distance, with no absorption and no background noise. The pinger's max range, its `<reach>` setting, is a fixed cutoff, not calculated from the source level or the noise.
+- **Spherical spreading only.** The amplitude falls with distance, with no absorption and no background noise. The pinger's max range, its `<max_range>` setting, is a fixed cutoff, not calculated from the source level or the noise.
 - **No waveform.** A ping is an event with a time, a frequency and a length.
 
 This suits the short ranges of the VRX scenarios, and is enough to exercise a vehicle's autonomy: listening on a frequency, turning toward a bearing, homing on a pinger. The receiver's noise, wrong bearings and dropouts stand in for the errors of a real one. On a real course, echoes from the surface, the bottom and nearby walls can make a receiver do worse than this.
@@ -32,7 +32,7 @@ The receiver starts from the true direction and adds errors to each ping, in its
 | Missed pings | The probability of losing a ping rises linearly, from none at a set fraction of the max range to certain at the max range | From 80 % of the max range |
 | Overlapping pings | Not random: when a ping arrives while another still sounds, both readings are marked invalid | Always on |
 
-The Gaussian noise is Gazebo's own sensor noise, so it can also have a bias, fixed or drifting. The settings are documented in [`AcousticReceiver.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticReceiver.hh).
+The Gaussian noise is Gazebo's own sensor noise, so it can also have a bias, fixed or drifting. The settings are documented in [`AcousticReceiver.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/src/systems/AcousticReceiver.hh).
 
 Two simplifications matter when tuning against it:
 
@@ -41,14 +41,14 @@ Two simplifications matter when tuning against it:
 
 ## Pingers in the world, receivers on vehicles
 
-`gz_acoustics` puts the pinger in the world and the receiver on the vehicle, the way the
+`gz_locator_pinger` puts the pinger in the world and the receiver on the vehicle, the way the
 buoyancy and wind marks do:
 
 - **A pinger is a thing in the world.** A model plugin writes it as a
   component on a link, so it moves with whatever carries it, every vehicle
   hears the same one, and the world can list them all.
 - **A receiver is a sensor.** A gz-sensors custom sensor on any link, found
-  by the world's acoustics system on any model, spawned at any time; its
+  by the world's locator pinger system on any model, spawned at any time; its
   reading is in its own frame.
 - **A few rules decide what is heard.** They are the water, the max range, the
   band, the field of view, the dropout and the overlap, and each can be

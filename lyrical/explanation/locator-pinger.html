@@ -929,14 +929,14 @@
 <h1>Acoustic locator pingers<a class="headerlink" href="#acoustic-locator-pingers" title="Link to this heading"></a></h1>
 <p>An acoustic locator pinger, also called a beacon, marks a place or a piece of equipment under water with regular pings, and a vehicle finds it by listening. An example is the <a class="reference external" href="https://robonation.org/app/uploads/sites/2/2021/06/Teledyne-Benthos-Locator-RobotX2022.pdf">Teledyne Benthos ALP-365</a>, used in RobotX. Sonar has <a class="reference internal" href="sonar-sensors.html"><span class="std std-doc">a page of its own</span></a>.</p>
 <p>gz-maritime simulates these pingers and their receivers with a simple ray model: pingers ping on a schedule at a frequency, and a receiver on a vehicle reports the direction each ping it hears came from, after the delay of the speed of sound, within a frequency band and a max range, with noise.</p>
-<p>The code is in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md">gz_acoustics</a>, and the settings are in <a class="reference internal" href="../reference/plugins/locator-pinger.html"><span class="std std-doc">Acoustic locator pingers</span></a> in the Reference.</p>
+<p>The code is in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/README.md">gz_locator_pinger</a>, and the settings are in <a class="reference internal" href="../reference/plugins/locator-pinger.html"><span class="std std-doc">Acoustic locator pingers</span></a> in the Reference.</p>
 <section id="what-the-model-assumes">
 <h2>What the model assumes<a class="headerlink" href="#what-the-model-assumes" title="Link to this heading"></a></h2>
 <p>The propagation model is a very simple one. Each ping travels along one straight ray from the pinger to the receiver, in an infinite, anechoic field:</p>
 <ul class="simple">
 <li><p><strong>Straight rays.</strong> The speed of sound is the same everywhere, so sound does not bend.</p></li>
 <li><p><strong>No echoes.</strong> Nothing reflects from the surface, the seabed, hulls or walls, and nothing blocks the direct ray. The water level only decides whether a pinger or a receiver is under water.</p></li>
-<li><p><strong>Spherical spreading only.</strong> The amplitude falls with distance, with no absorption and no background noise. The pinger’s max range, its <code class="docutils literal notranslate"><span class="pre">&lt;reach&gt;</span></code> setting, is a fixed cutoff, not calculated from the source level or the noise.</p></li>
+<li><p><strong>Spherical spreading only.</strong> The amplitude falls with distance, with no absorption and no background noise. The pinger’s max range, its <code class="docutils literal notranslate"><span class="pre">&lt;max_range&gt;</span></code> setting, is a fixed cutoff, not calculated from the source level or the noise.</p></li>
 <li><p><strong>No waveform.</strong> A ping is an event with a time, a frequency and a length.</p></li>
 </ul>
 <p>This suits the short ranges of the VRX scenarios, and is enough to exercise a vehicle’s autonomy: listening on a frequency, turning toward a bearing, homing on a pinger. The receiver’s noise, wrong bearings and dropouts stand in for the errors of a real one. On a real course, echoes from the surface, the bottom and nearby walls can make a receiver do worse than this.</p>
@@ -979,7 +979,7 @@
 </tr>
 </tbody>
 </table>
-<p>The Gaussian noise is Gazebo’s own sensor noise, so it can also have a bias, fixed or drifting. The settings are documented in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticReceiver.hh"><code class="docutils literal notranslate"><span class="pre">AcousticReceiver.hh</span></code></a>.</p>
+<p>The Gaussian noise is Gazebo’s own sensor noise, so it can also have a bias, fixed or drifting. The settings are documented in <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_locator_pinger/src/systems/AcousticReceiver.hh"><code class="docutils literal notranslate"><span class="pre">AcousticReceiver.hh</span></code></a>.</p>
 <p>Two simplifications matter when tuning against it:</p>
 <ul class="simple">
 <li><p><strong>The noise does not depend on distance.</strong> The bearing is as good near the max range as close to the pinger, where a real receiver gets worse as the signal fades.</p></li>
@@ -988,14 +988,14 @@
 </section>
 <section id="pingers-in-the-world-receivers-on-vehicles">
 <h2>Pingers in the world, receivers on vehicles<a class="headerlink" href="#pingers-in-the-world-receivers-on-vehicles" title="Link to this heading"></a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">gz_acoustics</span></code> puts the pinger in the world and the receiver on the vehicle, the way the
+<p><code class="docutils literal notranslate"><span class="pre">gz_locator_pinger</span></code> puts the pinger in the world and the receiver on the vehicle, the way the
 buoyancy and wind marks do:</p>
 <ul class="simple">
 <li><p><strong>A pinger is a thing in the world.</strong> A model plugin writes it as a
 component on a link, so it moves with whatever carries it, every vehicle
 hears the same one, and the world can list them all.</p></li>
 <li><p><strong>A receiver is a sensor.</strong> A gz-sensors custom sensor on any link, found
-by the world’s acoustics system on any model, spawned at any time; its
+by the world’s locator pinger system on any model, spawned at any time; its
 reading is in its own frame.</p></li>
 <li><p><strong>A few rules decide what is heard.</strong> They are the water, the max range, the
 band, the field of view, the dropout and the overlap, and each can be

@@ -933,7 +933,7 @@
 <p>RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
 pings. The simulation uses a simple ray model, enough to exercise the autonomy; its assumptions are in <a class="reference internal" href="../../explanation/locator-pinger.html#what-the-model-assumes"><span class="std std-ref">What the model assumes</span></a>.</p>
-<p>Every world in <code class="docutils literal notranslate"><span class="pre">kai_gazebo</span></code> runs the acoustics system, silent until a pinger shows up.
+<p>Every world in <code class="docutils literal notranslate"><span class="pre">kai_gazebo</span></code> runs the locator pinger system, silent until a pinger shows up.
 <code class="docutils literal notranslate"><span class="pre">marina_bay.sdf</span></code> and <code class="docutils literal notranslate"><span class="pre">marina_bay_lite.sdf</span></code> have the two pingers of the
 RobotX 2026 survey task on course B, and <code class="docutils literal notranslate"><span class="pre">acoustic_demo.sdf</span></code> is a world
 built to try them.</p>
@@ -977,25 +977,25 @@ two survey pingers sit about 35 m out from the course’s start point:</p>
 </div>
 <p>Watch what a boat hears, and the ground truth:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/custom_usv/acoustic_receiver
-ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/world/default/acoustics/pingers
+ros2<span class="w"> </span>topic<span class="w"> </span><span class="nb">echo</span><span class="w"> </span>/world/default/locator_pinger/pingers
 </pre></div>
 </div>
 <p>Switch the course pinger, and <code class="docutils literal notranslate"><span class="pre">custom_usv</span></code> turns for the red buoy:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-1<span class="w"> </span>/world/default/acoustics/pinger_green/set<span class="w"> </span>ros_gz_interfaces/msg/ParamVec<span class="w"> </span><span class="se">\</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-1<span class="w"> </span>/world/default/locator_pinger/pinger_green/set<span class="w"> </span>ros_gz_interfaces/msg/ParamVec<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="s2">"{params: [{name: active, value: {type: 1, bool_value: false}}]}"</span>
-ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-1<span class="w"> </span>/world/default/acoustics/pinger_red/set<span class="w"> </span>ros_gz_interfaces/msg/ParamVec<span class="w"> </span><span class="se">\</span>
+ros2<span class="w"> </span>topic<span class="w"> </span>pub<span class="w"> </span>-1<span class="w"> </span>/world/default/locator_pinger/pinger_red/set<span class="w"> </span>ros_gz_interfaces/msg/ParamVec<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="s2">"{params: [{name: active, value: {type: 1, bool_value: true}}]}"</span>
 </pre></div>
 </div>
 </section>
 <section id="see-them-in-the-gui">
 <h2>See them in the GUI<a class="headerlink" href="#see-them-in-the-gui" title="Link to this heading"></a></h2>
-<p>Every world in <code class="docutils literal notranslate"><span class="pre">kai_gazebo</span></code> docks an <strong>Acoustics</strong> panel on the right of the Gazebo GUI.
+<p>Every world in <code class="docutils literal notranslate"><span class="pre">kai_gazebo</span></code> docks a <strong>Locator pingers</strong> panel on the right of the Gazebo GUI.
 It lists the pingers, each with a switch to turn it on or off, and the
 receivers, each with its last reading and a field to retune it in kHz. It
 draws, each with its own check box:</p>
 <ul class="simple">
-<li><p><strong>Reach:</strong> where each pinger’s max range meets the water, gray and dashed
+<li><p><strong>Max range:</strong> where each pinger’s max range meets the water, gray and dashed
 when the pinger is off, and a lighter dashed ring inside it where the
 receivers start to lose pings;</p></li>
 <li><p><strong>Pings spreading:</strong> a ring per ping, slowed down 50 times by default so
