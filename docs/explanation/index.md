@@ -9,7 +9,7 @@ These are typically technical notes intended to clarify how a part of the simula
 - [Underwater optics and cameras](optics.md): seeing through the water.
 - [Sonar](sonar.md): one engine for imaging, profiling and sidescan sonar.
 - [Sonar performance](sonar-performance.md): how much a sonar slows a world.
-- [Acoustics](acoustics.md): pingers in the world, receivers on vehicles.
+- [Acoustic locator beacons](locator-beacon.md), for example the Benthos ALP-365: pingers in the world, receivers on vehicles.
 - [Wind and current](wind-and-current.md): the fields a world carries, and how they push a vehicle.
 - [Autopilots](autopilots.md): PX4 and ArduPilot in the loop, and what a run in simulation shows.
 
@@ -26,7 +26,7 @@ hydrodynamics
 optics
 sonar
 sonar-performance
-acoustics
+locator-beacon
 wind-and-current
 autopilots
 ```

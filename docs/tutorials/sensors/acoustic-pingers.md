@@ -6,7 +6,7 @@ At the end the boat has turned from the green buoy to the red one, and Gazebo dr
 
 RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
-pings. The simulation covers the behavior of that, not the acoustics; the model and its limits are in [Acoustics](../../explanation/acoustics.md).
+pings. The simulation covers the behavior of that, not the acoustics; the model and its limits are in [Acoustic locator beacons](../../explanation/locator-beacon.md).
 
 Every world in `kai_gazebo` runs the acoustics system, silent until a pinger shows up.
 `marina_bay.sdf` and `marina_bay_lite.sdf` have the two pingers of the
@@ -79,4 +79,4 @@ Colors go with frequency, from orange at 25 kHz to violet at 40 kHz, so the
 draws all three; every other `kai_gazebo` world starts with the drawing off. The
 drawings are the GUI's only: a camera on a vehicle does not see them.
 
-To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/acoustics.md#coming-from-vrx).
+To put a pinger in your own world or a receiver on your own vehicle, see [Add an acoustic pinger and a receiver](../../how-to/sensors/acoustic-pingers.md). How this differs from VRX is in [Coming from VRX](../../explanation/locator-beacon.md#coming-from-vrx).

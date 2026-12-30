@@ -1,11 +1,13 @@
-# Acoustics
+# Acoustic locator beacons
 
-gz-maritime simulates the behavior of acoustic pingers and receivers, not the acoustics: pingers ping on a schedule at a frequency, and a receiver on a vehicle
+An acoustic locator beacon, or pinger, marks a place or a piece of equipment under water with regular pings, and a vehicle finds it by listening. An example is the [Teledyne Benthos ALP-365](https://robonation.org/app/uploads/sites/2/2021/06/Teledyne-Benthos-Locator-RobotX2022.pdf), used in RobotX. Sonar has [a page of its own](sonar.md).
+
+gz-maritime simulates the behavior of these beacons and their receivers, not the acoustics: pingers ping on a schedule at a frequency, and a receiver on a vehicle
 reports the direction each ping it hears came from, after the delay of the
 speed of sound, within a band and a reach, with noise. There is no
 propagation model: no bending, no reverberation, no waveform.
 
-The code is in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md), and the settings are in [Acoustics](../reference/plugins/acoustics.md) in the Reference.
+The code is in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md), and the settings are in [Acoustic locator beacons](../reference/plugins/locator-beacon.md) in the Reference.
 
 ## Pingers in the world, receivers on vehicles
 
@@ -31,7 +33,9 @@ buoyancy and wind marks do:
 
 ## Modeled on the competition beacons
 
-The beacons used in RobotX, RoboSub and RoboBoat ping at 25 to 40 kHz, 0.5 to 2 times a second, and only one is active on a course. Their frequencies come in 0.5 kHz steps, active beacons are at least 2 kHz apart, and the frequency and the rate change from day to day. That is why the simulation works in pings:
+The beacons used in RobotX, RoboSub and RoboBoat ping at 25 to 40 kHz, 0.5 to 2 times a second, and only one is active on a course. Their frequencies come in 0.5 kHz steps, active beacons are at least 2 kHz apart, and the frequency and the rate change from day to day. The ALP-365 fits this: 25 to 40 kHz in 0.5 kHz steps, a ping every 0.5, 1 or 2 seconds, and a pulse of 4 ms, which is also the simulated pinger's default.
+
+That is why the simulation works in pings:
 
 - **One reading per ping.** A receiver has no update rate of its own. Each reading carries the frequency of its ping, so a team can practice listening on one frequency and ignoring the beacon of the next course.
 - **Turns.** Two pingers with the same period and different offsets ping in turn.

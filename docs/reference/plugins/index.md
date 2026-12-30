@@ -11,7 +11,7 @@ What each system reads from a model and from a world, and what it can be told wh
 - [Underwater camera](underwater-camera.md)
 - [Underwater rendering](underwater-rendering.md)
 - [Thruster](thruster.md)
-- [Acoustics](acoustics.md)
+- [Acoustic locator beacons](locator-beacon.md)
 - [Sonar](sonar.md)
 - [Lens drops](lens-drops.md)
 - [Glare](glare.md)
@@ -30,7 +30,7 @@ water-pressure
 underwater-camera
 underwater-rendering
 thruster
-acoustics
+locator-beacon
 sonar
 lens-drops
 glare

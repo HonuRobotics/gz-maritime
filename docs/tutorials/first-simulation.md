@@ -51,7 +51,7 @@ The simulation model adds:
 - a [hydrodynamics](../explanation/hydrodynamics.md) plugin, which damps the motion through the water
 - a joint state publisher, which turns the propellers in RViz
 - marks on the hulls, which the world's [buoyancy](../reference/plugins/buoyancy.md) and [wind](../reference/plugins/wind.md) plugins act on
-- five sensors: IMU, magnetometer, GPS, [anemometer](../reference/plugins/wind.md) and [acoustic receiver](../reference/plugins/acoustics.md)
+- five sensors: IMU, magnetometer, GPS, [anemometer](../reference/plugins/wind.md) and [acoustic receiver](../reference/plugins/locator-beacon.md)
 
 To build a vehicle like it, see [Bring your own vehicle](../how-to/own-vehicle/index.md).
 
