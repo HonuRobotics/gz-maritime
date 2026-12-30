@@ -6,9 +6,8 @@ exactly, draw it on the water as flow trails or arrows coloured by speed,
 and show the water and the wind each vehicle meets; the wind panel also
 flies wind socks. `ScenarioPanel` steers both fields to named conditions
 and runs a demo. `AcousticsPanel` shows the acoustic pingers and what the
-receivers hear, and switches the pingers (see below). Planned in
-[MARITIME_GUI_PLAN.md](../MARITIME_GUI_PLAN.md); how to use them is in the
-docs, [Change and see the wind and the current](../docs/how-to/wind-and-current.md).
+receivers hear, and switches the pingers (see below). How to use them is in the
+docs, [Environmental forcing](../docs/tutorials/environment/index.md).
 
 ## What they do
 
@@ -71,7 +70,7 @@ They need no ROS.
 ## The acoustics panel
 
 `AcousticsPanel` shows `gz_acoustics` in the GUI. It lists the pingers,
-each with its frequency, period, offset and reach and a switch that sends
+each with its frequency, period, offset and max range and a switch that sends
 `active` on its `set` topic. The pingers are those the acoustics system
 lists on `/world/<world>/acoustics/pingers`, each as its `AcousticPinger`
 component in the GUI's ECM has it when the GUI has one, which is newer. A
@@ -83,14 +82,14 @@ world's state: no pinger is the normal case, in every world but the demo. It lis
 loses its `gz:type`, so the panel cannot find them in the ECM), each with its
 last reading and a field to retune it. It draws, each switched on its own:
 
-- **Reach:** the circle where each pinger's reach meets the water, in its
+- **Reach:** the circle where each pinger's max range meets the water, in its
   frequency's colour, grey and dashed when the pinger is off, and inside it
   a lighter dashed ring where pings start to drop, one per dropout start
   the receivers use.
 - **Pings:** a ring per ping where its sound meets the water, spreading at
   the speed of sound slowed down (`<slow_down>`, 50 by default, so a ring
-  crosses 300 m in 10 s), fading out at the reach. `<max_ring_radius>` ends
-  the rings of a pinger with no reach only. Only pings that were sent ring:
+  crosses 300 m in 10 s), fading out at the max range. `<max_ring_radius>` ends
+  the rings of a pinger with no max range only. Only pings that were sent ring:
   none from a pinger above the water, none from before a pinger was last
   switched on or its schedule changed. At most six rings per pinger: slowed
   down further, every second or third ping is drawn, so what is sent stays
@@ -101,15 +100,15 @@ last reading and a field to retune it. It draws, each switched on its own:
   receiver had when the reading came, so it stays on the pinger while the
   boat turns.
 
-The reach and the pings are drawn on a horizontal plane, chosen in the
+The max range and the pings are drawn on a horizontal plane, chosen in the
 panel: the water (default); a depth under it; or a receiver's depth,
 following it, the slice a vehicle under the water listens in. Or in 3D:
-the reach as a wireframe sphere around each pinger and each ping as a
+the max range as a wireframe sphere around each pinger and each ping as a
 sparser one growing out of it, both cut at the water, where sound stops,
 with a ring where they meet it. Under the water any of them lies behind the
 drawn sea, so look from an underwater camera or hide the water.
 
-The reach and the rays are sent when they change, not on a timer: a pinger
+The max range and the rays are sent when they change, not on a timer: a pinger
 switched off or a buoy dragged while the world is paused is redrawn at
 once, and a circle that stays is not sent again. The rings are sent every
 50 ms of simulation time, the heavier 3D shells every 100 ms, and no more
@@ -118,12 +117,8 @@ a plane that follows a receiver is caught up by those frames; while it is
 paused, a drag is redrawn at once.
 
 Colours run with frequency from orange at 25 kHz to violet at 40 kHz.
-Configuration: `<reach>`, `<pings>`, `<readings>` (all false by default),
-`<plane>` (`water`, `depth`, `receiver` or `3d`), `<plane_depth>` (m, default 5),
-`<plane_receiver>` (a receiver's topic, default the first listed; one not
-listed is said so, and the water is drawn on until it is),
-`<speed_of_sound>`, `<slow_down>`, `<max_ring_radius>`, `<ray_length>`,
-`<ray_lifetime>`, `<water_level>` and `<marker_service>`.
+The panel's configuration is documented in the source, in
+[`AcousticsPanel.hh`](src/AcousticsPanel.hh).
 
 No camera sensor sees what the panels draw, because they draw only through
 the GUI's marker service, `/marker`: the server's sensors take markers on
@@ -143,6 +138,24 @@ it asks the world's `/world/<world>/state` service once, reads the recipe
 from a private copy, and switches to the GUI's own ECM on the next change.
 It never writes into the GUI's ECM.
 
+## Design notes
+
+- **One plugin per field**, so a world or a user takes only the field it has,
+  each panel docks and closes on its own, and a panel whose world lacks its
+  field says so.
+- **Markers, not visuals or render thread code.** A visual is fixed when it
+  is loaded, and every camera sensor would see it.
+- **`/marker` is a one way service.** gz-gui 10 never answers a two way
+  request on it.
+- **Never use marker id 0.** `MarkerManager` gives it a new random id, so
+  every redraw adds a marker instead of replacing one.
+- **`set` publishers are advertised as soon as the world's name is known.** A
+  message published right after advertising is lost before the subscriber is
+  discovered.
+- **A ramp belongs in the server.** A change on a `set` topic is a step. To
+  spare a vehicle with added mass a force spike, the system would have to
+  interpolate the recipe in simulation time, for every client.
+
 ## Layout
 
 | Path | What |
@@ -156,7 +169,7 @@ It never writes into the GUI's ECM.
 | `include/gz/sim/maritime_gui/FieldControl.hh`, `src/FieldControl.cc` | A panel's control of a field: the world's name, the field's topic, the state service, tracking, steering, the status line and number parsing. |
 | `include/gz/sim/maritime_gui/FieldDrawing.hh`, `src/FieldDrawing.cc` | A panel's drawing of a field: arrows or trails, and the vehicles and socks beside them. |
 | `include/gz/sim/maritime_gui/MarkerLayer.hh`, `src/MarkerLayer.cc` | One drawing on the scene: what is drawn, replaced and deleted through MarkerManager, for every panel, and the panels' default marker service. |
-| `include/gz/sim/maritime_gui/Acoustics.hh`, `src/Acoustics.cc` | The acoustics panel's logic: the pingers from the ECM and from the list, the listener, and the reach, rings and rays as markers. |
+| `include/gz/sim/maritime_gui/Acoustics.hh`, `src/Acoustics.cc` | The acoustics panel's logic: the pingers from the ECM and from the list, the listener, and the max range, rings and rays as markers. |
 | `src/OceanCurrentPanel.*`, `src/WindPanel.*`, `src/ScenarioPanel.*`, `src/AcousticsPanel.*` | The four GUI systems and their QML panels. |
 | `src/Compass.qml`, `src/Legend.qml`, `src/NumberField.qml` | The steering compass, the colour legend and the number field both panels use. |
 | `test/fields_test.cc` | gtests on the core. |
@@ -170,25 +183,9 @@ libraries in `lib`.
 
 ## Configuration
 
-All optional, in the plugin's element of a `<gui>` block:
+Each panel takes its configuration, all of it optional, in the plugin's element of a `<gui>` block; [Adding the panels to a world](../docs/reference/gui-panels.md#adding-the-panels-to-a-world) has examples. The elements, their units and defaults are documented in the source:
 
-| Element | Plugin | Default | Meaning |
-|---|---|---|---|
-| `<display>` | both | off | `off`, `arrows` or `trails`. |
-| `<max_speed>` | both | 1 (current), 20 (wind) | m/s of the colour map's last colour; the speed slider spans it, and further when the field is past it, and the wheel steps a twentieth of it. |
-| `<extent>` | both | 40 | Side of the area, m. |
-| `<spacing>` | both | 5 | Between two arrows, m. |
-| `<center_x>`, `<center_y>` | both | 0 | Centre of the area. |
-| `<scale>` | both | 4 (current), 0.3 (wind) | m of arrow per m/s. |
-| `<particles>` | both | 400 | How many trails. |
-| `<trail_length>` | both | 8 | Points in a trail. |
-| `<lifetime>` | both | 6 (current), 4 (wind) | s a particle lives, at most. |
-| `<speedup>` | both | 8 (current), 1 (wind) | The particles move this many times the flow. |
-| `<height>` | `WindPanel` | 3 | m above the water the wind is drawn at. |
-| `<on_vehicles>` | both | false | Draw the water or the wind each vehicle meets at its origin. |
-| `<wind_sock>x y z</wind_sock>` | `WindPanel` | none | A wind sock's pole foot; repeat it. |
-| `<sock_height>` | `WindPanel` | 3 | m, the poles' height. |
-| `<show_socks>` | `WindPanel` | true | Fly the wind socks. |
-| `<preset name dwell>` | `ScenarioPanel` | Calm, Tidal ebb, Fresh breeze, Squall | With `<current speed direction/>` and `<wind speed direction speed_gust direction_gust/>`; replaces the built in presets. |
-| `<demo>` | `ScenarioPanel` | false | Start the demo with the world. |
-| `<marker_service>` | both | `/marker` | MarkerManager's service. |
+- [`OceanCurrentPanel.hh`](src/OceanCurrentPanel.hh)
+- [`WindPanel.hh`](src/WindPanel.hh)
+- [`ScenarioPanel.hh`](src/ScenarioPanel.hh)
+- [`AcousticsPanel.hh`](src/AcousticsPanel.hh)

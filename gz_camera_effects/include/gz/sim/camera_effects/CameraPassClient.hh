@@ -121,7 +121,8 @@ class CameraPassClient
     Wanted wanted;
   };
 
-  /// \brief Destructor: no more scene updates, then the pass lets go.
+  /// \brief Destructor: a scene update in progress finishes, none after
+  /// it does anything, and the pass lets go.
   public: ~CameraPassClient();
 
   /// \brief Take a sensor. Call from the system's Configure.
@@ -251,6 +252,10 @@ class CameraPassClient
 
   /// \brief Scene updates looked at without finding Gazebo's camera.
   private: int tries{0};
+
+  /// \brief Set, under sceneMutex, once the destructor has begun, so that
+  /// a scene update coming after does nothing.
+  private: bool closing{false};
 
   /// \brief Connections; the destructor cuts them first.
   private: common::ConnectionPtr sceneUpdateConn;

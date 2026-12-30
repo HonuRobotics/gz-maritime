@@ -29,13 +29,13 @@
 -->
 <launch>
   <arg name="name"
-       description="Instance name: model name, topic prefix, ROS namespace and TF prefix; letters, digits and underscores"/>
+       description="Instance name: model name, topic prefix, ROS namespace and TF prefix; letters, digits and underscores, starting with a letter"/>
   <arg name="generator" default=""
-       description="Command run as `command --name &lt;name&gt; --out-dir &lt;instance_dir&gt;`"/>
+       description="Instead of xacro:=, a command run as `command --name &lt;name&gt; --out-dir &lt;instance_dir&gt;` that writes model.sdf and, when the vehicle has them, ros_gz_bridge.yaml, a URDF and sonar_bridge.yaml there"/>
   <arg name="xacro" default=""
-       description="Model xacro rendered with name:=&lt;name&gt; (and urdf_uri:= when a URDF is given)"/>
-  <arg name="bridge" default="" description="Bridge config template with @name@ where the name goes (with xacro:=)"/>
-  <arg name="urdf" default="" description="URDF, xacro or plain, for robot_state_publisher (with xacro:=)"/>
+       description="Model xacro rendered with name:=&lt;name&gt; (and urdf_uri:=file://&lt;rendered URDF&gt; when a URDF is given); a plain SDF file is copied as it is"/>
+  <arg name="bridge" default="" description="Bridge config template with @name@ where the name goes (with xacro:=); optional, and a /clock entry in it is dropped"/>
+  <arg name="urdf" default="" description="URDF, xacro or plain, for robot_state_publisher (with xacro:=); optional"/>
   <arg name="accessories" default=""
        description="List of accessories to mount on the vehicle (yaml); see mount_accessories.py"/>
   <arg name="sensor_transport" default="bridge"
@@ -46,18 +46,18 @@
        description="File of &lt;plugin&gt; elements (camera effects) added to every camera sensor; empty adds none"/>
   <arg name="x" default="0" description="Spawn position x (m)"/>
   <arg name="y" default="0" description="Spawn position y (m)"/>
-  <arg name="z" default="0" description="Spawn position z (m)"/>
+  <arg name="z" default="0" description="Spawn position z (m); 0 is the waterline"/>
   <arg name="roll" default="0" description="Spawn roll (rad)"/>
   <arg name="pitch" default="0" description="Spawn pitch (rad)"/>
   <arg name="yaw" default="0" description="Spawn yaw (rad)"/>
   <arg name="world" default=""
-       description="World to spawn into; empty picks the one running"/>
+       description="Name of the world to spawn into; empty picks the one running"/>
   <arg name="use_composition" default="true"
        description="Load the bridge and robot_state_publisher into the container of the simulation launch"/>
   <arg name="container_name" default="ros_gz_container"
        description="The container the simulation launch created"/>
   <arg name="instance_dir" default="$(env ROS_HOME $(env HOME)/.ros)/kai_bringup/$(var name)"
-       description="Where the files of this instance are written; with generator:=, its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml are replaced"/>
+       description="Where the files of this instance are written, by default kai_bringup/&lt;name&gt; in $ROS_HOME or ~/.ros; with generator:=, its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml from an earlier run are removed first"/>
 
   <!-- The instance files, produced now for the name into instance_dir. -->
   <let name="instantiate"

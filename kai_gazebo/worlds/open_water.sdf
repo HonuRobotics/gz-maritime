@@ -1,4 +1,30 @@
 <?xml version="1.0"?>
+<!--
+  Open water: the open sea at Portuguese Ledge, Monterey Bay, with no terrain
+  and no vehicle. It is the default world of the simulation launch, and the
+  one to copy for a world of your own (docs/how-to/own-world.md).
+
+  What it sets, each documented beside its block below:
+
+  * Physics: DART, 4 ms step.
+  * Systems for any vehicle: spawning, moving and removing models (user
+    commands), the scene for the GUI (scene broadcaster), rendered sensors
+    (sensors, on ogre2), and the IMU, magnetometer, GPS (navsat) and barometer
+    (air pressure) sensors.
+  * The fluid: gz-maritime's buoyancy, seawater below z = 0 and air above, for
+    the collisions a vehicle marks.
+  * The environment, all changed while running: still air, slack water, clear
+    open ocean optics, and the acoustics of locator pingers.
+  * The drawn sea: sea state 1, by the FFT waves, with a Gerstner alternative
+    commented out.
+  * A landing pad for aerial vehicles at (8, -8).
+  * The ocean current, wind, scenario and acoustics panels in the GUI.
+
+  The world's name is "default", as in every world of this package, so topics
+  and services are the same in all of them:
+
+      ros2 launch kai_bringup simulation.launch.xml world:=open_water.sdf
+-->
 <sdf version="1.12">
   <world name="default">
 
@@ -95,8 +121,8 @@
     <!-- Buoyancy (gz_buoyancy): graded, seawater (1025 kg/m^3) below z = 0
          and air (1 kg/m^3) above. The interface is the FLAT z = 0 plane, not
          the wave surface: for vehicle physics the waves are visual only.
-         Coupling buoyancy to the waves is the job of the future
-         gz_waves_buoyancy consumer (WAVES_DESIGN.md §11).
+         Buoyancy that follows the waves is gz_waves_buoyancy, which this
+         world does not run (docs/explanation/buoyancy.md).
 
          This world names no vehicle. <enable_by_default> false and no
          <enable> list: the world only describes the fluid, and a link floats
@@ -131,7 +157,7 @@
          shape above the water. Like buoyancy, the world names no vehicle.
          Gusts on
          the speed and the direction (<speed_gust>, <direction_gust> and
-         their times, <seed>) are listed in the reference docs. -->
+         their times, <seed>) are listed in gz_wind's Wind.hh. -->
     <plugin
       filename="gz-maritime-wind-system"
       name="gz::sim::maritime::Wind">
@@ -201,7 +227,7 @@
          a rougher sea only shows waves passing through hulls that do not ride
          them. Not 0: a glassy sea mirrors the sky and reads as white. Raise it
          at runtime through /world/default/wave/set_parameters (gz.msgs.Param,
-         key sea_state; WAVES_DESIGN.md §8). -->
+         key sea_state; docs/reference/plugins/waves.md). -->
     <plugin filename="gz-sim-waves-fft-system"
             name="gz::sim::systems::FftWaves">
       <update_rate>30</update_rate>

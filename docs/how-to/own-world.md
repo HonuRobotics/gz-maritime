@@ -1,4 +1,6 @@
-# Use your own world
+# Bring your own world
+
+Run the simulation in a world file of your own, with vehicles that float in it.
 
 Any launch file here takes `world:=`, with a file name found on Gazebo's
 resource path or a full path:
@@ -7,8 +9,8 @@ resource path or a full path:
 ros2 launch kai_custom_vehicle sim.launch.xml world:=/path/to/my_world.sdf
 ```
 
-The easiest start is a copy of `open_water.sdf`, or of one of the four
-[site worlds](site-worlds.md), which add a terrain to the same contract:
+The easiest start is a copy of `open_water.sdf`, or of one of the
+[site worlds](../reference/competition-sites.md), which add a terrain to the same contract:
 
 ```bash
 cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
@@ -22,8 +24,8 @@ cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
 | **The gz-maritime buoyancy system** | Floats the collisions vehicles mark | `gz-maritime-buoyancy-system` |
 | A wave source | The moving sea: its state, the `set_parameters` service, and `<tiles_radius>` for how far the sea is drawn | `gz-sim-waves-fft-system` (or `gz-sim-waves-gerstner-system`) |
 | The `water_surface` model | Draws the sea | `<include><uri>model://water_surface</uri></include>` |
-| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](sensors.md#what-the-world-provides) |
-| The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](underwater-camera.md) |
+| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](own-vehicle/sensors.md#what-the-world-provides) |
+| The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](sensors/underwater-camera.md) |
 | `<spherical_coordinates>` | GPS origin and magnetic field location | Portuguese Ledge, Monterey Bay |
 
 Leave out what you don't need. A world without waves, for example, still
@@ -50,32 +52,15 @@ is air (1 kg/m³). `<enable_by_default>false</enable_by_default>` means the
 world floats nothing on its own: only the collisions vehicles mark with
 `gz:buoyancy="true"` displace water.
 
-Marked collisions float in every mode. The tags only decide what happens to
-the **unmarked** ones:
-
-| `<enable>` list | `<enable_by_default>` | Unmarked collisions |
-|---|---|---|
-| none | not set | **All float.** Every collision of every model, as in stock Gazebo. |
-| present | not set | The listed models or links float. |
-| none | `false` | **None float.** Only marked collisions do. Recommended. |
-| present | `true` | All float; the list changes nothing. |
-
-The recommended mode is the one that needs to know nothing about your
-vehicles. The `<enable>` list still works, for a vehicle whose model you can't
-edit, and takes names as spawned: `<enable>blueboat::hull_displacement</enable>`.
-
-This is Gazebo's own buoyancy system plus the marked-collision change
-([gz-sim 229ec07e](https://github.com/gazebosim/gz-sim/commit/229ec07e673b6317fec57af50fd652bcd9bde0ed)),
-carried by `gz_buoyancy` until a Gazebo release ships it. When it does, the
-plugin line becomes `gz-sim-buoyancy-system` / `gz::sim::systems::Buoyancy`
-and nothing else changes.
+What happens to unmarked collisions in each mode, and the `<enable>` list, are
+in [Buoyancy](../reference/plugins/buoyancy.md#unmarked-collisions).
 
 ## The water's optics
 
-Every shipped world sets its water with a Jerlov type, the site's: `IB`
-for open ocean, `1C` for a clear coast, `3C` for a harbour or a lake, `5C`
+Every world in `kai_gazebo` sets its water with a Jerlov type, the site's: `IB`
+for open ocean, `1C` for a clear coast, `3C` for a harbor or a lake, `5C`
 for a murky lake, `I` for a pool. Pick the one closest to yours, or give a
-`<visibility>` in metres:
+`<visibility>` in meters:
 
 ```xml
 <plugin filename="gz-maritime-water-optics-system"
@@ -87,14 +72,14 @@ for a murky lake, `I` for a pool. Pick the one closest to yours, or give a
 It applies everywhere below the water level (z = 0 by default), indoors
 too. Without it, the world has clear water. Cameras see through it only
 with the underwater camera plugin, or with `model://underwater_optics` in
-the world, which draws it in the GUI and in colour cameras (RGBD
+the world, which draws it in the GUI and in color cameras (RGBD
 included). Depth, segmentation, thermal and lidar sensors stay as they
 are, by design, and orthographic cameras are drawn as in air.
 
 ## The world name
 
 The wave service includes the world's name:
-`/world/<name>/wave/set_parameters`. Every world shipped here is named
+`/world/<name>/wave/set_parameters`. Every world in `kai_gazebo` is named
 `default`, whatever its file is called, so the commands in these docs work
 on all of them. Keep that name in your own world and they will work there
 too; if you pick another, commands you type yourself have to use it. The
@@ -122,4 +107,67 @@ static model under the water:
 
 It doesn't float, because nothing marks its collision.
 
-Next: [Troubleshooting](faq.md).
+## The BlueBoat and BlueROV2 in your world
+
+The BlueBoat and the BlueROV2 mark their displacement collisions, so they
+float in a world with the gz-maritime buoyancy system under any spawn name,
+with no `<enable>` entry
+([Marked for any world](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html#marked-for-any-world)).
+Their rendered sensors need `gz-sim-sensors-system` with the ogre2 render
+engine. A copy of `open_water.sdf` has both.
+
+It also has the ocean current system, at zero speed. The vehicles drift with
+the current; to set one, change the values in your copy:
+
+```xml
+<plugin filename="gz-maritime-ocean-current-system"
+        name="gz::sim::maritime::OceanCurrent">
+  <speed>0.5</speed>
+  <direction>90</direction>
+</plugin>
+```
+
+`<speed>` is in m/s and `<direction>` is the direction it sets toward, in
+degrees clockwise from north: 90 sets east. To change it while the world
+runs, see [Current](../tutorials/environment/current.md).
+
+### Include the default model
+
+Sourcing the workspace puts the package's models directory on
+`GZ_SIM_RESOURCE_PATH`, so `model://blueboat` resolves:
+
+```xml
+<include>
+  <uri>model://blueboat</uri>
+  <name>blueboat</name>
+  <pose>0 0 0.05 0 0 0</pose>
+</include>
+```
+
+### Spawn at runtime
+
+```bash
+ros2 run ros_gz_sim create -world <your_world> -name blueboat -z 0.05 \
+  -file $(ros2 pkg prefix --share blueboat_gazebo)/models/blueboat/model.sdf
+```
+
+### Use the stock launch with your world
+
+```bash
+ros2 launch blueboat_gazebo sim.launch.xml world:=/path/my_world.sdf
+```
+
+spawns the boat (default or a `config_file:=` custom) into it and starts the
+bridge and `robot_state_publisher`.
+
+### With a custom config
+
+Generate the model first and point at it instead of the installed one:
+
+```bash
+ros2 run blueboat_gazebo configure_vehicle.py --config my_vehicle.yaml --out-dir ~/my_models/blueboat
+```
+
+See [Change the fitted parts](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/change-parts.html).
+
+Next: [Troubleshooting](troubleshooting.md).

@@ -7,6 +7,9 @@ screen pass to that camera.
 - **Glare** (`gz::sim::maritime::CameraGlare`): what the lens does with
   the sun and with bright things: veiling glare, bloom and the sun's
   flare.
+- **Pipeline** (`gz::sim::maritime::CameraPipeline`): what the sensor and
+  the electronics behind it do: a rolling shutter, vignetting, exposure
+  and white balance, sensor noise and compression.
 
 | Library | What |
 |---|---|
@@ -28,16 +31,7 @@ screen pass to that camera.
 </sensor>
 ```
 
-| Element | Default | Range | What |
-|---|---|---|---|
-| `<veil>` | 0.35 | 0 to 1 | Veiling glare: the haze the sun throws over the whole image, most around the sun, more the nearer the sun is to the lens's axis. |
-| `<bloom>` | 0.5 | 0 to 1 | How much the brightest parts of the image bleed into what is next to them. A wide bright area keeps its level: its edge glows. It needs no sun. |
-| `<flare>` | 0.4 | 0 to 1 | The sun's glow, the streak across it, and the ghosts on the line through the middle of the image. |
-| `<threshold>` | 0.8 | 0.1 to 1 | What counts as bright for the bloom, of full white. |
-| `<sun>` | | | The name of the light that is the sun. Default: the world's first directional light that is on. |
-| `<enabled>` | true | | Draw it. |
-
-Values out of range are clamped.
+The parameters, their defaults and ranges are documented in the source, in [`CameraGlare.hh`](src/systems/CameraGlare.hh).
 
 ### How it works
 
@@ -61,16 +55,63 @@ Values out of range are clamped.
 With `<sensor>` the sensor's scoped name, for example
 `/world/default/model/boat/link/camera_link/sensor/camera`:
 
-- **`<sensor>/glare/set`**, a `gz.msgs.Param`: `veil`, `bloom`, `flare`,
-  `threshold` and `enabled`, each a number. An unknown key, or a value
-  that is not a number, is skipped with a warning; the rest applies.
-- **`<sensor>/glare/state`**, a `gz.msgs.Param`, every 0.2 s of simulation
-  time: the parameters; `sun_u` and `sun_v`, where the sun is in the image
-  (0 to 1 across and down when inside); `sun_angle`, rad off the camera's
-  axis, -1 with no sun; `sun_in_frame`; `sun_brightness`; `attached`, true
-  once the pass is on the camera; `drawing`, whether it was on for the
-  last frame; `plugin_cameras`, how many cameras of gz_sensors_rosidl_buffer
-  have the pass too (see below).
+- **`<sensor>/glare/set`**, a `gz.msgs.Param`, changes the glare while the
+  world runs.
+- **`<sensor>/glare/state`**, a `gz.msgs.Param`, reports the parameters,
+  where the sun is in the image, and whether the pass is on the camera and
+  drawing.
+
+Their keys are in [`CameraGlare.hh`](src/systems/CameraGlare.hh).
+
+## Pipeline
+
+```xml
+<sensor name="camera" type="camera">
+  <camera>...</camera>
+  <plugin filename="gz-maritime-camera-effects-system"
+          name="gz::sim::maritime::CameraPipeline">
+    <readout_time>0.02</readout_time>
+    <noise>0.3</noise>
+    <compression>0.4</compression>
+  </plugin>
+</sensor>
+```
+
+The parameters, their units, defaults and ranges are documented in the source, in [`CameraPipeline.hh`](src/systems/CameraPipeline.hh). At its defaults the image comes out as rendered and the pass is off.
+
+### How it works
+
+- **The rolling shutter.** Each step the system reads how fast the
+  sensor's link turns, as gz-sim works it out, in the camera's axes: yaw,
+  pitch and roll. A row is read `(v - 0.5)` readout times after the
+  middle one, so it shows the scene from where the camera was pointing
+  then: a yaw leans what stands upright, a pitch stretches or squeezes
+  the image up and down, a roll bends it. The frame is the middle row's
+  instant. Rates on the set topic are added to the link's, for a camera
+  on a mount the simulation does not move. The link's turning is read
+  only with a `<readout_time>`.
+- **The pass** comes after every other pass on the camera, the camera's
+  own noise and distortion included: the electronics come last. It is on
+  only while it has something to do.
+- **Light.** Gains, vignetting and noise work on the renderer's linear
+  light, before the image is encoded. Compression quantizes the
+  brightness as a link codes it, gamma encoded (2.2), so its steps are
+  even to the eye, from the darks to the brights.
+- **The noise** is hashed from the pixel, the frame's stamp (in ms), the
+  channel and a key of the sensor's scoped name and the seed, each an
+  integer mixed in on its own: no two cameras, frames or channels share
+  it.
+
+### Topics
+
+- **`<sensor>/pipeline/set`**, a `gz.msgs.Param`, changes the pipeline while
+  the world runs, and takes the rates of a camera on a mount the simulation
+  does not move.
+- **`<sensor>/pipeline/state`**, a `gz.msgs.Param`, reports the parameters,
+  how fast the camera turns, and whether the pass is on the camera and
+  drawing.
+
+Their keys are in [`CameraPipeline.hh`](src/systems/CameraPipeline.hh).
 
 ## A pass of your own
 
@@ -100,6 +141,11 @@ plugin's data, so it is destroyed first: its destructor waits for a
 callback in progress, and none comes after. `CameraGlare.cc` is the
 smallest example; `gz_lens_drops` uses a map.
 
+The camera's own passes stay as they were when a pass of ours goes in
+front of them. The camera only adds a pass at the end, so the bridge takes
+them out and puts them back in order; gz-rendering's lens flare forgets
+its scene when taken out, and the bridge gives it back.
+
 ## The cameras of gz_sensors_rosidl_buffer
 
 [gz_sensors_rosidl_buffer](https://github.com/HonuRobotics/gz_sensors_rosidl_buffer)
@@ -119,6 +165,11 @@ On an NVIDIA RTX 3080, a 1920x1080 camera at 30 Hz over FFT waves,
 unthrottled: a real time factor of 2.47 with the pass off and 2.43 to 2.46
 with glare on, toggled twice in one session. Off, the pass costs nothing.
 
+The pipeline, everything on and the camera yawing under a rolling
+shutter, on the same machine and a camera of the same size: 5.67 and 5.55
+against 5.71 and 5.45 with it off, toggled twice in one session; no
+difference above the noise. At its defaults it is off.
+
 ## Limitations
 
 - **Nothing stands in front of the sun.** The pass has no depth, so a
@@ -129,6 +180,17 @@ with glare on, toggled twice in one session. Off, the pass costs nothing.
   looking at the sun sees the sky there.
 - **Under water** the glare is as in air.
 - **The ghosts** are four fixed ones, not a lens's own.
+- **Compression is a look**, frame by frame: no bit rate, no delay, no
+  motion between frames. Exposure and white balance are what you set:
+  nothing automatic.
+- **Exposure is a gain on the image already rendered** in 8 bits: it
+  brings back no highlight the render clipped (a blown sky turns a flat
+  grey at `-2`), and a large gain shows steps in the shadows.
+- **gz-sim's `LensFlare` comes after the pipeline.** The bridge puts the
+  passes in order when one of ours goes on a camera, at the first scene
+  update with it; `LensFlare` finds the camera in one `PostRender` and
+  adds its pass in a later one, at the end. Its flare is drawn clean over
+  the noise and the compression.
 - **Plain cameras, ogre2 on OpenGL only.** The GUI's view is not touched.
 
 ## Tests
@@ -140,6 +202,10 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
 - **`glare_test`**, without a world: the parameters made safe; the sun in
   the image of a level camera, a turned one and a rolled one, at the edge
   and behind; no sun from nonsense; when there is something to draw.
+- **`pipeline_test`**, without a world: the parameters made safe; a
+  body's turning in a camera's axes, level, looking up and turned; the
+  rolling shutter's skew for a yaw, a pitch and a roll, none for a global
+  shutter or nonsense; when there is something to draw.
 - **`camera_effects_test`**, in worlds stepped from the test. Without
   rendering: where the system says the sun is, with a first light that is
   off passed over; no sun from a light under the horizon; the set topic;
@@ -156,6 +222,21 @@ colcon test --packages-select gz_camera_effects && colcon test-result --verbose
   camera sees, none on a camera of another name, and one that goes let go;
   a pass with a map drawn once (`test/MapPass.cc`) showing the map on those
   cameras too, made at once and long after.
+- **The pipeline**, in the same test. Without rendering: the set topic,
+  held to its ranges; a camera on a link turning at 1 rad/s yaws at
+  1 rad/s, and rates on the topic add to the link's. Rendered: nothing
+  drawn at the defaults; white balance and exposure scale the light by
+  what they say, channel by channel; vignetting darkens a corner by its
+  formula and leaves the middle; under a rolling shutter a yaw leans a
+  pole each way, a pitch moves a bar up or down and a roll bends the pole,
+  each by what the skew says, within a pixel; grain changes between
+  frames, has no bias, is four times stronger on a grey wall than on
+  black, and is not the same in red and green; compression leaves fewer
+  colours, steps at the blocks' edges, and gives a black pole the colour of
+  the blocks it shares with an orange wall; the pipeline comes after the
+  glare when its plugin is first in the file.
+- **The camera's own passes**: gz-sim's lens flare on a camera keeps
+  working when a glare added at run time goes in front of it.
 
 The pass's map on Gazebo's camera, and the order of two passes on one
 camera, are tested in `gz_lens_drops`, which uses both.

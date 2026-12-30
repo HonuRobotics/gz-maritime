@@ -108,8 +108,9 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'world', default_value='sydney_regatta.sdf',
-            description='World SDF file name (resolved via GZ_SIM_RESOURCE_PATH); '
-                        f'the demo places its vehicles in {sorted(POSES)}.'),
+            description='World file, by name on GZ_SIM_RESOURCE_PATH, one of those the demo has '
+                        f'poses for: {sorted(POSES)}; at the start point of the regatta '
+                        'lake, around the origin of the open water'),
         DeclareLaunchArgument(
             'gazebo_gui', default_value='true', description='Launch the Gazebo GUI'),
         DeclareLaunchArgument(

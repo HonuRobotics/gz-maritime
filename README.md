@@ -14,12 +14,7 @@ the world, and the design behind the waves and the buoyancy.
 
 ## Getting started
 
-Three short pages take you from a fresh machine to driving a boat on the
-ocean: [Requirements](docs/getting-started/requirements.md),
-[Installation](docs/getting-started/installation.md) and
-[First simulation](docs/getting-started/first-simulation.md), also on the
-site under
-[Getting started](https://honurobotics.github.io/gz-maritime/lyrical/getting-started/).
+[Tutorials](docs/tutorials/index.md) takes you from a fresh machine to driving a boat on the ocean, also on the site under [Tutorials](https://honurobotics.github.io/gz-maritime/lyrical/tutorials/).
 
 ## Packages
 
@@ -27,7 +22,7 @@ site under
   [`gz_waves_provider_fft`](gz_waves_provider_fft/) and
   [`gz_waves_rendering`](gz_waves_rendering/): one simulated sea shared by
   physics and rendering, from a fast analytic model or a high fidelity
-  spectral one. See [WAVES_DESIGN.md](WAVES_DESIGN.md).
+  spectral one. See [Waves design](docs/design/waves.md).
 - [`gz_buoyancy`](gz_buoyancy/), [`gz_thruster`](gz_thruster/) and
   [`gz_hydrodynamics`](gz_hydrodynamics/): Gazebo's buoyancy, thruster and
   hydrodynamics systems with the changes vehicles here rely on, marked

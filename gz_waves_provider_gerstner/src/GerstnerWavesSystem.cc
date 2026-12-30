@@ -24,14 +24,15 @@ namespace gz::sim::systems
 /// sum-of-Gerstners trochoidal wave field). Loaded by SDF as
 /// `gz-sim-waves-gerstner-system`. The ECM/source plumbing lives in
 /// WavesSystemBase; this names the engine and owns the Gerstner parameter
-/// surface below. (It ignores the FFT-only tags: tile_size, seed, choppiness,
+/// surface below, which is the reference for these parameters: the docs link
+/// here. (It ignores the FFT-only tags: tile_size, seed, choppiness,
 /// spectrum, spreading, dispersion, and the filter set. `<grid_size>` IS
 /// read: it sets the render-grid resolution, see the table.)
 ///
 /// ## SDF parameters
 ///
-/// `<update_rate>` is at plugin level; the rest live in a `<wave>` block. All
-/// are also runtime-settable via the `/world/<name>/wave/set_parameters`
+/// `<update_rate>` is at plugin level; the rest live in a `<wave>` block, and
+/// those are also runtime-settable via the `/world/<name>/wave/set_parameters`
 /// service (`gz.msgs.Param`).
 ///
 /// | Tag | Type | Default | Meaning |
@@ -50,6 +51,7 @@ namespace gz::sim::systems
 /// | `<gain>` | double | 1.0 | Amplitude multiplier |
 /// | `<sea_state>` | int [0-9] | -1 (off) | WMO sea-state code; when >= 0 it OVERRIDES `<period>`/`<gain>` — see "Sea state" below |
 /// | `<grid_size>` | uint | 128 | Render-grid resolution per axis (the N×N tile the visual samples) |
+/// | `<tiles_radius>` | int | 0 | How far the sea is drawn: (2r+1)^2 copies of the visual's 200 m tile; 0 keeps the visual's own setting |
 ///
 /// ### Sea state vs. manual height
 ///
