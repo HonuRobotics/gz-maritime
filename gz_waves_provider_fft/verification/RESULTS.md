@@ -65,9 +65,66 @@ A headless world ran each sea state for 60 s. At every 2 ms step, all 16 gauges 
 
 Run on a synthetic record of known spectrum, it recovers the spectrum to within 2% ([figure](figures/check_right.png)). With the height 20% too high, the ratio sits at 1.44, as it should ([figure](figures/check_wrong.png)).
 
-## For discussion
+## Proposed changes
 
-1. The default tile: whether `<sea_state>` should also choose the tile and grid size. % CLAUDE: yes.  Let's make that change in the same PR.
-2. The factor of 2 in Ehukai: whether to fix it there. The rescaling in `FFTWaveSimulation` would absorb the change. % CLAUDE: Why is the factor of 2 in Ehukai?   If it is a mistake, we should fix it both in Ehukai and in FFTWaveSimulaiton.  We want Ehukai to be "correct" and useful elsewhere. 
-3. The tied draws in Ehukai: fixing them changes the sea every existing seed gives.% CLAUDE: Present the tradeoffs and we'll decide. 
-4. Phase 2, TMA. The plan's prediction still stands: with the default fetch, its peak period at sea state 1 is about 4.6 s, where the sea state asks for 1.1 s. % CLAUDE: Defer for now.
+Nothing here has been implemented. The questions are in [Decisions needed](#decisions-needed).
+
+### 1. `<sea_state>` chooses the tile and grid
+
+Agreed, in the same PR as this verification. A `<tile_size>` or `<grid_size>` in the world would still take precedence.
+
+The choice is a trade between three things. A larger tile holds more separate waves and repeats less often, a finer grid holds shorter waves, and the cost follows the number of points.
+
+| Choice | Variance held | Repeats every | Shortest wave at sea states 1, 3, 5, 7 (m) | Time per update |
+|---|---|---|---|---|
+| Today: 200 m, 128 | 8%, 98%, 101%, 76% | 200 m | 3.1 at all | 0.4 ms |
+| 16 peak wavelengths, 256 (as verified) | 98% | 16 waves | 0.2, 4.2, 16, 36 | 1.5 ms |
+| **8 peak wavelengths, 256** | 99% | 8 waves | 0.1, 2.1, 7.9, 18 | 1.5 ms |
+| 8 peak wavelengths, 512 | 99% | 8 waves | 0.06, 1.1, 3.9, 9.1 | 6 ms |
+
+Times are on four cores, once per wave update (30 Hz by default). The variance today is given per sea state.
+
+I suggest 8 peak wavelengths with 256 points. It keeps shorter waves than the tile verified here, and these matter to a small vehicle although they hold little energy. Two effects need looking at in Gazebo:
+
+- At sea state 1 the tile is 15 m, so the pattern repeats often enough to see. The drawn water also has a point only every 1 m, so waves 1.9 m long are drawn poorly, although vehicles would feel them correctly.
+- At sea states 5 and 7 the sea loses the 3 m to 8 m and 3 m to 18 m waves it has today, so it will look and feel smoother up close.
+
+**This also needs a decision about the spectrum.** `<sea_state>` without `<spectrum>` gives TMA today, whose peak is not at the sea state's period. A tile sized for the sea state would be wrong for it: at sea state 1, a 15 m tile for 33 m waves. With TMA deferred, I suggest that `<sea_state>` selects `pms` unless the world names a spectrum. Every world that sets only a sea state would then get the period it asks for. A world that names `tma` or `jonswap` would get a tile sized from that spectrum's own peak.% CLAUDE: yes
+
+### 2. The factor of 2 in Ehukai
+
+It is a mistake, and it is in the original EncinoWaves code of 2015, which Ehukai still carries unchanged.
+
+`InitialState.h` computes `amp` from (1/2)amp² = S dω dθ, so `amp` is the height of a cosine wave. It then stores `amp` as the Fourier coefficient of that wave. The inverse transform takes each stored coefficient c together with its mirror image, and c e^(iθ) plus its conjugate is a cosine of height 2|c|. The coefficient should be amp / 2. The waves with kx = 0 are stored twice instead of being mirrored, so theirs should be amp / √2.
+
+The fix has two parts:
+
+- **Ehukai:** store the right coefficients. Hs then comes out as specified, with no scaling by the user. It needs its own PR, since it is a separate repository.
+- **`FFTWaveSimulation`:** stop measuring each sea and forcing it to the target Hs. For PM no scaling is needed. TMA and JONSWAP still need a scale to reach the sea state's Hs, but one computed from the spectrum, the same for every seed.
+
+Without the forcing, Hs varies a little from seed to seed, as it does between records of a real sea: about 4% at 8 peak wavelengths. A tile that cannot hold the waves would also show too low an Hs, instead of hiding the problem.
+
+### 3. The tied draws in Ehukai
+
+The seed of each bin is a hash of its wavenumber. For ky and -ky the hash gives nearly complementary seeds, and the generator turns those into opposite draws for a third of the pairs. A hash that mixes its bits better fixes it.
+
+| | Fix now | Leave it |
+|---|---|---|
+| Correctness | The waves are independent, as the theory assumes | A third of the mirrored pairs are not |
+| Effect seen here | None on the spectrum | None on the spectrum |
+| Wave direction | Can be verified later without this in the way | Would have to be fixed first |
+| Existing seeds | Each gives a different sea with the same statistics | Unchanged |
+| Work | A few lines in `Random.h` | None |
+
+The only cost is that existing seeds change, and change 1 already changes the sea of every world that sets a sea state. I suggest fixing it now, with the factor of 2, so that seeds change once.
+
+### 4. TMA
+
+Deferred. The prediction stands for when it is taken up: with the default fetch, its peak period at sea state 1 is about 4.6 s, where the sea state asks for 1.1 s.
+
+## Decisions needed
+
+1. Tile and grid for a sea state: 8 peak wavelengths with 256 points? % CLAUDE: yes
+2. `<sea_state>` selects `pms` unless the world names a spectrum? % CLAUDE: yes
+3. Remove the forcing to Hs in `FFTWaveSimulation`, so that Hs varies slightly with the seed? % CLAUDE: yes
+4. Fix the tied draws together with the factor of 2? % CLAUDE: yes  
