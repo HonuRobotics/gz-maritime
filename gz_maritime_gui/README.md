@@ -8,7 +8,7 @@ flies wind socks. `ScenarioPanel` steers both fields to named conditions
 and runs a demo. `AcousticsPanel` shows the acoustic pingers and what the
 receivers hear, and switches the pingers (see below). Planned in
 [MARITIME_GUI_PLAN.md](../MARITIME_GUI_PLAN.md); how to use them is in the
-docs, [Change and see the wind and the current](../docs/how-to/wind-and-current.md).
+docs, [Change and see the wind and the current](../docs/tutorials/environment/wind-and-current.md).
 
 ## What they do
 

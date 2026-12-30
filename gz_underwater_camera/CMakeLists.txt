@@ -91,7 +91,7 @@ if(BUILD_TESTING)
   if(TARGET underwater_image_test)
     target_link_libraries(underwater_image_test ${PROJECT_NAME})
     target_compile_definitions(underwater_image_test PRIVATE
-      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/launch-and-world.md\""
+      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/plugins/underwater-camera.md\""
       "PACKAGE_README=\"${CMAKE_CURRENT_SOURCE_DIR}/README.md\"")
   endif()
 

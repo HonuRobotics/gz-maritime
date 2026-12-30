@@ -98,7 +98,7 @@ if(BUILD_TESTING)
       gz_waves::gz_waves)
     # The docs it checks: the reference page and this package's README.
     target_compile_definitions(water_optics_core_test PRIVATE
-      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/launch-and-world.md\""
+      "DOCS_REFERENCE=\"${CMAKE_CURRENT_SOURCE_DIR}/../docs/reference/plugins/water-optics.md\""
       "PACKAGE_README=\"${CMAKE_CURRENT_SOURCE_DIR}/README.md\"")
   endif()
 

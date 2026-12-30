@@ -1,4 +1,4 @@
-% The scene of the survey how-to (docs/how-to/sonar-survey.md), world gz_sonar/worlds/sonar_survey.sdf.
+% The scene of the survey tutorial (docs/tutorials/sensors/sonar-survey.md), world gz_sonar/worlds/sonar_survey.sdf.
 % World frame: x forward, y to port, z up, meters. Surface z = 0; seabed
 %   z(x,y) = -8 + 0.6 sin(2 pi x/25) cos(2 pi y/40) + 0.3 sin(2 pi (x+y)/13).
 % BlueBoat on the surface (hulls at y = +-0.36), running along +x on y = 0 from x = -15.
@@ -11,7 +11,7 @@
 % (20, 12); glass float r 0.2 at (30, -10).
 % (a) section across the track at x = 20, looking forward, port on the left; (b) plan view, forward up, starboard
 % right. True scale in both.
-% Build: pdflatex sonar_survey_scene.tex, then pdftocairo to ../../how-to/images/sonar-survey-scene.{png,svg}
+% Build: pdflatex sonar_survey_scene.tex, then pdftocairo to ../../../how-to/images/sonar-survey-scene.{png,svg}
 \documentclass[tikz,border=6pt]{standalone}
 \usetikzlibrary{arrows.meta,calc}
 \renewcommand{\familydefault}{\sfdefault}

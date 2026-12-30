@@ -14,12 +14,7 @@ the world, and the design behind the waves and the buoyancy.
 
 ## Getting started
 
-Three short pages take you from a fresh machine to driving a boat on the
-ocean: [Requirements](docs/getting-started/requirements.md),
-[Installation](docs/getting-started/installation.md) and
-[First simulation](docs/getting-started/first-simulation.md), also on the
-site under
-[Getting started](https://honurobotics.github.io/gz-maritime/lyrical/getting-started/).
+[Tutorials](docs/tutorials/index.md) takes you from a fresh machine to driving a boat on the ocean, also on the site under [Tutorials](https://honurobotics.github.io/gz-maritime/lyrical/tutorials/).
 
 ## Packages
 

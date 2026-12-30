@@ -8,7 +8,7 @@ ros2 launch kai_custom_vehicle sim.launch.xml world:=/path/to/my_world.sdf
 ```
 
 The easiest start is a copy of `open_water.sdf`, or of one of the four
-[site worlds](site-worlds.md), which add a terrain to the same contract:
+[site worlds](../tutorials/worlds/site-worlds.md), which add a terrain to the same contract:
 
 ```bash
 cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
@@ -22,8 +22,8 @@ cp $(ros2 pkg prefix --share kai_gazebo)/worlds/open_water.sdf my_world.sdf
 | **The gz-maritime buoyancy system** | Floats the collisions vehicles mark | `gz-maritime-buoyancy-system` |
 | A wave source | The moving sea: its state, the `set_parameters` service, and `<tiles_radius>` for how far the sea is drawn | `gz-sim-waves-fft-system` (or `gz-sim-waves-gerstner-system`) |
 | The `water_surface` model | Draws the sea | `<include><uri>model://water_surface</uri></include>` |
-| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](sensors.md#what-the-world-provides) |
-| The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](underwater-camera.md) |
+| Sensor systems | IMU, magnetometer, GPS and rendered sensors | see [Add sensors](../tutorials/own-vehicle/sensors.md#what-the-world-provides) |
+| The water's optics | What the water does to light, for underwater cameras and the underwater rendering | `gz-maritime-water-optics-system` with `<jerlov>IB</jerlov>`; see [Underwater camera](sensors/underwater-camera.md) |
 | `<spherical_coordinates>` | GPS origin and magnetic field location | Portuguese Ledge, Monterey Bay |
 
 Leave out what you don't need. A world without waves, for example, still
@@ -122,4 +122,67 @@ static model under the water:
 
 It doesn't float, because nothing marks its collision.
 
-Next: [Troubleshooting](faq.md).
+## The BlueBoat and BlueROV2 in your world
+
+The BlueBoat and the BlueROV2 mark their displacement collisions, so they
+float in a world with the gz-maritime buoyancy system under any spawn name,
+with no `<enable>` entry
+([Marked for any world](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html#marked-for-any-world)).
+Their rendered sensors need `gz-sim-sensors-system` with the ogre2 render
+engine. A copy of `open_water.sdf` has both.
+
+It also has the ocean current system, at zero speed. The vehicles drift with
+the current; to set one, change the values in your copy:
+
+```xml
+<plugin filename="gz-maritime-ocean-current-system"
+        name="gz::sim::maritime::OceanCurrent">
+  <speed>0.5</speed>
+  <direction>90</direction>
+</plugin>
+```
+
+`<speed>` is in m/s and `<direction>` is the direction it sets towards, in
+degrees clockwise from north: 90 sets east. To change it while the world
+runs, see [Change and see the wind and the current](../tutorials/environment/wind-and-current.md).
+
+### Include the default model
+
+Sourcing the workspace puts the package's models directory on
+`GZ_SIM_RESOURCE_PATH`, so `model://blueboat` resolves:
+
+```xml
+<include>
+  <uri>model://blueboat</uri>
+  <name>blueboat</name>
+  <pose>0 0 0.05 0 0 0</pose>
+</include>
+```
+
+### Spawn at runtime
+
+```bash
+ros2 run ros_gz_sim create -world <your_world> -name blueboat -z 0.05 \
+  -file $(ros2 pkg prefix --share blueboat_gazebo)/models/blueboat/model.sdf
+```
+
+### Use the stock launch with your world
+
+```bash
+ros2 launch blueboat_gazebo sim.launch.xml world:=/path/my_world.sdf
+```
+
+spawns the boat (default or a `config_file:=` custom) into it and starts the
+bridge and `robot_state_publisher`.
+
+### With a custom config
+
+Generate the model first and point at it instead of the installed one:
+
+```bash
+ros2 run blueboat_gazebo configure_vehicle.py --config my_vehicle.yaml --out-dir ~/my_models/blueboat
+```
+
+See [Configure an installed vehicle](https://honurobotics.github.io/bluerobotics_models/lyrical/design/binary-install.html).
+
+Next: [Troubleshooting](troubleshooting.md).
