@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<!--
+  A 128 beam 3D lidar with the figures of an Ouster OS0-128: 128 rings over
+  90 degrees, 360 degrees around in 1024 columns at 10 Hz, 0.5 to 75 m, 3 cm
+  range noise. An accessory: it names no vehicle, and its topic and frame
+  are given by whoever mounts it (kai_bringup's mount_accessories.py). The
+  origin is the center of the base; mount it there. Its cable goes straight
+  down from the connector at the back, 58 mm behind the axis, through what
+  it stands on.
+
+  Needs gz-sim-sensors-system in the world (GPU). It casts eight times the
+  rays of velodyne_vlp16.
+-->
+<sdf version="1.12">
+  <model name="ouster_os0_128">
+    <link name="base">
+      <pose>0 0 0.0373 0 0 0</pose>
+      <inertial>
+        <mass>0.45</mass>
+        <inertia>
+          <ixx>0.00042</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.00042</iyy><iyz>0</iyz><izz>0.00043</izz>
+        </inertia>
+      </inertial>
+      <!-- The mesh's origin is the model's; the file is in glTF's axes, Y up
+           and its front toward +Z. -->
+      <visual name="housing">
+        <pose>0 0 -0.0373 1.5708 0 1.5708</pose>
+        <geometry><mesh><uri>model://ouster_os0_128/meshes/ouster_os0_128_visual.glb</uri></mesh></geometry>
+      </visual>
+      <collision name="housing_collision">
+        <geometry><cylinder><radius>0.0435</radius><length>0.0745</length></cylinder></geometry>
+      </collision>
+      <!-- The optical center, in the middle of the window. -->
+      <sensor name="scan" type="gpu_lidar">
+        <pose>0 0 -0.0006 0 0 0</pose>
+        <update_rate>10</update_rate>
+        <always_on>true</always_on>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>1024</samples>
+              <min_angle>-3.14159265</min_angle>
+              <max_angle>3.14159265</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>128</samples>
+              <min_angle>-0.785398</min_angle>
+              <max_angle>0.785398</max_angle>
+            </vertical>
+          </scan>
+          <range><min>0.5</min><max>75</max><resolution>0.001</resolution></range>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.03</stddev></noise>
+        </lidar>
+      </sensor>
+    </link>
+  </model>
+</sdf>

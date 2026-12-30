@@ -21,8 +21,9 @@ Run it in Blender, with the models directory after the two dashes:
         kai_gazebo/models [--only <model>] [--size 2048] [--samples 64]
 
 It writes ``<model>/meshes/<model>_visual.glb`` for ``velodyne_vlp16``,
-``stereolabs_zed2`` and ``hydrophone_array``, all modeled here from the
-makers' published dimensions, following the Honu glTF Asset Profile
+``ouster_os0_128``, ``stereolabs_zed2``, ``hydrophone_array`` and
+``sensor_tower``, all modeled here, the products from their makers'
+published dimensions, following the Honu glTF Asset Profile
 (https://github.com/HonuRobotics/gltf-robotics, docs/profile.md):
 
 - One file is one part: one scene, one node without a transform, one mesh,
@@ -297,6 +298,50 @@ class Part:
         for face in faces:
             face.material_index = slot
 
+    def fluted(self, surface, profile, count, depth, band, place=None):
+        """Turn a profile like a lathe, with count flutes cut depth deep between two heights."""
+        place = place or Matrix.Identity(4)
+        slot = self.slot(surface)
+        segments = 4 * count
+        rings = []
+        for radius, height in profile:
+            cut = depth if band[0] <= height <= band[1] else 0.0
+            rings.append([
+                self.bm.verts.new(place @ Vector((
+                    (radius - (cut if i % 4 > 1 else 0.0)) * math.cos(2 * math.pi * i / segments),
+                    (radius - (cut if i % 4 > 1 else 0.0)) * math.sin(2 * math.pi * i / segments),
+                    height)))
+                for i in range(segments)])
+        for low, high in zip(rings, rings[1:]):
+            for i in range(segments):
+                j = (i + 1) % segments
+                self.bm.faces.new((low[i], low[j], high[j], high[i])).material_index = slot
+
+    def beam(self, surface, outline, start, end, up=(0, 0, 1), ends=(True, True)):
+        """Extrude an (a, b) outline from start to end; b runs toward up, a to its left."""
+        slot = self.slot(surface)
+        start, end = Vector(start), Vector(end)
+        axis = (end - start).normalized()
+        side = Vector(up).cross(axis).normalized()
+        rise = axis.cross(side)
+        back = [self.bm.verts.new(start + a * side + b * rise) for a, b in outline]
+        front = [self.bm.verts.new(end + a * side + b * rise) for a, b in outline]
+        faces = []
+        if ends[0]:
+            faces.append(self.bm.faces.new(reversed(back)))
+        if ends[1]:
+            faces.append(self.bm.faces.new(front))
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            faces.append(self.bm.faces.new((back[i], back[j], front[j], front[i])))
+        for face in faces:
+            face.material_index = slot
+
+    def box(self, surface, low, high):
+        """Add a box between two corners."""
+        self.prism(surface, [(low[1], low[2]), (high[1], low[2]), (high[1], high[2]),
+                             (low[1], high[2])], low[0], high[0])
+
     def prism(self, surface, outline, x_low, x_high, ends=(True, True)):
         """Extrude a (y, z) outline, counterclockwise seen from +x, along x."""
         slot = self.slot(surface)
@@ -439,6 +484,23 @@ def turtle(length):
     def scaled(outlines):
         return [[(u * unit, v * unit) for u, v in outline] for outline in outlines]
     return scaled(body), scaled([oval((0.0, 0.0), 0.48, 0.66, 32)])
+
+
+def rectangle(width, height):
+    """Return the outline of a rectangle centered on a beam's axis."""
+    return [(-width / 2, -height / 2), (width / 2, -height / 2), (width / 2, height / 2),
+            (-width / 2, height / 2)]
+
+
+def t_slot(size=0.020, slot=0.006, depth=0.0016):
+    """Return the outline of a T-slot extrusion: a square with a groove along each side."""
+    h, s = size / 2, slot / 2
+    side = [(-h, -h), (-s, -h), (-s, -h + depth), (s, -h + depth), (s, -h)]
+    outline = []
+    for quarter in range(4):
+        turn = Matrix.Rotation(quarter * math.pi / 2, 2)
+        outline += [tuple(turn @ Vector(point)) for point in side]
+    return outline
 
 
 def along(axis, at):
@@ -691,10 +753,191 @@ def hydrophone_array():
     return part
 
 
+def ouster_os0_128():
+    """Build an Ouster OS0: 87 mm across, 74.5 mm tall with its cap, the origin under its base."""
+    part = Part('ouster_os0_128')
+    radius, top = 0.0435, 0.0745
+    dark = blasted_aluminum('housing', (0.045, 0.047, 0.052), 0.40)
+    steel = plain('fasteners', (0.55, 0.55, 0.57), 0.30, metal=1.0, bevel=0.0002)
+    jacket = rubber('cable')
+
+    def tinted(graph):
+        height = graph.xyz()[2]
+        return graph.blend(graph.span(height, 0.023, 0.050, 0.0, 1.0),
+                           (0.010, 0.012, 0.020), (0.003, 0.003, 0.006))
+    window = Surface('window', tinted, 0.04, bevel=0.0)
+
+    # The base, a heat sink finned all around; the window; and the cap.
+    part.lathe(dark, [(radius - 0.0050, 0.0), (radius - 0.0010, 0.0)], segments=96,
+               caps=(True, False))
+    part.fluted(dark, [(radius - 0.0010, 0.0), (radius, 0.0010), (radius, 0.0030),
+                       (radius, 0.0190), (radius, 0.0215), (radius - 0.0010, 0.0230)],
+                48, 0.0024, (0.0025, 0.0195))
+    part.lathe(window, [(radius - 0.0013, 0.0228), (radius - 0.0013, 0.0506)],
+               segments=96, caps=(False, False))
+    part.lathe(dark, [(radius - 0.0010, 0.0504), (radius, 0.0516), (radius, 0.0600),
+                      (radius - 0.0015, 0.0625), (radius - 0.0040, 0.0635), (0.0005, 0.0635)],
+               segments=96, caps=(False, True))
+    # The thermal cap: fins out from a hub.
+    hub = 0.0130
+    part.lathe(dark, [(hub, 0.0633), (hub, top - 0.0006), (hub - 0.0006, top), (0.0005, top)],
+               segments=48, caps=(False, True))
+    for i in range(24):
+        angle = 2 * math.pi * (i + 0.5) / 24
+        out = Vector((math.cos(angle), math.sin(angle), 0.0))
+        part.beam(dark, [(-0.0009, 0.0), (0.0009, 0.0), (0.0007, 0.0105), (-0.0007, 0.0105)],
+                  (hub - 0.0005) * out + Vector((0, 0, 0.0633)),
+                  (radius - 0.0045) * out + Vector((0, 0, 0.0633)), ends=(False, True))
+    # Where the front is: a mark on the cap's edge.
+    part.box(steel, (radius - 0.0002, -0.0012, 0.0530), (radius + 0.0003, 0.0012, 0.0590))
+
+    # The connector at the back, and its cable, down through what it stands on.
+    back = along((-1, 0, 0), (-radius + 0.001, 0, 0.0115))
+    part.lathe(steel, [(0.0072, 0.0), (0.0072, 0.0070), (0.0064, 0.0078)], back, segments=32)
+    part.lathe(jacket, [(0.0058, 0.0076), (0.0066, 0.0082), (0.0066, 0.0200), (0.0050, 0.0222)],
+               back, segments=24)
+    elbow = Vector((-radius - 0.0150, 0, 0.0115))
+    part.lathe(jacket, [(0.0034, -0.0115), (0.0034, -0.0060), (0.0062, -0.0030),
+                        (0.0066, 0.0040), (0.0050, 0.0062)], Matrix.Translation(elbow),
+               segments=24, caps=(False, True))
+
+    # Lettering: the laser class on the cap, and a little turtle etched on the hub.
+    ink = plain('ink', (0.01, 0.01, 0.01), 0.45, bevel=0.0)
+    yellow = plain('warning', (0.92, 0.66, 0.02), 0.55, bevel=0.0)
+    part.sticker(yellow, 0.0300, 0.0060, on_cylinder(radius, math.radians(-35), 0.0558))
+    part.text(ink, 'CLASS 1 LASER PRODUCT', 0.0019, on_cylinder(radius, math.radians(-35), 0.0558))
+    etched = plain('turtle', (0.060, 0.062, 0.068), 0.32, metal=1.0, bevel=0.0)
+    shell = plain('turtle_shell', (0.072, 0.075, 0.082), 0.28, metal=1.0, bevel=0.0)
+    body_outlines, shell_outlines = turtle(0.009)
+    on_hub = on_plane((0, 0, top), (0, -1, 0), (1, 0, 0))
+    part.shape(etched, body_outlines, on_hub)
+    part.shape(shell, shell_outlines, on_hub, lift=INK + 0.00006)
+    return part
+
+
+def sensor_tower():
+    """
+    Build a sensor tower of 20 mm T-slot extrusion for a small catamaran's crossbars.
+
+    The origin is on top of the crossbars, midway between them; they run 597 mm
+    apart. A lidar stands on the deck, 304 mm up and 70 mm ahead, and a camera
+    on the shelf, 113 mm up and 250 mm ahead.
+    """
+    part = Part('sensor_tower')
+    alu = blasted_aluminum('extrusion', (0.70, 0.71, 0.73), 0.38)
+    black = blasted_aluminum('plate', (0.02, 0.02, 0.022), 0.45)
+    plastic = plain('plastic', (0.018, 0.018, 0.02), 0.62)
+    steel = plain('fasteners', (0.62, 0.62, 0.64), 0.28, metal=1.0, bevel=0.0002)
+    jacket = rubber('cable')
+    slot = t_slot()
+    half, rail, bars = 0.010, 0.180, 0.2985
+    front, rear, shelf, deck = 0.160, -0.020, 0.250, 0.300
+
+    def bolt(at, axis=(0, 0, 1)):
+        part.lathe(steel, [(0.0034, 0.0), (0.0034, 0.0026), (0.0028, 0.0032)], along(axis, at),
+                   segments=16, caps=(False, True))
+
+    def cap(at, axis):
+        part.lathe(plastic, [(0.0135, 0.0), (0.0135, 0.0020), (0.0120, 0.0030)],
+                   along(axis, at) @ Matrix.Rotation(math.pi / 4, 4, 'Z'), segments=4,
+                   caps=(False, True))
+
+    def gusset(corner, run, rise):
+        """Brace a corner with a bracket whose legs run 20 mm along run and rise."""
+        run, rise = Vector(run), Vector(rise)
+        across = run.cross(rise).normalized()
+        corner = Vector(corner)
+        part.beam(black, [(0.0, 0.0), (0.020, 0.0), (0.020, 0.003), (0.003, 0.020), (0.0, 0.020)],
+                  corner - 0.008 * across, corner + 0.008 * across, up=rise)
+        bolt(corner + 0.012 * run + 0.003 * rise, rise)
+        bolt(corner + 0.012 * rise + 0.003 * run, run)
+
+    for side in (1, -1):
+        y = side * rail
+        # A rail from crossbar to crossbar, clamped around each.
+        part.beam(alu, slot, (-0.330, y, half), (0.330, y, half))
+        cap((0.330, y, half), (1, 0, 0))
+        cap((-0.330, y, half), (-1, 0, 0))
+        for x in (bars, -bars):
+            part.box(black, (x - 0.0185, y - 0.020, -0.036), (x + 0.0185, y + 0.020, 0.0))
+            for offset in (0.0155, -0.0155):
+                bolt((x, y + offset, 0.0))
+        # The uprights that carry the deck, braced aft, and the post of the shelf.
+        for x in (front, rear):
+            part.beam(alu, slot, (x, y, 2 * half), (x, y, deck), up=(1, 0, 0))
+            cap((x, y, deck), (0, 0, 1))
+            gusset((x + half, y, 2 * half), (1, 0, 0), (0, 0, 1))
+            gusset((x - half, y, 2 * half), (-1, 0, 0), (0, 0, 1))
+            gusset((x, y - side * half, deck - 2 * half), (0, -side, 0), (0, 0, -1))
+        part.beam(alu, rectangle(0.015, 0.015), (rear - 0.190, y, 2 * half), (rear, y, 0.205),
+                  up=(0, 1, 0))
+        part.beam(alu, slot, (shelf, y, 2 * half), (shelf, y, 0.110), up=(1, 0, 0))
+        cap((shelf, y, 0.110), (0, 0, 1))
+        gusset((shelf - half, y, 2 * half), (-1, 0, 0), (0, 0, 1))
+        gusset((shelf, y - side * half, 0.090), (0, -side, 0), (0, 0, -1))
+
+    # The beams across: two under the deck, one under the shelf, one aft.
+    for x, z in ((front, deck - half), (rear, deck - half), (shelf, 0.100), (-0.230, half)):
+        part.beam(alu, slot, (x, -rail + half, z), (x, rail - half, z))
+    # The deck the lidar stands on, with the hole its cable goes down, and the shelf.
+    part.box(black, (-0.035, -0.075, deck), (0.175, 0.075, deck + 0.004))
+    for x in (rear, front):
+        for y in (0.060, -0.060):
+            bolt((x, y, deck + 0.004))
+    part.lathe(plastic, [(0.0052, 0.0), (0.0090, 0.0), (0.0090, 0.0012), (0.0052, 0.0020)],
+               Matrix.Translation((0.0115, 0.0, deck + 0.004)), segments=24,
+               caps=(False, False))
+    part.box(black, (shelf - 0.025, -0.045, 0.110), (shelf + 0.025, 0.045, 0.113))
+    for y in (0.034, -0.034):
+        bolt((shelf, y, 0.113))
+
+    # The lidar's cable, from under the deck to its interface box on an upright.
+    part.box(plastic, (rear + half, -rail - 0.030, 0.060),
+             (rear + half + 0.036, -rail + 0.030, 0.150))
+    gland = Vector((rear + half + 0.018, -rail, 0.150))
+    part.lathe(steel, [(0.0060, 0.0), (0.0060, 0.0070), (0.0045, 0.0090)],
+               Matrix.Translation(gland), segments=6, caps=(False, True))
+    start = Vector((0.0115, 0.0, deck))
+    path = [start, start + Vector((0, 0, -0.012))]
+    for step in range(1, 9):
+        t = step / 8
+        path.append(Vector((start.x + (gland.x - start.x) * t, -0.020 * math.sin(math.pi * t / 2)
+                            - (rail - 0.020) * t * t, deck - 0.012 - 0.016 * t)))
+    for step in range(1, 9):
+        t = step / 8
+        path.append(Vector((gland.x, -rail, deck - 0.028 - (deck - 0.186) * t)))
+    part.tube(jacket, path, 0.0034, segments=12)
+    for z in (0.200, 0.250):
+        part.box(plastic, (rear + half, -rail - 0.006, z - 0.004),
+                 (rear + half + 0.024, -rail + 0.006, z + 0.004))
+
+    # The light tower every boat on a course carries: red over amber over green.
+    post = Vector((-0.300, rail, 2 * half))
+    part.lathe(plastic, [(0.0140, 0.0), (0.0140, 0.0200), (0.0075, 0.0240), (0.0075, 0.0900),
+                         (0.0200, 0.0940), (0.0200, 0.1000)], Matrix.Translation(post),
+               segments=32, caps=(False, False))
+
+    def ribbed(graph):
+        return graph.math('MULTIPLY', graph.math('SINE', graph.math(
+            'MULTIPLY', graph.xyz()[2], 2 * math.pi / 0.004)), 0.00025)
+    for i, color in enumerate(((0.02, 0.42, 0.06), (0.85, 0.42, 0.02), (0.62, 0.03, 0.02))):
+        lens = Surface(f'lens_{i}', color, 0.18, height=ribbed, bevel=0.0)
+        low = 0.1000 + i * 0.0300
+        part.lathe(lens, [(0.0195, low), (0.0195, low + 0.0280)], Matrix.Translation(post),
+                   segments=32, caps=(False, False))
+        part.lathe(plastic, [(0.0200, low + 0.0278), (0.0200, low + 0.0302)],
+                   Matrix.Translation(post), segments=32, caps=(False, False))
+    part.lathe(plastic, [(0.0200, 0.1900), (0.0200, 0.1960), (0.0170, 0.2000), (0.0005, 0.2000)],
+               Matrix.Translation(post), segments=32, caps=(False, True))
+    return part
+
+
 PARTS = {
     'velodyne_vlp16': velodyne_vlp16,
     'stereolabs_zed2': stereolabs_zed2,
     'hydrophone_array': hydrophone_array,
+    'ouster_os0_128': ouster_os0_128,
+    'sensor_tower': sensor_tower,
 }
 
 

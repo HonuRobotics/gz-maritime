@@ -1,7 +1,7 @@
 # RobotX 2026 BlueBoat: the stock boat (bluerobotics_models'
 # blueboat_description/config/blueboat.yaml) with the antenna mast and the
-# payload bracket fitted, for the lidar and the stereo camera that
-# blueboat_accessories.yaml mounts on them.
+# payload bracket fitted. blueboat_accessories.yaml clamps a sensor tower
+# on the crossbars and bolts the hydrophones under the bracket.
 topic_namespace: blueboat
 base: {type: blueboat_chassis, name: base_link}
 slot_defaults: false

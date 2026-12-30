@@ -31,6 +31,19 @@ parts:
     openings: "none"
     notes: "The adapter plate and the socket under the sensor, and the cable, are not Velodyne's: they are how it sits on a mast."
 
+  ouster_os0_128:
+    partRole: component
+    datumPoint: "center of the sensor's mounting face, its underside, on the axis it spins around"
+    dimensionSource: "https://ouster.com/products/hardware/os0-lidar-sensor"
+    nominalDimension: "diameter 87 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the side away from the connector, marked on the cap's edge; the zero of the scan's azimuth"
+    visualRequirement: "viewed from 0.5 m and beyond; the finned base and cap, the window and the connector must be recognizable"
+    materials: "housing: metal, black anodized aluminum. Window: non-metal, dark tinted polycarbonate. Cable: non-metal, rubber"
+    openings: "none"
+    notes: "The cable ends at the mounting face: it goes through what the sensor stands on."
+
   stereolabs_zed2:
     partRole: component
     datumPoint: "center of the tripod thread, on the camera's underside"
@@ -55,3 +68,15 @@ parts:
     materials: "flange: metal, black anodized aluminum. Pole: non-metal, carbon fiber under clear coat. Head: non-metal, orange polymer. Elements: non-metal, black rubber on metal stems. Cable: non-metal, yellow polyurethane"
     openings: "none"
     notes: "Not a product: a team's own array."
+
+  sensor_tower:
+    partRole: component
+    datumPoint: "on top of the two crossbars the tower is clamped to, midway between them, on the boat's centerline"
+    nominalDimension: "length 666 mm"
+    dimensionTolerance: 0.002
+
+    forwardFeature: "the end with the camera shelf"
+    visualRequirement: "viewed from 1 m and beyond; the extrusion's slots, the brackets, the deck, the shelf and the light tower must be recognizable"
+    materials: "extrusion: metal, clear anodized aluminum. Plates, brackets and clamps: metal, black anodized aluminum. End caps, box and light tower's body: non-metal, black polymer. Lenses: non-metal, tinted polycarbonate. Cable: non-metal, rubber"
+    openings: "none"
+    notes: "Not a product: a team's own tower, of 20 mm T-slot extrusion. The clamps fit a BlueBoat's crossbars, 597 mm apart."
