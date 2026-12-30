@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!-- An empty sea; record.py fills in the @names@. -->
+<sdf version="1.9">
+  <world name="wave_verification">
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-waves-fft-system"
+            name="gz::sim::systems::FftWaves">
+      <update_rate>30</update_rate>
+      <wave>
+        <sea_state>@sea_state@</sea_state>
+        <spectrum>pms</spectrum>
+        <tile_size>@tile@</tile_size>
+        <grid_size>@grid@</grid_size>
+        <seed>@seed@</seed>
+      </wave>
+    </plugin>
+  </world>
+</sdf>
