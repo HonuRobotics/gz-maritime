@@ -11,7 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""The plan's figures, drawn from the Jerlov table, are the committed ones."""
+"""The design page's figures, drawn from the Jerlov table, are the committed ones."""
 
 import os
 from pathlib import Path
@@ -41,7 +41,7 @@ def test_figures_are_current(tmp_path):
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stdout + run.stderr
     drawn = sorted(p.name for p in tmp_path.iterdir())
-    assert len(drawn) == 7, drawn
+    assert len(drawn) == 6, drawn
     stale = [name for name in drawn
              if (tmp_path / name).read_bytes() != (IMAGES / name).read_bytes()]
     assert not stale, (f'{stale} differ from the committed figures: run '

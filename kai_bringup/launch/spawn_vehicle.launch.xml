@@ -29,29 +29,29 @@
 -->
 <launch>
   <arg name="name"
-       description="Instance name: model name, topic prefix, ROS namespace and TF prefix; letters, digits and underscores"/>
+       description="Instance name: model name, topic prefix, ROS namespace and TF prefix; letters, digits and underscores, starting with a letter"/>
   <arg name="generator" default=""
-       description="Command run as `command --name &lt;name&gt; --out-dir &lt;instance_dir&gt;`"/>
+       description="Instead of xacro:=, a command run as `command --name &lt;name&gt; --out-dir &lt;instance_dir&gt;` that writes model.sdf and, when the vehicle has them, ros_gz_bridge.yaml, a URDF and sonar_bridge.yaml there"/>
   <arg name="xacro" default=""
-       description="Model xacro rendered with name:=&lt;name&gt; (and urdf_uri:= when a URDF is given)"/>
-  <arg name="bridge" default="" description="Bridge config template with @name@ where the name goes (with xacro:=)"/>
-  <arg name="urdf" default="" description="URDF, xacro or plain, for robot_state_publisher (with xacro:=)"/>
+       description="Model xacro rendered with name:=&lt;name&gt; (and urdf_uri:=file://&lt;rendered URDF&gt; when a URDF is given); a plain SDF file is copied as it is"/>
+  <arg name="bridge" default="" description="Bridge config template with @name@ where the name goes (with xacro:=); optional, and a /clock entry in it is dropped"/>
+  <arg name="urdf" default="" description="URDF, xacro or plain, for robot_state_publisher (with xacro:=); optional"/>
   <arg name="accessories" default=""
        description="List of accessories to mount on the vehicle (yaml); see mount_accessories.py"/>
   <arg name="x" default="0" description="Spawn position x (m)"/>
   <arg name="y" default="0" description="Spawn position y (m)"/>
-  <arg name="z" default="0" description="Spawn position z (m)"/>
+  <arg name="z" default="0" description="Spawn position z (m); 0 is the waterline"/>
   <arg name="roll" default="0" description="Spawn roll (rad)"/>
   <arg name="pitch" default="0" description="Spawn pitch (rad)"/>
   <arg name="yaw" default="0" description="Spawn yaw (rad)"/>
   <arg name="world" default=""
-       description="World to spawn into; empty picks the one running"/>
+       description="Name of the world to spawn into; empty picks the one running"/>
   <arg name="use_composition" default="true"
        description="Load the bridge and robot_state_publisher into the container of the simulation launch"/>
   <arg name="container_name" default="ros_gz_container"
        description="The container the simulation launch created"/>
   <arg name="instance_dir" default="$(env ROS_HOME $(env HOME)/.ros)/kai_bringup/$(var name)"
-       description="Where the files of this instance are written; with generator:=, its *.urdf, model.sdf and ros_gz_bridge.yaml are replaced"/>
+       description="Where the files of this instance are written, by default kai_bringup/&lt;name&gt; in $ROS_HOME or ~/.ros; with generator:=, its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml from an earlier run are removed first"/>
 
   <!-- The instance files, produced now for the name into instance_dir. -->
   <let name="instantiate"
@@ -60,6 +60,7 @@
   <log_info message="$(command '$(var instantiate) --generator &quot;$(var generator)&quot; --xacro &quot;$(var xacro)&quot; --bridge &quot;$(var bridge)&quot; --urdf &quot;$(var urdf)&quot; --accessories &quot;$(var accessories)&quot;')"/>
   <let name="has_bridge" value="$(command '$(var instantiate) --has-bridge')"/>
   <let name="has_urdf" value="$(command '$(var instantiate) --has-urdf')"/>
+  <let name="has_sonar" value="$(command '$(var instantiate) --has-sonar')"/>
 
   <!-- The model, under the instance name, at the pose. create waits for the
        server and, given no world, spawns into the one running. -->
@@ -78,6 +79,12 @@
                    use_composition="$(var use_composition)"/>
   </group>
 
+  <!-- kai_sonar_bridge for the vehicle's sonars (their messages are beyond
+       ros_gz_bridge), when its generator listed any in sonar_bridge.yaml. -->
+  <group if="$(var has_sonar)">
+    <node pkg="kai_sonar_bridge" exec="sonar_bridge" name="sonar_bridge" namespace="$(var name)"
+          output="screen" args="--ros-args --params-file $(var vehicle_dir)/sonar_bridge.yaml"/>
+  </group>
   <!-- robot_state_publisher in the instance namespace, reading
        /<name>/joint_states and prefixing every frame with <name>/. -->
   <group if="$(var has_urdf)">

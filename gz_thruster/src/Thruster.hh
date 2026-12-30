@@ -49,29 +49,39 @@ namespace maritime
   /// `/model/{ns}/joint/{joint_name}/ang_vel` as a gz.msgs.double. If
   /// `<use_angvel_cmd>` is set to true it publishes force in Newtons instead to
   /// `/model/{ns}/joint/{joint_name}/force`. Normalized mode publishes angular
-  /// velocity, as the default mode does.
+  /// velocity, as the default mode does. Commands are gz.msgs.Double, and the
+  /// last one holds until the next. A command of NaN is 0. The thruster stops
+  /// pushing while a battery on its model is empty.
   ///
   /// ## System Parameters
+  ///
+  /// This comment is the reference for the parameters: the docs link
+  /// here.
   ///
   /// - `<namespace>`: The namespace in which the robot exists. The plugin will
   ///   listen on the topic `/model/{namespace}/joint/{joint_name}/cmd_thrust`,
   ///   `/model/{namespace}/joint/{joint_name}/cmd_vel` or
   ///   `/model/{namespace}/joint/{joint_name}/cmd_normalized` depending on the
   ///   mode of operation. If {topic} is set then the plugin will listen on
-  ///   {namespace}/{topic}
-  ///   [Optional]
+  ///   {namespace}/{topic}, whatever the mode, and publish its feedback on
+  ///   {namespace}/{topic}/ang_vel, or {namespace}/{topic}/force with
+  ///   `<use_angvel_cmd>`.
+  ///   [Optional, defaults to the model's name]
   /// - `<topic>`: The topic for receiving thrust commands. [Optional]
   /// - `<joint_name>`: This is the joint in the model which corresponds to the
-  ///   propeller. [Required]
+  ///   propeller. Without it, or if the model has no such joint, the plugin
+  ///   is not initialized, with an error. [Required]
   /// - `<use_angvel_cmd>`: If set to true will make the thruster
-  ///   plugin accept commands in angular velocity in radians per seconds in
-  ///   terms of newtons. [Optional, Boolean, defaults to false]
+  ///   plugin accept commands in angular velocity in radians per second
+  ///   instead of newtons. [Optional, Boolean, defaults to false]
   /// - `<use_normalized_cmd>`: If set to true the thruster accepts a
   ///   normalized command in [-1, 1] instead of a force, and scales it onto
   ///   the thrust limits: +1 gives `<max_thrust_cmd>`, -1 gives
   ///   `<min_thrust_cmd>`, 0 is stop. The two directions are scaled
   ///   independently, so +1 and -1 are full command rather than equal force -
   ///   a real thruster makes appreciably less astern than ahead.
+  ///   A command outside [-1, 1] is clamped to it. Thrust limits that do not
+  ///   straddle zero are warned about.
   ///   The topic is `/model/{ns}/joint/{joint_name}/cmd_normalized`, and
   ///   feedback is angular velocity as in the default mode.
   ///   This is how thrusters are actually driven: an autopilot scales every
@@ -88,7 +98,8 @@ namespace maritime
   ///   angular velocity to thrust. A positive coefficient corresponds to a
   ///   clockwise propeller, which is a propeller that spins clockwise under
   ///   positive thrust when viewed along the parent link from stern (-x) to
-  ///   bow (+x). [Optional, no units, defaults to 1.0]
+  ///   bow (+x). If it is set, `<alpha_1>` and `<alpha_2>` are ignored.
+  ///   [Optional, no units, defaults to 1.0]
   ///   ```
   ///   omega = sqrt(thrust /
   ///       (fluid_density * thrust_coefficient * propeller_diameter ^ 4))
@@ -104,14 +115,19 @@ namespace maritime
   /// - `<d_gain>`: Derivative gain for joint PID controller. [Optional,
   ///               no units, defaults to 0.0]
   /// - `<max_thrust_cmd>`: Maximum input thrust or angular velocity command.
+  ///                       A command beyond a limit is clamped to it. If the
+  ///                       maximum is below the minimum, both defaults are
+  ///                       used, with an error.
   ///                       [Optional, defaults to 1000N or 1000rad/s]
   /// - `<min_thrust_cmd>`: Minimum input thrust or angular velocity command.
   ///                       [Optional, defaults to -1000N or -1000rad/s]
   /// - `<deadband>`: Deadband of the thruster. Absolute value below which the
-  ///                 thruster won't spin nor generate thrust. This value can
-  ///                 be changed at runtime using a topic. The topic is either
+  ///                 thruster won't spin nor generate thrust. It can be
+  ///                 turned on and off at runtime, but its value not changed,
+  ///                 with a gz.msgs.Boolean on a topic. The topic is either
   ///                 `/model/{ns}/joint/{jointName}/enable_deadband` or
   ///                 `{ns}/{topic}/enable_deadband` depending on other params
+  ///                 [Optional, N in every mode, defaults to no deadband]
   /// - `<wake_fraction>`: Relative speed reduction between the water
   ///                      at the propeller (Va) vs behind the vessel.
   ///                      [Optional, defaults to 0.2]
@@ -130,9 +146,17 @@ namespace maritime
   ///
   ///   See Thor I Fossen's  "Guidance and Control of ocean vehicles" p. 95:
   ///   ```
-  ///   Kt = alpha_1 * alpha_2 *
+  ///   Kt = alpha_1 + alpha_2 *
   ///       (Va / (propeller_revolution * propeller_diameter))
   ///   ```
+  ///   where propeller_revolution is the propeller's angular velocity in
+  ///   rad/s.
+  ///
+  /// - `<power_load>`: Power the thruster draws from the battery named in
+  ///                   `<battery_name>`, which must be set too.
+  ///                   [Optional, W, defaults to no load]
+  /// - `<battery_name>`: Name of that battery, unique in the world.
+  ///                     [Optional, required with `<power_load>`]
   ///
   /// ## Example
   ///

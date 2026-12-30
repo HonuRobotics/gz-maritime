@@ -63,12 +63,40 @@ namespace gz::sim::maritime
 /// model has one) and every PBS-shaded surface any camera renders, in the
 /// server's sensors and in the GUI, is seen through the world's water
 /// (gz_water_optics), per fragment, on the GPU, by the same model as the
-/// reference camera (gz_underwater_camera). Cameras above the water are
-/// untouched. Once the renderer draws the water it marks the world with the
+/// reference camera (gz_underwater_camera). Cameras above the water see as
+/// in air, but for the lamps, which cast no shadows while the water is
+/// drawn. Once the renderer draws the water it marks the world with the
 /// UnderwaterRendering component, so a reference camera does not apply the
 /// water a second time. If it cannot (another render engine, or Ogre's
 /// pieces not as this was written for), the world is not marked and the
 /// reference camera draws the water.
+///
+/// This comment is the reference for the parameters: the docs and the
+/// package README link here.
+///
+/// Parameters, both optional:
+///
+/// * `<enabled>`: whether to draw the water from the start, default true.
+/// * `<quality>`: `low`, `medium` (default) or `high`; anything else is
+///   medium, with an error logged. For low, medium and high it sets:
+///   - the steps in each lamp's beam: 8, 12, 16;
+///   - how far from the camera marine snow is drawn, m: 1.5, 3, 3;
+///   - the steps in the light shafts' march: 6, 10, 16;
+///   - how many lamps the shader lights, the first by name: 2, 4, 4.
+///
+/// The `underwater_optics` model sets neither. To set them, put the plugin on
+/// a visual of your own instead of including the model.
+///
+/// A lamp is a spot or point light whose own name contains `lamp`, in any
+/// case. Lamps past the limit are lit by Ogre as in air, with a warning.
+///
+/// The water itself, with its daylight, caustics, marine snow and light
+/// shafts, is the world's: see the WaterOptics system.
+///
+/// Topic:
+///
+/// * `/world/<world>/underwater_rendering/enable` (gz.msgs.Boolean): draw the
+///   water or not, while running. Off, the reference cameras draw it again.
 class UnderwaterRendering
   : public System,
     public ISystemConfigure,

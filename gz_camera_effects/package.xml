@@ -3,7 +3,7 @@
 <package format="3">
   <name>gz_camera_effects</name>
   <version>0.1.0</version>
-  <description>What a real camera does to an image, for Gazebo Sim: each effect a plugin inside a camera sensor that adds a full screen pass to it, through a small Ogre Next bridge and a client library other packages link too. Glare: veiling glare, bloom and the sun's flare.</description>
+  <description>What a real camera does to an image, for Gazebo Sim: each effect a plugin inside a camera sensor that adds a full screen pass to it, through a small Ogre Next bridge and a client library other packages link too. Glare: veiling glare, bloom and the sun's flare. Pipeline: a rolling shutter, vignetting, exposure and white balance, sensor noise and compression.</description>
   <maintainer email="acordero@honurobotics.com">Alejandro Hernandez Cordero</maintainer>
   <license>Apache-2.0</license>
 

@@ -144,8 +144,8 @@
          Marina Reservoir) below z = 0
          and air (1 kg/m^3) above. The interface is the FLAT z = 0 plane, not
          the wave surface: for vehicle physics the waves are visual only.
-         Coupling buoyancy to the waves is the job of the future
-         gz_waves_buoyancy consumer (WAVES_DESIGN.md §11).
+         Buoyancy that follows the waves is gz_waves_buoyancy, which this
+         world does not run (docs/explanation/buoyancy.md).
 
          This world names no vehicle. <enable_by_default> false and no
          <enable> list: the world only describes the fluid, and a link floats
@@ -180,7 +180,7 @@
          shape above the water. Like buoyancy, the world names no vehicle.
          Gusts on
          the speed and the direction (<speed_gust>, <direction_gust> and
-         their times, <seed>) are listed in the reference docs. -->
+         their times, <seed>) are listed in gz_wind's Wind.hh. -->
     <plugin
       filename="gz-maritime-wind-system"
       name="gz::sim::maritime::Wind">
@@ -250,7 +250,7 @@
          a rougher sea only shows waves passing through hulls that do not ride
          them. Not 0: a glassy sea mirrors the sky and reads as white. Raise it
          at runtime through /world/default/wave/set_parameters (gz.msgs.Param,
-         key sea_state; WAVES_DESIGN.md §8). -->
+         key sea_state; docs/reference/plugins/waves.md). -->
     <plugin filename="gz-sim-waves-fft-system"
             name="gz::sim::systems::FftWaves">
       <update_rate>30</update_rate>

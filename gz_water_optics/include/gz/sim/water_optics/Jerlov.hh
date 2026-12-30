@@ -27,7 +27,13 @@ namespace gz::sim::water_optics
 {
 /// \brief A Jerlov water type's inherent optical properties, per colour
 /// channel (X red, Y green, Z blue), at the wavelength standing for each
-/// channel (JerlovWavelengths). The sources are cited in Jerlov.cc.
+/// channel (JerlovWavelengths). The values, of every type, are the table in
+/// Jerlov.cc, with their sources.
+///
+/// What a camera sees follows from them (see Resolve): the attenuation and
+/// the backscatter are c = a + b, 1/m; the veil just below the surface is
+/// b / c, a fraction of the daylight there; the daylight fades with K_d; and
+/// the horizontal visibility of a black target is 4.8 / c in the green, m.
 struct JerlovType
 {
   /// \brief Its name: I, IA, IB, II, III, 1C, 3C, 5C, 7C, 9C.
