@@ -3,8 +3,9 @@
 Water resists motion. The Hydrodynamics plugin applies that resistance to one
 link of the vehicle as damping: for each direction of motion, one coefficient
 that grows with speed and one that grows with speed squared.
+[Hydrodynamics](../reference/plugins/hydrodynamics.md) in the Reference lists the coefficients, and
 [Hydrodynamic damping](../how-to/own-vehicle/gazebo-composition.md#hydrodynamic-damping)
-lists the coefficients and how to set them.
+adds them to a vehicle.
 
 The damping does not stop at the surface: it acts in the air too. The
 coefficients are the vehicle's own, and the custom USV's are placeholders, not

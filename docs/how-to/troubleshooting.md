@@ -167,7 +167,8 @@ Separate them as in [Multiple simulations](multiple-simulations.md).
 
 That is the veil: everything farther than the water's visibility fades into
 it. In coastal water (`3C`) a black target is gone at about 4 m. Choose a
-clearer type, or a larger `<visibility>`.
+clearer type, or a larger `<visibility>`
+([Change the underwater visibility](sensors/underwater-visibility.md)).
 
 ## The underwater image gets black at depth
 

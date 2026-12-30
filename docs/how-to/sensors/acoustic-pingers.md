@@ -4,6 +4,8 @@ Put an acoustic pinger in your own world, and give your own vehicle a receiver t
 
 ## Put a pinger in a world
 
+The world needs the `gz-maritime-acoustics-system` plugin, which carries the pings. Every world in `kai_gazebo` has it; in a world without it, copy it from [`open_water.sdf`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_gazebo/worlds/open_water.sdf).
+
 `kai_gazebo` ships `model://acoustic_pinger`: a spar buoy with the pinger
 1.5 m under it, 30 kHz once a second with a max range of 300 m. The pinger takes
 the name the model is included under, which scopes its `set` topic.
@@ -45,3 +47,56 @@ Bridge the readings and the retuning topic:
 ```
 
 What the receiver publishes, and when it hears a ping, is in [Acoustic locator pingers](../../reference/plugins/locator-pinger.md). To keep the range from a receiver, see [What gives a range away](../../explanation/locator-pinger.md#what-gives-a-range-away).
+
+## Check that the receiver hears the pinger
+
+The examples use a vehicle named `my_boat`, a pinger named `my_pinger` and a world named `default`. Put in your own names.
+
+```bash
+ros2 topic echo /my_boat/acoustic_receiver
+```
+
+One message arrives per ping, so once a second for `model://acoustic_pinger`. In each one:
+
+- `frame_id` is your hydrophone's frame.
+- `frequency` is the pinger's, in Hz.
+- `valid` is true.
+- `bearing` and `elevation` are the direction of the pinger, in radians. A pinger to port of a receiver that faces forward has a positive bearing, and one deeper than the receiver has a negative elevation.
+
+[Readings](../../reference/plugins/locator-pinger.md#readings) describes the message in full.
+
+### Check the bearing
+
+Get the pose of the vehicle and the position of the pinger:
+
+```bash
+gz model -m my_boat -p
+gz topic -e -n 1 -t /world/default/acoustics/pingers
+```
+
+For a receiver that faces forward on a level vehicle, the bearing is `atan2(dy, dx) - yaw`, wrapped to ±π, where `dx` and `dy` are the pinger's position minus the vehicle's. With the custom USV at (0, 10) and a yaw of 1.57, and a pinger at (30, 0), that is `atan2(-10, 30) - 1.57 = -1.89`: to starboard and a little behind. A reading in that setup gave -1.90.
+
+Compare several readings, since the custom USV's settings add 0.03 rad of noise and make 2 % of the bearings random. An error that stays the same, such as 1.57 or a flipped sign, points to the orientation of the sensor's link.
+
+### If nothing arrives
+
+Listen on the Gazebo side first:
+
+```bash
+gz topic -e -t /my_boat/acoustic_receiver
+```
+
+If readings arrive here but not in ROS 2, the fault is in the bridge: compare the topic names and types of its entry with [the ones above](#give-your-vehicle-a-receiver).
+
+If Gazebo is silent too, look at the pinger list from [Check the bearing](#check-the-bearing), and at the `receivers` topic beside it, which lists each receiver with its topic and band:
+
+| Cause | Check |
+|---|---|
+| The world has no acoustics system | Neither list is published. Add it, as in [Put a pinger in a world](#put-a-pinger-in-a-world). |
+| The pinger or the receiver did not load | It is missing from its list. |
+| The pinger is inactive | Its `active` is false. |
+| The frequencies do not match | The pinger's `frequency` is more than half the receiver's `bandwidth` away from the receiver's `frequency`. |
+| Out of max range | The distance is more than the pinger's `reach`. With `<dropout_start>` set, some pings are lost before that. |
+| The receiver or the pinger is out of the water | The pinger's `z` in the list, or the vehicle's `z` plus the height of the receiver on it, is above the world's `<water_level>`, 0 by default. |
+
+The full set of conditions is in [When a ping is heard](../../reference/plugins/locator-pinger.md#when-a-ping-is-heard).

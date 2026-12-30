@@ -22,6 +22,7 @@ acoustic-pingers
 ## Optical
 
 - [Add an underwater camera](underwater-camera.md)
+- [Change the underwater visibility](underwater-visibility.md)
 - [Check an underwater camera against real footage](underwater-camera-validation.md)
 - [Put rain on a camera's lens](lens-drops.md)
 - [Sun glare in a camera's lens](glare.md)
@@ -34,6 +35,7 @@ The stock sensors (IMU, GPS, magnetometer, cameras) are added in [Add sensors](.
 :maxdepth: 1
 
 underwater-camera
+underwater-visibility
 underwater-camera-validation
 lens-drops
 glare

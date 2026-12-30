@@ -75,6 +75,20 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_a y:=4 generator:="$
 ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=-4 yaw:=1.57 generator:="$boat"
 ```
 
+Two BlueROV2s. In one terminal, the ocean:
+
+```bash
+ros2 launch kai_bringup simulation.launch.xml
+```
+
+In another terminal, one command per ROV, each starting 1 m under the surface:
+
+```bash
+rov="$(ros2 pkg prefix bluerov2_gazebo)/lib/bluerov2_gazebo/configure_vehicle.py --config $(ros2 pkg prefix --share bluerov2_description)/config/bluerov2.yaml"
+ros2 launch kai_bringup spawn_vehicle.launch.xml name:=rov_a y:=2 z:=-1 generator:="$rov"
+ros2 launch kai_bringup spawn_vehicle.launch.xml name:=rov_b y:=-2 z:=-1 yaw:=1.57 generator:="$rov"
+```
+
 Two X500s. In one terminal, the ground world:
 
 ```bash
@@ -103,9 +117,30 @@ vehicles, the [teleop stack](https://honurobotics.github.io/bluerobotics_models/
 `name:=boat_b` and runs under `/boat_b`, so a second stack on a second
 gamepad drives `boat_a` alongside it.
 
-The boats float on gz-maritime's ocean under any name because
+The boats and ROVs float on gz-maritime's ocean under any name because
 their displacement collisions are marked ([Buoyancy](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html)).
 In bluerobotics_models' flat-water worlds, buoyancy is enabled by model name
 (`<enable>blueboat::hull_displacement</enable>`), so a renamed instance
 needs its own `<enable>` line in a copy of the world. `blueboat_waves.sdf`
 floats the marked collisions of any model, so there any name floats.
+
+For a BlueROV2 named `rov_b`, copy the pool world:
+
+```bash
+cp $(ros2 pkg prefix --share bluerov2_gazebo)/worlds/bluerov2_pool.sdf my_pool.sdf
+```
+
+In the copy, add its line to the buoyancy plugin, below the one for `bluerov2`:
+
+```xml
+<enable>bluerov2::buoyancy_displacement</enable>
+<enable>rov_b::buoyancy_displacement</enable>
+```
+
+Launch the copy under that name. Without the line, the ROV sinks to the bottom of the pool.
+
+```bash
+ros2 launch bluerov2_gazebo sim.launch.xml name:=rov_b world:=$PWD/my_pool.sdf
+```
+
+A renamed BlueBoat works the same way, with `<enable>boat_b::hull_displacement</enable>` in a copy of `blueboat_water.sdf`.

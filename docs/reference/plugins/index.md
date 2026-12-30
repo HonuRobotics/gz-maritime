@@ -4,6 +4,7 @@ What each system reads from a model and from a world, and what it can be told wh
 
 - [Waves](waves.md)
 - [Buoyancy](buoyancy.md)
+- [Hydrodynamics](hydrodynamics.md)
 - [Wind](wind.md)
 - [Ocean current](ocean-current.md)
 - [Underwater pressure (depth)](water-pressure.md)
@@ -23,6 +24,7 @@ What each system reads from a model and from a world, and what it can be told wh
 
 waves
 buoyancy
+hydrodynamics
 wind
 ocean-current
 water-pressure

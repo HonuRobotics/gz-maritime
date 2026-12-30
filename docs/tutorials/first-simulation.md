@@ -117,6 +117,7 @@ instance, with simulation time. For another boat, pass its name:
 
 Next:
 
+- [Drive a vehicle from ROS 2](drive-from-ros2.md): replace the two terminals with a node that holds a heading.
 - [Sensors](sensors/index.md): sonar, an acoustic pinger and an underwater camera.
 - [Autopilots](autopilot/index.md): run a vehicle under ArduPilot or PX4.
 - [Environmental forcing](environment/index.md): change the sea state, the wind and the current.

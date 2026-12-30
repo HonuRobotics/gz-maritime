@@ -15,7 +15,7 @@ world picks one:
 
 - `gz_waves_provider_fft` is the high fidelity one, and the one
   `open_water.sdf` runs. It draws a random sea from a wave spectrum, computed
-  by the [ehukai](https://github.com/HonuRobotics/ehukai) library. The same
+  by the [ehukai](../reference/ehukai.md) library. The same
   parameters and seed give the same sea.
 - `gz_waves_provider_gerstner` is the fast one: an analytic sum of Gerstner
   waves, with nothing random in it.
