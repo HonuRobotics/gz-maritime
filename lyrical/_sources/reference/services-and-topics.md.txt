@@ -12,7 +12,7 @@ All take and return Gazebo messages; call them with `gz service`.
 
 ### Examples
 
-Change the sea state (0 to 9):
+Change the sea state, from 0 (glassy) to 9:
 
 ```bash
 gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
@@ -20,8 +20,7 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
   --req 'params {key: "sea_state" value {type: INT32 int_value: 3}}'
 ```
 
-The other wave parameters are listed in the
-[wave design notes](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/WAVES_DESIGN.md).
+The other wave parameters are in [Waves](plugins/waves.md#wave-parameters).
 
 Spawn a model, and move it:
 

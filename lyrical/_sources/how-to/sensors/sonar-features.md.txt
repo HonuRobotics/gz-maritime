@@ -1,11 +1,8 @@
 # Sonar features: acoustic properties and truth labels
 
-The simulated sonar offers two things that field trials cannot, both valuable for developing and evaluating perception algorithms that should be robust to changes in acoustic properties:
+Set how strongly each surface echoes and how hard the image is to read, from easy to difficult to impossible, and record which object each echo came from (truth labels). Field trials offer neither, and both help in developing and evaluating perception algorithms that should be robust to changes in acoustic properties.
 
-1. you set how every surface echoes and how hard the image is to read, from easy to difficult to impossible, and
-2. for every echo you can know which object it came from (truth labels).
-
-This page shows both on the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md): how each is set, then the example we ran. The parameters, with a sense of scale for each, are in the [design](../../design/sonar.md#acoustic-properties-of-the-scene).
+The examples use the [imaging sonar world](../../tutorials/sensors/sonar-imaging.md). The parameters are in the [reference](../../reference/plugins/sonar.md#acoustic-properties-of-the-scene).
 
 ```{figure} ../images/sonar-imaging-scene.svg
 :alt: Side and plan views of the scene: a BlueROV2 2.5 m down with its imaging sonar pitched 15° down, the 120° × 20° beam out to 15 m, and a glass float, steel cylinder, concrete block and tire on the seabed 6.5 to 9.5 m ahead
@@ -63,12 +60,7 @@ A few of the sonar's own parameters make its image easier or harder to work with
              speckle: true}      # false removes the grain
 ```
 
-| Parameter | Effect | Easier | Harder |
-|---|---|---|---|
-| `noise_floor` | Noise at the receiver, dB; it rises with range in the image, as the time-varied gain does | −150 | −110 |
-| `gain` | A fixed gain in dB (52 by default), or `auto`, which scales each frame by its own echoes and so erases their absolute level | the default | a fixed gain too low or too high, or `auto` for a classifier |
-| `speckle` | The grain of a real sonar image | `false` | `true` |
-| `range_max` | The range window, m | close to the targets | much longer |
+What each one does, and which way makes the image easier or harder, is in the [reference](../../reference/plugins/sonar.md#parameters-that-tune-the-image).
 
 ```{figure} ../images/sonar-features-noise.png
 :alt: Two sonar fans of the same scene side by side: on the left the default, with dark shadows behind the targets and a dark zone close in; on the right the noise floor raised, with the shadows and the near zone filled with noise and less contrast overall
@@ -76,11 +68,11 @@ A few of the sonar's own parameters make its image easier or harder to work with
 The example: ping 100 of the imaging sonar world, at the default noise floor and with the noise floor raised. The noise fills the shadows and, more faintly because it rises with range, the empty water close in, and the whole image loses contrast; the brightest returns still stand out, the shadows that tell a detector an object's height are mostly gone.
 ```
 
-## Repeatable randomness: the seed
+## Repeat a run with the seed
 
 Speckle and noise make every ping different, as on a real sonar, but they are drawn from a seeded random generator: with the same seed, and the vehicle moving the same way, every ping is the same bytes in every run. A different seed, set as `<seed>` in the world's sonar system, gives a different run that is just as repeatable. The randomness is fixed by the seed; what the sonar sees still depends on where the vehicle is, so a whole run repeats exactly only when the vehicle's motion does.
 
-That makes the noise something you control rather than something that happens to you:
+Controlling the noise is useful for:
 
 - Training data. Render the same scene under many seeds to get many independent realizations of speckle and noise over the same geometry, with the same truth labels, so a detector learns the objects rather than one noise pattern. Keep some seeds for validation and testing only, so the test set differs from training in its noise as well as its scenes, and rerun any one seed to reproduce a case the model got wrong.
 - Scoring a virtual competition. Fix one seed per scenario and every team's vehicle faces the same noise, so differences in score come from the teams, not from luck; publish practice seeds and keep the scoring seeds private, and rerun a seed to audit a result.

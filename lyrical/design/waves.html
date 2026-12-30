@@ -1,0 +1,1789 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waves design &mdash; Gz Maritime lyrical documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/honu.css?v=44af46ee" />
+
+  
+    <link rel="shortcut icon" href="../_static/honu-robotics-favicon.svg"/>
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=46f74c5b"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Underwater camera design" href="underwater-camera.html" />
+    <link rel="prev" title="Sonar simulation design" href="sonar.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Gz Maritime
+              <img src="../_static/honu-robotics-white-logo.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../index.html">Home</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">Tutorials: learning</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/setup.html">Set up the workspace</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/setup.html#minimum-requirements">Minimum requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/setup.html#create-the-workspace">Create the workspace</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/setup.html#clone-the-source-repositories">Clone the source repositories</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/setup.html#install-the-dependencies">Install the dependencies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/setup.html#colcon-build">Colcon Build</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/setup.html#option-the-drydock-container">Option: the drydock container</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/first-simulation.html">First simulation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/first-simulation.html#launch-the-open-water-world">Launch the <code class="docutils literal notranslate"><span class="pre">open_water</span></code> world</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/first-simulation.html#launch-world-and-spawn-a-usv">Launch world and spawn a USV</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/first-simulation.html#teleoperate">Teleoperate</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/first-simulation.html#view-in-rviz">View in RViz</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/sensors/index.html">Sensors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/sensors/index.html#acoustic">Acoustic</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/sensors/sonar-imaging.html">Imaging sonar</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-imaging.html#launch">Launch</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-imaging.html#watch-the-sonar">Watch the sonar</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-imaging.html#read-the-sonar-in-ros-2">Read the sonar in ROS 2</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-imaging.html#turn-the-rov">Turn the ROV</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html">Profiling sonar</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#single-pass-over-the-undulating-seabed-with-discrete-targets">Single pass over the undulating seabed with discrete targets</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#launch">Launch</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#watch-the-profiler">Watch the profiler</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#drive-the-pass">Drive the pass</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#what-to-look-for">What to look for</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#map-a-shipwreck">Map a shipwreck</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#id1">Launch</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#survey-and-record">Survey and record</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-profiling.html#the-soundings-as-a-point-cloud">The soundings as a point cloud</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html">Sidescan sonar</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#single-pass-over-the-undulating-seabed-with-discrete-targets">Single pass over the undulating seabed with discrete targets</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#launch">Launch</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#watch-the-sidescan">Watch the sidescan</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#drive-the-pass">Drive the pass</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#what-to-look-for">What to look for</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#map-a-shipwreck">Map a shipwreck</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/sensors/sonar-sidescan.html#the-sidescan-mosaic">The sidescan mosaic</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/sensors/acoustic-pingers.html">Locating pinger</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/acoustic-pingers.html#run-the-demo">Run the demo</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/acoustic-pingers.html#see-them-in-the-gui">See them in the GUI</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/sensors/index.html#optical">Optical</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/sensors/underwater-camera.html">See through the water</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/underwater-camera.html#run-the-demo">Run the demo</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/underwater-camera.html#change-the-water-type">Change the water type</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/underwater-camera.html#change-the-visibility">Change the visibility</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/sensors/underwater-camera.html#check-what-the-world-has">Check what the world has</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/environment/index.html">Environmental forcing</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/waves.html">Waves</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/waves.html#start-the-boat-on-the-waves">Start the boat on the waves</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/waves.html#make-it-rougher">Make it rougher</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/waves.html#return-to-still-water">Return to still water</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/waves.html#in-the-other-worlds">In the other worlds</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/wind.html">Wind</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/wind.html#start-the-simulation">Start the simulation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/wind.html#set-the-wind">Set the wind</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/wind.html#see-the-wind">See the wind</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/wind.html#read-the-anemometer">Read the anemometer</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/wind.html#add-gusts">Add gusts</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/current.html">Current</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/current.html#start-the-simulation">Start the simulation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/current.html#set-the-current">Set the current</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/current.html#watch-the-boat-drift">Watch the boat drift</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/environment/current.html#see-the-current">See the current</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/index.html#before-a-run-the-world-file">Before a run: the world file</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/index.html#during-a-run-named-parameters">During a run: named parameters</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/index.html#the-gazebo-panels">The Gazebo panels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/environment/index.html#run-the-scenarios-and-the-demo">Run the scenarios and the demo</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/worlds/index.html">Worlds and fleets</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/worlds/site-worlds.html">Competition worlds</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/site-worlds.html#start-a-site">Start a site</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/site-worlds.html#spawn-a-vehicle">Spawn a vehicle</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/site-worlds.html#change-the-sea-state">Change the sea state</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/site-worlds.html#try-another-site">Try another site</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/site-worlds.html#dive-in-the-aquatic-center">Dive in the aquatic center</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html">Multiple vehicles and domains</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#spawn-a-second-boat">Spawn a second boat</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#launch-the-multi-vehicle-demo">Launch the multi vehicle demo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#one-name-each">One name each</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#read-a-sensor">Read a sensor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#command-an-actuator">Command an actuator</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#drive-one-with-a-gamepad">Drive one with a gamepad</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#add-a-second-blueboat">Add a second BlueBoat</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#change-the-sea">Change the sea</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/worlds/several-vehicles.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/autopilot/index.html">Autopilots</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/autopilot/index.html#ardupilot">ArduPilot</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/autopilot/index.html#setup">Setup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/autopilot/index.html#stabilization-control">Stabilization control</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/blueboat-ardurover.html">Drive the BlueBoat with ArduRover</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/blueboat-ardurover.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/blueboat-ardurover.html#steps">Steps</a><ul>
+<li class="toctree-l7"><a class="reference internal" href="../tutorials/autopilot/blueboat-ardurover.html#verify-that-the-boat-drives-in-the-correct-directions-and-polarity">Verify that the boat drives in the correct directions and polarity.</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/bluerov2-ardusub.html">Dive the BlueROV2 with ArduSub</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/bluerov2-ardusub.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/bluerov2-ardusub.html#steps">Steps</a><ul>
+<li class="toctree-l7"><a class="reference internal" href="../tutorials/autopilot/bluerov2-ardusub.html#the-simulation">The simulation</a></li>
+<li class="toctree-l7"><a class="reference internal" href="../tutorials/autopilot/bluerov2-ardusub.html#the-autopilot-sitl">The autopilot (SITL)</a></li>
+</ul>
+</li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/bluerov2-ardusub.html#verification-teleop-via-the-autopilot">Verification - teleop via the autopilot</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/x500-ardupilot.html">Fly the X500 with ArduPilot</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-ardupilot.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-ardupilot.html#steps">Steps</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-ardupilot.html#with-a-ground-station">With a ground station</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-ardupilot.html#things-to-know">Things to know</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-ardupilot.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/autopilot/index.html#mission-guidance">Mission guidance</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html">Waypoint mission for BlueBoat</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#the-mission">The mission</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#steps">Steps</a><ul>
+<li class="toctree-l7"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#load-the-mission">Load the mission</a></li>
+<li class="toctree-l7"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#graph-the-navigation">Graph the navigation</a></li>
+<li class="toctree-l7"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#fly-it">Fly it</a></li>
+</ul>
+</li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#what-a-correct-run-looks-like">What a correct run looks like</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-blueboat.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html">Fly an X500 mission with ArduPilot</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#the-mission">The mission</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#from-a-script">From a script</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#from-mavproxy-or-qgroundcontrol">From MAVProxy or QGroundControl</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#your-own-mission">Your own mission</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#things-to-know">Things to know</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-ardupilot.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../tutorials/autopilot/index.html#px4">PX4</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/autopilot/index.html#id1">Setup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/autopilot/index.html#id2">Stabilization control</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/x500-px4.html">Fly the X500 with PX4</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-px4.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-px4.html#steps">Steps</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-px4.html#with-a-ground-station">With a ground station</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-px4.html#things-to-know">Things to know</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/x500-px4.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../tutorials/autopilot/index.html#id3">Mission guidance</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html">Fly an X500 mission with PX4</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#the-mission">The mission</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#from-a-script">From a script</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#from-qgroundcontrol">From QGroundControl</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#your-own-mission">Your own mission</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#things-to-know">Things to know</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../tutorials/autopilot/mission-x500-px4.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../how-to/index.html">How-to guides: goals</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/own-vehicle/index.html">Bring your own vehicle</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-vehicle/index.html#who-does-what">Who does what</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-vehicle/index.html#the-path">The path</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-vehicle/index.html#already-have-a-model">Already have a model?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-vehicle/index.html#the-steps">The steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html">Describe the vehicle</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#put-the-origin-on-the-waterline">Put the origin on the waterline</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#work-out-the-draft">Work out the draft</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#collision-shapes-are-for-contact">Collision shapes are for contact</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#mass-and-inertia">Mass and inertia</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#propellers">Propellers</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#sensor-frames">Sensor frames</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#no-instance-name-no-gazebo">No instance name, no Gazebo</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#check-the-urdf">Check the URDF</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/vehicle-description.html#build-the-urdf-with-the-package">Build the URDF with the package</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html">Compose the Gazebo model</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#the-wrapper">The wrapper</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#what-survives-the-conversion">What survives the conversion</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#mark-the-collisions-that-displace">Mark the collisions that displace</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#thrusters">Thrusters</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#hydrodynamic-damping">Hydrodynamic damping</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#sensors">Sensors</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#joint-states">Joint states</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#build-the-package">Build the package</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/gazebo-composition.html#marking-from-a-urdf">Marking from a URDF</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html">Spawn and drive</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#the-simulation-part">The simulation part</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#spawn-an-instance">Spawn an instance</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#your-sim-launch-xml">Your <code class="docutils literal notranslate"><span class="pre">sim.launch.xml</span></code></a></li>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#one-name-per-instance">One name per instance</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#what-the-launch-needs-from-a-vehicle">What the launch needs from a vehicle</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#the-bridge-configuration">The bridge configuration</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#drive">Drive</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#change-the-sea-while-it-runs">Change the sea while it runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#several-vehicles">Several vehicles</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/own-vehicle/spawn-and-drive.html#other-vehicles">Other vehicles</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-vehicle/sensors.html">Add sensors</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/sensors.html#what-the-world-provides">What the world provides</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/sensors.html#the-pattern">The pattern</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/sensors.html#a-camera">A camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/sensors.html#an-underwater-camera">An underwater camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/sensors.html#check-a-sensor">Check a sensor</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-vehicle/accessories.html">Mount an accessory on a vehicle</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/accessories.html#an-accessory-is-a-model">An accessory is a model</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/accessories.html#say-what-goes-where">Say what goes where</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/accessories.html#what-you-get">What you get</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/own-vehicle/accessories.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-vehicle/index.html#what-the-gazebo-maritime-tutorials-cover">What the Gazebo maritime tutorials cover</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/own-world.html">Bring your own world</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-world.html#what-a-world-needs">What a world needs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-world.html#the-buoyancy-system">The buoyancy system</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-world.html#the-water-s-optics">The water’s optics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-world.html#the-world-name">The world name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-world.html#adding-a-seabed">Adding a seabed</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/own-world.html#the-blueboat-and-bluerov2-in-your-world">The BlueBoat and BlueROV2 in your world</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-world.html#include-the-default-model">Include the default model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-world.html#spawn-at-runtime">Spawn at runtime</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-world.html#use-the-stock-launch-with-your-world">Use the stock launch with your world</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/own-world.html#with-a-custom-config">With a custom config</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/sensors/index.html">Customize sensing</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/sensors/index.html#acoustic">Acoustic</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/sonar-add.html">Add a sonar to your vehicle</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#add-the-sensor">Add the sensor</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#load-the-sonar-system">Load the sonar system</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#run-the-bridge">Run the bridge</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#sidescan-and-profiler">Sidescan and profiler</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#on-the-blue-robotics-vehicles">On the Blue Robotics vehicles</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#switch-it-off">Switch it off</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-add.html#check-the-sonar-topic">Check the sonar topic</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/sonar-features.html">Sonar features: acoustic properties and truth labels</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-features.html#acoustic-properties">Acoustic properties</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/sonar-features.html#mark-a-surface">Mark a surface</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/sonar-features.html#hide-a-surface">Hide a surface</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/sonar-features.html#name-the-seabed">Name the seabed</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-features.html#tune-the-image">Tune the image</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-features.html#repeat-a-run-with-the-seed">Repeat a run with the seed</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/sonar-features.html#truth-labels">Truth labels</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/render-a-ping.html">Render a ping without Gazebo</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#what-this-tests">What this tests</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#build-and-test-the-engine">Build and test the engine</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#render-and-draw">Render and draw</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#what-to-look-for">What to look for</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#scene-a-a-sphere-in-open-water">Scene A: a sphere in open water</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#scene-b-a-box-on-a-flat-seabed">Scene B: a box on a flat seabed</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#scene-c-a-seabed-rising-to-starboard">Scene C: a seabed rising to starboard</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#the-pass-sidescan-and-profiling">The pass: sidescan and profiling</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/render-a-ping.html#where-things-live">Where things live</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/acoustic-pingers.html">Add an acoustic pinger and a receiver</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/acoustic-pingers.html#put-a-pinger-in-a-world">Put a pinger in a world</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/acoustic-pingers.html#give-your-vehicle-a-receiver">Give your vehicle a receiver</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/sensors/index.html#optical">Optical</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/underwater-camera.html">Add an underwater camera</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#give-a-world-its-water">Give a world its water</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#set-how-far-you-can-see">Set how far you can see</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#add-the-camera">Add the camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#bridge-and-view-its-image">Bridge and view its image</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#the-gui-view-and-every-camera-at-once">The GUI view, and every camera at once</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#lights-at-depth">Lights at depth</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/underwater-camera.html#add-more-water-effects">Add more water effects</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/underwater-camera-validation.html">Check an underwater camera against real footage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/lens-drops.html">Put rain on a camera’s lens</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/lens-drops.html#add-it-to-a-camera">Add it to a camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/lens-drops.html#change-the-rain-while-it-runs">Change the rain while it runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/lens-drops.html#ground-truth-for-perception">Ground truth for perception</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/lens-drops.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/glare.html">Sun glare in a camera’s lens</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/glare.html#add-the-glare">Add the glare</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/glare.html#change-it-while-the-world-runs">Change it while the world runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/glare.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/sensors/camera-pipeline.html">A real camera’s image</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/camera-pipeline.html#add-the-pipeline-to-a-camera">Add the pipeline to a camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/camera-pipeline.html#change-it-while-the-world-runs">Change it while the world runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/sensors/camera-pipeline.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/several-vehicles.html">Multiple vehicles</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/several-vehicles.html#names-and-overrides">Names and overrides</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/several-vehicles.html#topic-overrides-under-the-name">Topic overrides under the name</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/several-vehicles.html#a-second-instance-in-the-same-world">A second instance in the same world</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/multiple-simulations.html">Multiple simulations</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/multiple-simulations.html#start-two-simulations">Start two simulations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/multiple-simulations.html#send-a-command-to-one-of-them">Send a command to one of them</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/multiple-simulations.html#with-an-autopilot">With an autopilot</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/autopilot/index.html">Autopilots</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html">Set up ArduPilot SITL</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#what-gets-installed">What gets installed</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#clone-the-sources">Clone the sources</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#build-the-gazebo-plugin">Build the Gazebo plugin</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#build-the-ardupilot-firmware">Build the ArduPilot firmware</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#verify-the-python-environment-optional">Verify the Python environment (optional)</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#environment">Environment</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#smoke-test-iris-uav">Smoke test - Iris UAV</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-setup.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/autopilot/px4-setup.html">Set up PX4 SITL</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#what-gets-installed">What gets installed</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#get-the-sources">Get the sources</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#the-python-environment">The Python environment</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#turn-on-the-ros-2-link-for-lyrical">Turn on the ROS 2 link for Lyrical</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#build-px4">Build PX4</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#environment">Environment</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#check-the-px4-build">Check the PX4 build</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#troubleshooting">Troubleshooting</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#background">Background</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#why-this-release">Why this release</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../how-to/autopilot/px4-setup.html#why-a-line-in-a-board-file">Why a line in a board file</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/autopilot/ardupilot-launch.html">ArduPilot with the launch</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-launch.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-launch.html#with-the-launch">With the launch</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-launch.html#several-vehicles">Several vehicles</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-launch.html#one-of-each-autopilot">One of each autopilot</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/autopilot/ardupilot-launch.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how-to/troubleshooting.html">Troubleshooting</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#my-vehicle-sinks">My vehicle sinks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#my-vehicle-bumps-into-things-it-shouldn-t-or-sits-on-the-water-oddly">My vehicle bumps into things it shouldn’t, or sits on the water oddly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#unsupported-collision-geometry-for-graded-buoyancy">“Unsupported collision geometry for graded buoyancy”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-vehicle-capsizes">The vehicle capsizes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-boat-moves-sideways-or-spins-instead-of-going-forward">The boat moves sideways, or spins, instead of going forward</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-boat-barely-moves-or-a-bigger-command-changes-nothing">The boat barely moves, or a bigger command changes nothing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-spawn-launch-stops-with-invalid-instance-name">The spawn launch stops with “invalid instance name”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-spawn-launch-returns-straight-away">The spawn launch returns straight away</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#two-boats-answer-the-same-command-or-rviz-shows-a-jumping-robot">Two boats answer the same command, or RViz shows a jumping robot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#a-plugin-can-t-find-a-link">A plugin can’t find a link</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-server-stops-with-ode-internal-error-aabbbound">The server stops with “ODE INTERNAL ERROR … aabbBound”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-boat-falls-very-slowly-when-spawned-high">The boat falls very slowly when spawned high</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#rviz-shows-nothing-or-fixed-frame-does-not-exist">RViz shows nothing, or “Fixed Frame does not exist”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#robot-state-publisher-warns-about-the-root-link-inertia">robot_state_publisher warns about the root link inertia</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-ocean-looks-flat-or-white-in-the-gui">The ocean looks flat or white in the GUI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#camera-images-look-green-or-blue">Camera images look green or blue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#two-simulations-interfere-with-each-other">Two simulations interfere with each other</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-underwater-image-is-the-same-as-the-plain-one">The underwater image is the same as the plain one</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-underwater-image-is-all-one-color">The underwater image is all one color</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-underwater-image-gets-black-at-depth">The underwater image gets black at depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#the-gui-and-the-underwater-camera-differ">The GUI and the underwater camera differ</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../how-to/troubleshooting.html#blueboat-and-bluerov2">BlueBoat and BlueROV2</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/troubleshooting.html#xacro-fails-with-assembly-error">xacro fails with “ASSEMBLY ERROR: …”</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/troubleshooting.html#the-boat-appears-rolled-90-degrees-in-rviz-parts-detached">The boat appears rolled 90 degrees in RViz, parts detached</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/troubleshooting.html#no-ranges-on-blueboat-ping-range">No ranges on /blueboat/ping/range</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/troubleshooting.html#a-part-looks-rolled-90-degrees-in-rviz-but-fine-in-gazebo">A part looks rolled 90 degrees in RViz but fine in Gazebo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../how-to/troubleshooting.html#cannot-locate-rosdep-definition">“Cannot locate rosdep definition”</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../explanation/index.html">Explanation: understanding</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/world-and-vehicle.html">The world and the vehicle</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/world-and-vehicle.html#what-a-world-provides-what-a-vehicle-brings">What a world provides, what a vehicle brings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/world-and-vehicle.html#why-the-urdf-comes-first">Why the URDF comes first</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/world-and-vehicle.html#what-survives-the-conversion">What survives the conversion</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/world-and-vehicle.html#one-name-per-instance">One name per instance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/world-and-vehicle.html#floating-vehicles-the-world-doesn-t-know">Floating vehicles the world doesn’t know</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/world-and-vehicle.html#one-thruster-interface">One thruster interface</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/waves.html">Waves</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/waves.html#the-wave-models">The wave models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/waves.html#limits">Limits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/waves.html#waves-and-physics-today">Waves and physics today</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/wind-and-current.html">Wind and current</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/wind-and-current.html#the-wind-field">The wind field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/wind-and-current.html#the-ocean-current-field">The ocean current field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/wind-and-current.html#marked-shapes-in-a-current">Marked shapes in a current</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/wind-and-current.html#why-these-models">Why these models</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/wind-and-current.html#limits">Limits</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/buoyancy.html">Buoyancy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/buoyancy.html#buoyancy-that-follows-the-waves">Buoyancy that follows the waves</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/hydrodynamics.html">Hydrodynamics</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/hydrodynamics.html#damping-against-the-water">Damping against the water</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/hydrodynamics.html#where-the-drag-acts">Where the drag acts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/hydrodynamics.html#added-mass">Added mass</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/optics.html">Underwater optics and cameras</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/optics.html#seeing-through-the-water">Seeing through the water</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/optics.html#water-on-the-lens">Water on the lens</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/optics.html#how-much-rain-lands">How much rain lands</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/optics.html#limits-of-the-drops">Limits of the drops</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/optics.html#the-rolling-shutter">The rolling shutter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/optics.html#sources">Sources</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/sonar-sensors.html">Sonar sensors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/sonar-sensors.html#what-the-model-computes">What the model computes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/sonar-sensors.html#what-each-sonar-returns">What each sonar returns</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#imaging-sonar">Imaging sonar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#profiling-sonar">Profiling sonar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#sidescan">Sidescan</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/sonar-sensors.html#known-limits">Known limits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/sonar-sensors.html#where-it-sits-among-the-alternatives">Where it sits among the alternatives</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/sonar-sensors.html#why-this-level-suits-the-use-cases">Why this level suits the use cases</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/sonar-sensors.html#sonar-performance">Sonar performance</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#what-was-measured">What was measured</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#results">Results</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#why-the-gpu-matters-little">Why the GPU matters little</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/sonar-sensors.html#recommendations">Recommendations</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/locator-pinger.html">Acoustic locator pingers</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#what-the-model-assumes">What the model assumes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#noise-and-errors">Noise and errors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#pingers-in-the-world-receivers-on-vehicles">Pingers in the world, receivers on vehicles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#modeled-on-the-competition-pingers">Modeled on the competition pingers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#what-other-simulators-do">What other simulators do</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#what-gives-a-range-away">What gives a range away</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/locator-pinger.html#coming-from-vrx">Coming from VRX</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../explanation/autopilots.html">Autopilots in the loop</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/autopilots.html#px4-or-ardupilot">PX4 or ArduPilot</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/autopilots.html#what-they-share">What they share</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../explanation/autopilots.html#constraints">Constraints</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/autopilots.html#what-a-run-in-simulation-shows">What a run in simulation shows</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../explanation/autopilots.html#why-ardupilot-s-python-packages-go-in-a-venv">Why ArduPilot’s Python packages go in a venv</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">Reference: information</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/launch-files.html">Launch files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-bringup-simulation-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">simulation.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-bringup-spawn-vehicle-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">spawn_vehicle.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-bringup-multi-vehicle-demo-launch-py"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">multi_vehicle_demo.launch.py</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-bringup-robotx-2026-launch-py"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">robotx_2026.launch.py</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-custom-vehicle-sim-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">sim.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-custom-vehicle-rviz-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">rviz.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#kai-custom-vehicle-display-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">display.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#instantiate-vehicle-py"><code class="docutils literal notranslate"><span class="pre">instantiate_vehicle.py</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/launch-files.html#instance-rviz-py"><code class="docutils literal notranslate"><span class="pre">instance_rviz.py</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/worlds.html">Worlds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/competition-sites.html">Competition worlds</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#what-the-competition-sites-share">What the competition sites share</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#downloads-lite-tiers-and-seabeds">Downloads, lite tiers and seabeds</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#sydney-international-regatta-centre">Sydney International Regatta Centre</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#nathan-benderson-park">Nathan Benderson Park</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#sand-island">Sand Island</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#la-spezia">La Spezia</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#marina-bay">Marina Bay</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/competition-sites.html#robotx-2026">RobotX 2026</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/competition-sites.html#the-aquatic-center">The aquatic center</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/plugins/index.html">Plugins</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/waves.html">Waves</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/waves.html#wave-parameters">Wave parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/waves.html#drawing-the-sea">Drawing the sea</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/waves.html#changing-the-waves-while-the-simulation-runs">Changing the waves while the simulation runs</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/buoyancy.html">Buoyancy</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/buoyancy.html#buoyancy-markup">Buoyancy markup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/buoyancy.html#buoyancy-parameters">Buoyancy parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/buoyancy.html#unmarked-collisions">Unmarked collisions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/buoyancy.html#plugin-name">Plugin name</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/wind.html">Wind</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/wind.html#wind-markup">Wind markup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/wind.html#wind-parameters">Wind parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/wind.html#changing-the-wind-while-the-simulation-runs">Changing the wind while the simulation runs</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/wind.html#direction-and-units">Direction and units</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/ocean-current.html">Ocean current</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/ocean-current.html#ocean-current-markup">Ocean current markup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/ocean-current.html#ocean-current-parameters">Ocean current parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/ocean-current.html#changing-the-current-while-the-simulation-runs">Changing the current while the simulation runs</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/ocean-current.html#direction-and-units">Direction and units</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/water-pressure.html">Underwater pressure (depth)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/water-pressure.html#water-pressure-parameters">Water pressure parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/water-optics.html">Underwater optics</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/water-optics.html#water-optics-parameters">Water optics parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/water-optics.html#changing-the-water-while-the-simulation-runs">Changing the water while the simulation runs</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/underwater-rendering.html">Underwater rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/underwater-camera.html">Underwater camera</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/underwater-camera.html#underwater-camera-parameters">Underwater camera parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/glare.html">Surface camera glare</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/glare.html#glare-parameters">Glare parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/glare.html#changing-the-glare-while-the-simulation-runs">Changing the glare while the simulation runs</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/lens-drops.html">Surface camera lens drops</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/lens-drops.html#lens-drops-parameters">Lens drops parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/lens-drops.html#changing-the-drops-while-the-simulation-runs">Changing the drops while the simulation runs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/lens-drops.html#state">State</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/lens-drops.html#mask">Mask</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/camera-pipeline.html">Camera pipeline</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/camera-pipeline.html#camera-pipeline-parameters">Camera pipeline parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/camera-pipeline.html#changing-the-pipeline-while-the-simulation-runs">Changing the pipeline while the simulation runs</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/sonar.html">Sonar sensors</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/sonar.html#sensor">Sensor</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/sonar.html#parameters">Parameters</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/sonar.html#parameters-that-tune-the-image">Parameters that tune the image</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/sonar.html#advanced-parameters">Advanced parameters</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/sonar.html#limits-and-errors">Limits and errors</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/sonar.html#world-system">World system</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/sonar.html#acoustic-properties-of-the-scene">Acoustic properties of the scene</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/sonar.html#messages">Messages</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/sonar.html#the-ros-2-bridge">The ROS 2 bridge</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../reference/plugins/sonar.html#frames">Frames</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/locator-pinger.html">Acoustic locator pingers</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/locator-pinger.html#pinger-settings">Pinger settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/locator-pinger.html#readings">Readings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/locator-pinger.html#when-a-ping-is-heard">When a ping is heard</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/plugins/thruster.html">Thruster</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/thruster.html#thruster-command">Thruster command</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/plugins/thruster.html#thruster-parameters">Thruster parameters</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/services-and-topics.html">Services and topics</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/services-and-topics.html#services">Services</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/services-and-topics.html#examples">Examples</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/services-and-topics.html#topics">Topics</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/gui-panels.html">GUI panels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/gui-panels.html#ocean-current-and-wind">Ocean current and Wind</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/gui-panels.html#steering">Steering</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/gui-panels.html#fields-and-apply">Fields and Apply</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/gui-panels.html#drawing">Drawing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/gui-panels.html#on-the-vehicles">On the vehicles</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/gui-panels.html#scenarios">Scenarios</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/gui-panels.html#acoustic-pingers">Acoustic pingers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/gui-panels.html#adding-the-panels-to-a-world">Adding the panels to a world</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/vehicles/index.html">Vehicles</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/vehicles/custom-usv.html">Custom USV</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../reference/vehicles/custom-usv.html#launch-arguments">Launch arguments</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/vehicles/custom-usv.html#topics">Topics</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/vehicles/custom-usv.html#frames">Frames</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/vehicles/custom-usv.html#what-it-is-made-of">What it is made of</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../reference/vehicles/custom-usv.html#limitations">Limitations</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Design</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="sonar.html">Sonar simulation design</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#use-cases">Use cases</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#sonars-in-scope">Sonars in scope</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#glossary">Glossary</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#related-work">Related work</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#theory-of-operation">Theory of operation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#the-model-and-its-components">The model and its components</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="sonar.html#geometry">Geometry</a></li>
+<li class="toctree-l5"><a class="reference internal" href="sonar.html#transmission-loss">Transmission loss</a></li>
+<li class="toctree-l5"><a class="reference internal" href="sonar.html#backscatter">Backscatter</a></li>
+<li class="toctree-l5"><a class="reference internal" href="sonar.html#sonar">Sonar</a></li>
+<li class="toctree-l5"><a class="reference internal" href="sonar.html#fluctuations">Fluctuations</a></li>
+<li class="toctree-l5"><a class="reference internal" href="sonar.html#output">Output</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#acoustic-properties-of-the-scene">Acoustic properties of the scene</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#comparison-with-posim">Comparison with POSIM</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#interface">Interface</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#sdf">SDF</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#messages">Messages</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#implementation">Implementation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#packages">Packages</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#one-ping">One ping</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#design-choices">Design choices</a></li>
+<li class="toctree-l4"><a class="reference internal" href="sonar.html#performance">Performance</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#testing">Testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sonar.html#walkthroughs">Walkthroughs</a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Waves design</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#terminology">Terminology</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#packages">Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#requirements">Requirements</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#functional">Functional</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#non-functional">Non-functional</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#architecture-overview">Architecture overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#the-core-contract-gz-waves">The core contract (<code class="docutils literal notranslate"><span class="pre">gz_waves</span></code>)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#iwavefield-the-wave-field-engine-interface"><code class="docutils literal notranslate"><span class="pre">IWaveField</span></code>: the wave field engine interface</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#engine-registry-token-factory">Engine registry: token → factory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#waveparameters-the-recipe"><code class="docutils literal notranslate"><span class="pre">WaveParameters</span></code>: the recipe</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#wavefield-ecm-component"><code class="docutils literal notranslate"><span class="pre">Wavefield</span></code> ECM component</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#eval-facade-null-safe-queries"><code class="docutils literal notranslate"><span class="pre">Eval</span></code> facade: null-safe queries</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sea-state-helpers">Sea-state helpers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#wavessystembase-the-source-plugin-base"><code class="docutils literal notranslate"><span class="pre">WavesSystemBase</span></code>: the source-plugin base</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#gerstner-engine-gz-waves-provider-gerstner">Gerstner engine (<code class="docutils literal notranslate"><span class="pre">gz_waves_provider_gerstner</span></code>)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#rendering-gz-waves-rendering">Rendering (<code class="docutils literal notranslate"><span class="pre">gz_waves_rendering</span></code>)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#watervisual-the-renderer"><code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code>: the renderer</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#engine-agnostic-via-per-engine-gui-registrars">Engine-agnostic, via per-engine GUI registrars</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#ogre2-c-abi-bridge-n4">Ogre2 C-ABI bridge (N4)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#targets-model-world">Targets, model, world</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#fft-engine-gz-waves-provider-fft">FFT engine (<code class="docutils literal notranslate"><span class="pre">gz_waves_provider_fft</span></code>)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#engine-system">Engine + system</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#gui-registrar-pattern-per-engine">GUI registrar pattern (per engine)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#ehukai-dependency">Ehukai dependency</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#cross-cutting-design-decisions-rationale">Cross-cutting design decisions (rationale)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#how-to-contribute-a-new-wave-field-engine">How to contribute a new wave field engine</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#create-the-package">Create the package</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#implement-iwavefield-a-factory">Implement <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> + a factory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#source-system-server">Source system (server)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#gui-registrar">GUI registrar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#cmake-package-xml-mirror-gerstner">CMake + package.xml (mirror Gerstner)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tests">Tests</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#wire-it-into-a-world">Wire it into a world</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#checklist">Checklist</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#id1">Tests</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#limits">Limits</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="underwater-camera.html">Underwater camera design</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#scope">Scope</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#decisions">Decisions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#what-other-projects-do">What other projects do</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#the-water">The water</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#the-reference-camera">The reference camera</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#the-gpu-path">The GPU path</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#how-it-is-checked">How it is checked</a></li>
+<li class="toctree-l3"><a class="reference internal" href="underwater-camera.html#open-questions">Open questions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="documentation.html">Documentation design</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#summary">Summary</a></li>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#design-goals">Design Goals</a></li>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#audiences">Audiences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#structure">Structure</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#four-kinds-of-page">Four kinds of page</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#tutorial-or-how-to-guide">Tutorial or How-to guide</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#three-sites-one-front-door">Three sites, one front door</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#site-navigation">Site Navigation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#dev-env-setup">Dev Env Setup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#competitions">Competitions</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#state-of-the-first-draft">State of the first draft</a></li>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#open-questions">Open questions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="documentation.html#use-cases">Use cases</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#maritime-autonomy-developers">Maritime autonomy developers</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#vrx-participants">VRX participants</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#sponsors">Sponsors</a></li>
+<li class="toctree-l4"><a class="reference internal" href="documentation.html#contributors">Contributors</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../competitions/index.html">Competitions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../competitions/vrx-2027.html">VRX 2027</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Companion docs</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://honurobotics.github.io/bluerobotics_models/lyrical/">bluerobotics_models</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://honurobotics.github.io/holybro_models/lyrical/">holybro_models</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Gz Maritime</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design</a></li>
+      <li class="breadcrumb-item active">Waves design</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/docs/design/waves.md" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="waves-design">
+<h1>Waves design<a class="headerlink" href="#waves-design" title="Link to this heading"></a></h1>
+<p>This is the design of the wave simulation packages (<code class="docutils literal notranslate"><span class="pre">gz_waves*</span></code>), which connect a pluggable wave field engine to Gazebo’s physics and rendering. It is written for contributors: the requirements, the architecture and the reasons for it, how each package is built, and <a class="reference internal" href="#how-to-contribute-a-new-wave-field-engine">how to add a wave field engine</a>.</p>
+<p>The short version is in <a class="reference internal" href="../explanation/waves.html"><span class="std std-doc">Waves</span></a>, and the settings are in <a class="reference internal" href="../reference/plugins/waves.html"><span class="std std-doc">Waves</span></a> in the Reference.</p>
+<section id="terminology">
+<h2>Terminology<a class="headerlink" href="#terminology" title="Link to this heading"></a></h2>
+<p>The wave literature uses several near-synonyms loosely (“backend”, “wave model”, “generator”). This page uses these:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Term</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>wave field</strong></p></td>
+<td><p>The <em>output</em>: the water-surface state (elevation η, particle velocity, surface normal, and the folding/Jacobian metric) over space and time. It is what consumers read; it is <strong>not</strong> the thing that produces it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>wave field engine (WFE)</strong></p></td>
+<td><p>A concrete <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> implementation that <em>produces</em> a wave field (e.g. the analytic Gerstner engine, the spectral FFT engine). It drives physics as well as the visual, so we avoid “rendering model”.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>provider</strong></p></td>
+<td><p>The package that ships a WFE plus its server/GUI plumbing (<code class="docutils literal notranslate"><span class="pre">gz_waves_provider_*</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>consumer</strong></p></td>
+<td><p>Anything that <em>reads</em> the wave field through the core API (vessel buoyancy/hydrodynamics, the renderer, future sensors). <code class="docutils literal notranslate"><span class="pre">WaveBuoyancy</span></code> is the example used here.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>What defines a WFE.</strong> A wave field engine synthesizes the surface as a sum of
+components, η(x, t) = Σ aₙ cos(kₙ·x − ωₙ t + φₙ). The method is defined by <strong>five independent choices</strong>,
+three of them statistical:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Choice</p></th>
+<th class="head"><p>Determines</p></th>
+<th class="head"><p>Options</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Inverse transform</strong></p></td>
+<td><p>how the spectrum becomes the field</p></td>
+<td><p>direct summation (sum of cosines) vs. FFT / IFFT</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Wave kinematics</strong></p></td>
+<td><p>the shape of each component</p></td>
+<td><p>linear / Airy (vertical only) vs. Gerstner / trochoidal (adds horizontal chop)</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Amplitude sampling</strong> <em>(statistical)</em></p></td>
+<td><p>the amplitudes aₙ</p></td>
+<td><p>deterministic vs. random (Rayleigh / Gaussian)</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Frequency sampling</strong> <em>(statistical)</em></p></td>
+<td><p>the frequencies ωₙ</p></td>
+<td><p>deterministic (evenly spaced) vs. random (drawn within bands)</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Phase sampling</strong> <em>(statistical)</em></p></td>
+<td><p>the phases φₙ</p></td>
+<td><p>deterministic vs. random (uniform)</p></td>
+</tr>
+</tbody>
+</table>
+<p>The choices are independent, though only a handful of
+combinations are physically sensible (e.g. the fully deterministic legacy sea, or
+the random amplitude Gaussian sea that Ehukai draws). The engines shipped
+today are two points in this space, and their package names are a <strong>pragmatic
+shorthand for each engine’s dominant distinguishing choice</strong>, not a claim that the
+choices are coupled:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">gz_waves_provider_gerstner</span></code>: direct summation, Gerstner kinematics, fully
+deterministic amplitude, frequency, and phase. Implemented in this repository.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gz_waves_provider_fft</span></code>: IFFT, Gerstner chop, random amplitude, evenly spaced
+frequency, random phase (the Gaussian sea). The transform, spectra, sampling,
+and kinematics all live in the <strong>external Ehukai library</strong>; the Kai package
+is a thin wrapper (<a class="reference internal" href="#fft-engine-gz-waves-provider-fft">FFT engine</a>).</p></li>
+</ul>
+<p>The <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> contract itself is <strong>agnostic</strong> to all five choices: a new engine
+(in this repo or wrapping an external library) may implement any sensible
+combination. (Whether the package <em>names</em> should move from this shorthand toward
+these design choices is an open design question.)</p>
+</section>
+<section id="packages">
+<h2>Packages<a class="headerlink" href="#packages" title="Link to this heading"></a></h2>
+<p>All <code class="docutils literal notranslate"><span class="pre">gz_waves*</span></code> packages live in <strong>this repository</strong> (gz-maritime). <strong>Ehukai is the
+one external dependency</strong>: its own repository, installed separately, <strong>not</strong>
+vendored.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Package</p></th>
+<th class="head"><p>Role</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz_waves</span></code></p></td>
+<td><p>Engine-agnostic <strong>core</strong>: the <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> contract, the engine registry, the <code class="docutils literal notranslate"><span class="pre">Wavefield</span></code> ECM component, the <code class="docutils literal notranslate"><span class="pre">Eval</span></code> query facade, and <code class="docutils literal notranslate"><span class="pre">WavesSystemBase</span></code> (the source-plugin base).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gz_waves_provider_gerstner</span></code></p></td>
+<td><p>Analytic <strong>Gerstner</strong> WFE + source system + GUI registrar.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz_waves_provider_fft</span></code></p></td>
+<td><p>Spectral <strong>FFT</strong> WFE (wraps Ehukai) + source system + GUI registrar.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gz_waves_rendering</span></code></p></td>
+<td><p>Engine-agnostic <strong>WaterVisual</strong> renderer + the Ogre2 C-ABI bridge + the <code class="docutils literal notranslate"><span class="pre">water_surface</span></code> model.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz_waves_buoyancy</span></code></p></td>
+<td><p>The physics <strong>consumer</strong>: hydrostatic buoyancy under the drawn surface, for a world that runs it instead of the flat buoyancy. Its <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_buoyancy/README.md">README</a> has the model and its limits.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading"></a></h2>
+<section id="functional">
+<h3>Functional<a class="headerlink" href="#functional" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>R1 — Multiple selectable wave field engines.</strong> Support more than one WFE
+(analytic Gerstner, spectral FFT) chosen per world, with room to add
+more without touching existing packages.</p></li>
+<li><p><strong>R2 — One physical wave field, many consumers.</strong> A single authoritative wave
+field drives every consumer — vessel buoyancy/hydrodynamics, the rendered
+surface, future sensors — so they stay mutually consistent.</p></li>
+<li><p><strong>R3 — Visualization.</strong> The wave surface is rendered (displaced + shaded mesh)
+in the Gazebo GUI, matching the simulated field.</p></li>
+<li><p><strong>R4 — One-knob sea control.</strong> A single <code class="docutils literal notranslate"><span class="pre">&lt;sea_state&gt;</span></code> (WMO code 0–9) sets a
+realistic sea, with an explicit manual mode (<code class="docutils literal notranslate"><span class="pre">&lt;period&gt;</span></code> + <code class="docutils literal notranslate"><span class="pre">&lt;gain&gt;</span></code>) for
+fine control.</p></li>
+<li><p><strong>R5 — Runtime reconfiguration.</strong> Wave parameters are changeable at runtime via
+a transport service, without restarting the simulation.</p></li>
+<li><p><strong>R6 — Determinism.</strong> Given the same parameters and seed, the FFT field is
+reproducible run-to-run (and across the server/GUI split).</p></li>
+<li><p><strong>R7 — Runnable out of the box.</strong> <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">launch</span> <span class="pre">kai_bringup</span> <span class="pre">simulation.launch.xml</span></code>
+brings up a moving ocean with no extra arguments.</p></li>
+</ul>
+</section>
+<section id="non-functional">
+<h3>Non-functional<a class="headerlink" href="#non-functional" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>N1 — Engine-agnostic core and renderer.</strong> Neither the core nor the renderer
+may build-depend on any concrete engine; adding an engine must not modify them.</p></li>
+<li><p><strong>N2 — Thread safety in the GUI.</strong> The renderer runs across the ECM thread and
+the render thread (and gz-sim’s GuiRunner double-loads GUI systems); the wave
+engine it drives must never be raced.</p></li>
+<li><p><strong>N3 — Engine encapsulation.</strong> Consumers query the field through a stable,
+null-safe API and never include a concrete engine’s headers.</p></li>
+<li><p><strong>N4 — Render-engine isolation.</strong> Ogre Next symbols must not leak into the
+WaterVisual plugin’s link map (they break gz-rendering’s own engine loader).</p></li>
+<li><p><strong>N5 — Seamless tiling.</strong> The rendered surface tiles across its periodic domain
+with no visible seams.</p></li>
+<li><p><strong>N6 — House style + tests.</strong> Gazebo code conventions throughout, with unit
+tests covering each package.</p></li>
+</ul>
+</section>
+</section>
+<section id="architecture-overview">
+<h2>Architecture overview<a class="headerlink" href="#architecture-overview" title="Link to this heading"></a></h2>
+<p>Three decoupled layers communicate <strong>only</strong> through one ECM component,
+<code class="docutils literal notranslate"><span class="pre">components::Wavefield</span></code>, attached to the world entity. The component carries the
+<strong>recipe</strong> (algorithm token + parameters + a generation counter) and, on the
+server, a live <code class="docutils literal notranslate"><span class="pre">shared_ptr&lt;IWaveField&gt;</span></code>. Only the recipe is replicated to the
+GUI; each process/consumer rebuilds its own engine from it.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>            ┌──────────────────────── server process ─────────────────────────┐
+   SDF ───&gt; gz-sim-waves-&lt;engine&gt;-system        (a WavesSystemBase subclass)    │
+            │   • parses &lt;wave&gt;, reads world &lt;gravity&gt;                          │
+            │   • builds engine via EngineFactory() ───────┐                    │
+            │   • advertises .../wave/set_parameters        v                   │
+            │                                  components::Wavefield            │
+            │                                  { algorithm, params,             │
+            │                                    generation, updateRate,        │
+            │                                    shared_ptr&lt;IWaveField&gt; }        │
+            │            ┌──────────────────────────┴───────────────┐          │
+            │     WaveBuoyancy (consumer)                  state replication     │
+            │     via Eval free functions                          │           │
+            └───────────────────────────────────────────────────────┼──────────┘
+                                                                     v  (recipe only;
+            ┌──────────────────────── GUI process ───────────────────┴──────────┐
+            │  gz-sim-waves-&lt;engine&gt;-gui  → RegisterWaveEngineFactory(token,fn)   │
+            │  WaterVisual                                                        │
+            │    └─ CreateWaveSimulation(algorithm, params) → private IWaveField  │
+            │         └─ Field() → HeightMapTexture                               │
+            │              └─ C-ABI → libwaves-ogre2-bridge.so → Ogre Next GPU    │
+            └─────────────────────────────────────────────────────────────────────┘
+</pre></div>
+</div>
+<p><strong>Data flow.</strong> A source system <em>produces</em> the component; consumers (buoyancy,
+the visual) <em>read</em> it. The engine pointer is process-local: it is <strong>never
+serialized</strong> — replication carries the recipe, and each consumer reconstructs
+its engine through the registry. This is what keeps the core and the renderer
+engine-agnostic (N1, N3).</p>
+</section>
+<section id="the-core-contract-gz-waves">
+<span id="the-core-contract-gz_waves"></span><h2>The core contract (<code class="docutils literal notranslate"><span class="pre">gz_waves</span></code>)<a class="headerlink" href="#the-core-contract-gz-waves" title="Link to this heading"></a></h2>
+<section id="iwavefield-the-wave-field-engine-interface">
+<h3><code class="docutils literal notranslate"><span class="pre">IWaveField</span></code>: the wave field engine interface<a class="headerlink" href="#iwavefield-the-wave-field-engine-interface" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">include/gz/sim/waves/WaveSimulation.hh</span></code>. A concrete engine implements:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">double</span> <span class="pre">Elevation(double</span> <span class="pre">_x,</span> <span class="pre">double</span> <span class="pre">_y,</span> <span class="pre">double</span> <span class="pre">_t)</span> <span class="pre">const</span></code></p></td>
+<td><p>Surface elevation η [m] above still water.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">gz::math::Vector3d</span> <span class="pre">ParticleVelocity(double</span> <span class="pre">_x,</span> <span class="pre">double</span> <span class="pre">_y,</span> <span class="pre">double</span> <span class="pre">_t)</span> <span class="pre">const</span></code></p></td>
+<td><p>Water-particle velocity [m/s] (drag hydrodynamics).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gz::math::Vector3d</span> <span class="pre">Normal(double</span> <span class="pre">_x,</span> <span class="pre">double</span> <span class="pre">_y,</span> <span class="pre">double</span> <span class="pre">_t)</span> <span class="pre">const</span></code></p></td>
+<td><p>Outward unit surface normal.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">double</span> <span class="pre">Jacobian(double</span> <span class="pre">_x,</span> <span class="pre">double</span> <span class="pre">_y,</span> <span class="pre">double</span> <span class="pre">_t)</span> <span class="pre">const</span></code></p></td>
+<td><p>Horizontal-displacement Jacobian; low values ⇒ folding/whitecaps.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">SetParameters(const</span> <span class="pre">WaveParameters</span> <span class="pre">&amp;_params)</span></code></p></td>
+<td><p>(Re)build all internal state from the recipe.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">Update(double</span> <span class="pre">_simTime)</span></code></p></td>
+<td><p>Advance time-dependent state (no-op default for stateless engines).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">Prepare(double</span> <span class="pre">_nextSimTime)</span></code></p></td>
+<td><p>A hint that the next <code class="docutils literal notranslate"><span class="pre">Update</span></code> is for this time, from a caller that knows its schedule; an engine whose update is costly may compute it ahead, off the caller’s thread. Changes no result, hinted right or wrong; no-op default.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">std::string_view</span> <span class="pre">Kind()</span> <span class="pre">const</span></code></p></td>
+<td><p>Engine token, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;gerstner&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;fft&quot;</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">std::optional&lt;TileSize&gt;</span> <span class="pre">Bounds()</span> <span class="pre">const</span></code></p></td>
+<td><p>Periodic extent (grid engines); <code class="docutils literal notranslate"><span class="pre">nullopt</span></code> for unbounded analytic ones.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">WaveField2D</span> <span class="pre">*Field()</span> <span class="pre">const</span></code></p></td>
+<td><p>The renderable grid (see below); <code class="docutils literal notranslate"><span class="pre">nullptr</span></code> if the engine has none.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">double</span> <span class="pre">*Foam()</span> <span class="pre">const</span></code></p></td>
+<td><p>The grid’s folding metric for the renderer, column-major N×N like <code class="docutils literal notranslate"><span class="pre">Field()</span></code>, computed on request by an engine that defers it; <code class="docutils literal notranslate"><span class="pre">nullptr</span></code> by default (no foam). Not safe from two threads at once.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong><code class="docutils literal notranslate"><span class="pre">WaveField2D</span></code> — the rendering contract.</strong> A Plain Old Data (POD) view the
+renderer consumes without knowing the engine:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">WaveField2D</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="kt">size_t</span><span class="w">   </span><span class="n">n</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span><span class="w">        </span><span class="c1">// grid resolution N (N×N)</span>
+<span class="w">  </span><span class="kt">double</span><span class="w">        </span><span class="n">tile</span><span class="p">{</span><span class="mf">0.0</span><span class="p">};</span><span class="w">   </span><span class="c1">// tile extent [m]; cell spacing = tile / N</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">dz</span><span class="p">{</span><span class="nb">nullptr</span><span class="p">};</span><span class="w"> </span><span class="c1">// vertical displacement η [m]  (required)</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">dx</span><span class="p">{</span><span class="nb">nullptr</span><span class="p">};</span><span class="w"> </span><span class="c1">// FINAL horizontal displacement x [m] (null ⇒ 0)</span>
+<span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">dy</span><span class="p">{</span><span class="nb">nullptr</span><span class="p">};</span><span class="w"> </span><span class="c1">// FINAL horizontal displacement y [m] (null ⇒ 0)</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<p>Arrays are <strong>column-major N×N</strong>, periodic over <code class="docutils literal notranslate"><span class="pre">tile</span></code>, owned by the engine, and
+valid until the next <code class="docutils literal notranslate"><span class="pre">SetParameters</span></code>; <code class="docutils literal notranslate"><span class="pre">Update</span></code> refreshes their contents in place.
+The folding metric is not in the view: the renderer asks <code class="docutils literal notranslate"><span class="pre">Foam()</span></code>. An engine
+may compute it only then, so a consumer that reads the view for the heights
+(<code class="docutils literal notranslate"><span class="pre">Eval::SurfaceHeight</span></code>, on the server) never pays for it.
+<code class="docutils literal notranslate"><span class="pre">TileSize</span></code> is <code class="docutils literal notranslate"><span class="pre">{double</span> <span class="pre">x,</span> <span class="pre">double</span> <span class="pre">y}</span></code> (a periodic tile that starts at the world
+origin: element (i, j) is the water at (i·tile/N, j·tile/N)).</p>
+</section>
+<section id="engine-registry-token-factory">
+<span id="engine-registry-token--factory"></span><h3>Engine registry: token → factory<a class="headerlink" href="#engine-registry-token-factory" title="Link to this heading"></a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="n">WaveEngineFactory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">IWaveField</span><span class="o">&gt;</span><span class="p">()</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">RegisterWaveEngineFactory</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">_token</span><span class="p">,</span><span class="w"> </span><span class="n">WaveEngineFactory</span><span class="w"> </span><span class="n">_factory</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">IWaveField</span><span class="o">&gt;</span><span class="w"> </span><span class="n">CreateWaveSimulation</span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="o">&amp;</span><span class="n">_algorithm</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">WaveParameters</span><span class="w"> </span><span class="o">&amp;</span><span class="n">_params</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>A process-wide, mutex-guarded map. <code class="docutils literal notranslate"><span class="pre">CreateWaveSimulation</span></code> looks up <code class="docutils literal notranslate"><span class="pre">_algorithm</span></code>,
+builds a fresh engine, calls <code class="docutils literal notranslate"><span class="pre">SetParameters(_params)</span></code>, and returns it — or
+returns <code class="docutils literal notranslate"><span class="pre">nullptr</span></code> (with a logged error) for an unknown token or a null-returning
+factory. This indirection is what lets a consumer build an engine it doesn’t
+link against (the renderer’s whole premise).</p>
+</section>
+<section id="waveparameters-the-recipe">
+<h3><code class="docutils literal notranslate"><span class="pre">WaveParameters</span></code>: the recipe<a class="headerlink" href="#waveparameters-the-recipe" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">include/gz/sim/waves/Wavefield.hh</span></code>. One struct shared by all engines; each
+engine reads the subset it understands.</p>
+<p>The fields, with their units and defaults, are documented on the struct. <code class="docutils literal notranslate"><span class="pre">gravity</span></code> is populated from the world’s <code class="docutils literal notranslate"><span class="pre">&lt;gravity&gt;</span></code>. The tags each engine reads are listed in the comment on its source system, <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_provider_fft/src/FftWavesSystem.cc"><code class="docutils literal notranslate"><span class="pre">FftWavesSystem.cc</span></code></a> and <a class="reference external" href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_provider_gerstner/src/GerstnerWavesSystem.cc"><code class="docutils literal notranslate"><span class="pre">GerstnerWavesSystem.cc</span></code></a>.</p>
+</section>
+<section id="wavefield-ecm-component">
+<h3><code class="docutils literal notranslate"><span class="pre">Wavefield</span></code> ECM component<a class="headerlink" href="#wavefield-ecm-component" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">components::Wavefield</span></code> wraps <code class="docutils literal notranslate"><span class="pre">waves::WavefieldData</span></code>:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">WavefieldData</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w">                 </span><span class="n">algorithm</span><span class="p">{</span><span class="s">"gerstner"</span><span class="p">};</span><span class="w"> </span><span class="c1">// engine token</span>
+<span class="w">  </span><span class="n">WaveParameters</span><span class="w">              </span><span class="n">params</span><span class="p">;</span><span class="w">                </span><span class="c1">// the recipe</span>
+<span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">IWaveField</span><span class="o">&gt;</span><span class="w"> </span><span class="n">simulation</span><span class="p">;</span><span class="w">            </span><span class="c1">// the live engine (process-local)</span>
+<span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="kt">uint64_t</span><span class="w">               </span><span class="n">generation</span><span class="p">{</span><span class="mi">0</span><span class="p">};</span><span class="w">         </span><span class="c1">// bumped on every reconfigure</span>
+<span class="w">  </span><span class="kt">double</span><span class="w">                      </span><span class="n">updateRate</span><span class="p">{</span><span class="mf">30.0</span><span class="p">};</span><span class="w">      </span><span class="c1">// server Update() throttle [Hz]</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<p>Serialization writes only <code class="docutils literal notranslate"><span class="pre">algorithm</span></code>, <code class="docutils literal notranslate"><span class="pre">generation</span></code>, every <code class="docutils literal notranslate"><span class="pre">params</span></code> field, and
+<code class="docutils literal notranslate"><span class="pre">updateRate</span></code>; <code class="docutils literal notranslate"><span class="pre">operator&gt;&gt;</span></code> leaves <code class="docutils literal notranslate"><span class="pre">simulation</span> <span class="pre">==</span> <span class="pre">nullptr</span></code>. <strong>Consequence:</strong> a
+replicated copy is recipe-only — consumers rebuild the engine via
+<code class="docutils literal notranslate"><span class="pre">CreateWaveSimulation</span></code>, and compare <code class="docutils literal notranslate"><span class="pre">generation</span></code> to cheaply detect changes.</p>
+</section>
+<section id="eval-facade-null-safe-queries">
+<h3><code class="docutils literal notranslate"><span class="pre">Eval</span></code> facade: null-safe queries<a class="headerlink" href="#eval-facade-null-safe-queries" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">include/gz/sim/waves/Eval.hh</span></code>. Free functions consumers use <strong>instead of</strong>
+touching <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code>, so the engine type stays opaque (N3):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Advance(WavefieldData&amp;,</span> <span class="pre">double</span> <span class="pre">_t)</span></code> — drives <code class="docutils literal notranslate"><span class="pre">Update</span></code> if an engine is present.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SurfaceElevation</span></code>, <code class="docutils literal notranslate"><span class="pre">ParticleVelocity</span></code>, <code class="docutils literal notranslate"><span class="pre">Normal</span></code>, <code class="docutils literal notranslate"><span class="pre">Jacobian</span></code>,
+<code class="docutils literal notranslate"><span class="pre">FoamMask(...,</span> <span class="pre">_threshold</span> <span class="pre">=</span> <span class="pre">0.6)</span></code> — each takes <code class="docutils literal notranslate"><span class="pre">(const</span> <span class="pre">WavefieldData&amp;,</span> <span class="pre">_x,</span> <span class="pre">_y,</span> <span class="pre">_t)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SurfaceHeight(const</span> <span class="pre">WavefieldData&amp;,</span> <span class="pre">_x,</span> <span class="pre">_y,</span> <span class="pre">_t)</span></code> — the height of the
+surface <em>as drawn</em> over a world point: <code class="docutils literal notranslate"><span class="pre">SurfaceElevation</span></code> at the point whose
+horizontal displacement (the render grid’s <code class="docutils literal notranslate"><span class="pre">dx</span></code>/<code class="docutils literal notranslate"><span class="pre">dy</span></code>, <code class="docutils literal notranslate"><span class="pre">IWaveField::Field</span></code>)
+carries it onto (x, y), found by a fixed-point iteration. Equals
+<code class="docutils literal notranslate"><span class="pre">SurfaceElevation</span></code> for an engine with no grid or no chop. Physics that must
+sit on the visible surface (buoyancy) uses this one.</p></li>
+</ul>
+<p>When <code class="docutils literal notranslate"><span class="pre">simulation</span></code> is null they return <strong>still-water</strong> defaults (elevation 0,
+velocity 0, normal +Z, Jacobian 1, foam 0), so a consumer that runs before the
+field exists degrades gracefully.</p>
+</section>
+<section id="sea-state-helpers">
+<h3>Sea-state helpers<a class="headerlink" href="#sea-state-helpers" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">SeaStateSpec</span> <span class="pre">{</span> <span class="pre">significantWaveHeight,</span> <span class="pre">peakPeriod,</span> <span class="pre">windSpeed</span> <span class="pre">}</span></code>,
+<code class="docutils literal notranslate"><span class="pre">SeaStateFromCode(int</span> <span class="pre">_code,</span> <span class="pre">SeaStateSpec</span> <span class="pre">&amp;_out,</span> <span class="pre">double</span> <span class="pre">_g)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">WaveParameters</span> <span class="pre">WithSeaState(const</span> <span class="pre">WaveParameters</span> <span class="pre">&amp;_p)</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">StartupRamp(double</span> <span class="pre">_t,</span> <span class="pre">double</span> <span class="pre">_tau)</span></code> ( <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-t/τ)</span></code>, or 1 when <code class="docutils literal notranslate"><span class="pre">τ</span> <span class="pre">≤</span> <span class="pre">0</span></code>).</p>
+<p><strong><code class="docutils literal notranslate"><span class="pre">&lt;sea_state&gt;</span></code> precedence (R4):</strong> when <code class="docutils literal notranslate"><span class="pre">seaState</span> <span class="pre">≥</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">WithSeaState</span></code> overrides
+<code class="docutils literal notranslate"><span class="pre">period</span></code> (← peak period) and <code class="docutils literal notranslate"><span class="pre">gain</span></code> (← 1.0, physical Hs); <code class="docutils literal notranslate"><span class="pre">0</span></code> is flat water;
+<code class="docutils literal notranslate"><span class="pre">-1</span></code> (default/omitted) means manual via <code class="docutils literal notranslate"><span class="pre">&lt;period&gt;</span></code> + <code class="docutils literal notranslate"><span class="pre">&lt;gain&gt;</span></code>. Every other knob
+is independent and applies in both modes.</p>
+</section>
+<section id="wavessystembase-the-source-plugin-base">
+<h3><code class="docutils literal notranslate"><span class="pre">WavesSystemBase</span></code>: the source-plugin base<a class="headerlink" href="#wavessystembase-the-source-plugin-base" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">include/gz/sim/systems/WavesSystemBase.hh</span></code>. A <code class="docutils literal notranslate"><span class="pre">System</span></code> +
+<code class="docutils literal notranslate"><span class="pre">ISystemConfigure</span></code>/<code class="docutils literal notranslate"><span class="pre">ISystemPreUpdate</span></code>/<code class="docutils literal notranslate"><span class="pre">ISystemReset</span></code> that does all the
+producer plumbing so each engine’s plugin is tiny. Subclasses override two
+protected virtuals:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">protected</span><span class="o">:</span><span class="w"> </span><span class="k">virtual</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">EngineToken</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                 </span><span class="c1">// "fft", "gerstner", …</span>
+<span class="k">protected</span><span class="o">:</span><span class="w"> </span><span class="k">virtual</span><span class="w"> </span><span class="n">waves</span><span class="o">::</span><span class="n">WaveEngineFactory</span><span class="w"> </span><span class="n">EngineFactory</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">   </span><span class="c1">// &amp;Make&lt;Name&gt;WaveField</span>
+</pre></div>
+</div>
+<p>The base: parses <code class="docutils literal notranslate"><span class="pre">&lt;update_rate&gt;</span></code> + the <code class="docutils literal notranslate"><span class="pre">&lt;wave&gt;</span></code> block, reads world <code class="docutils literal notranslate"><span class="pre">&lt;gravity&gt;</span></code>,
+registers the factory under the token (so any consumer on the server, such as
+a renderer on another thread, can build an engine of its own from the recipe),
+builds the engine through it, writes the <code class="docutils literal notranslate"><span class="pre">Wavefield</span></code> component (with <code class="docutils literal notranslate"><span class="pre">generation</span> <span class="pre">=</span> <span class="pre">1</span></code>), and
+advertises <strong><code class="docutils literal notranslate"><span class="pre">/world/&lt;name&gt;/wave/set_parameters</span></code></strong> (a <code class="docutils literal notranslate"><span class="pre">gz.msgs.Param</span></code> →
+<code class="docutils literal notranslate"><span class="pre">gz.msgs.Boolean</span></code> service). <code class="docutils literal notranslate"><span class="pre">PreUpdate</span></code> drains queued parameter updates
+(bumping <code class="docutils literal notranslate"><span class="pre">generation</span></code>), re-points the engine if an ECM deserialize cleared it,
+and throttles <code class="docutils literal notranslate"><span class="pre">Update()</span></code> to <code class="docutils literal notranslate"><span class="pre">updateRate</span></code>. After each update it hints the
+engine with the time of the next one (<code class="docutils literal notranslate"><span class="pre">Prepare</span></code>), found with the throttle’s own
+arithmetic so the hint is exactly the time that update carries;
+<code class="docutils literal notranslate"><span class="pre">wave_core_test</span></code> checks the two agree at several rates and step sizes. The
+service applies on the ECM thread (updates are queued from the transport
+thread), so runtime reconfiguration (R5) is race-free.</p>
+<p><strong>One parameter table, four uses.</strong> A single <code class="docutils literal notranslate"><span class="pre">GZ_WAVES_PARAM_TABLE</span></code> (in
+<code class="docutils literal notranslate"><span class="pre">Wavefield.hh</span></code>) lists every <code class="docutils literal notranslate"><span class="pre">WaveParameters</span></code> field once and drives all four
+sites that must agree: the struct defaults, the serialization order, the SDF
+<code class="docutils literal notranslate"><span class="pre">&lt;wave&gt;</span></code> parsing, and the <code class="docutils literal notranslate"><span class="pre">set_parameters</span></code> service keys. Adding a parameter is a
+one-line table edit — no risk of the four falling out of sync. (<code class="docutils literal notranslate"><span class="pre">gravity</span></code> is the
+deliberate exception: it is sourced from the world’s <code class="docutils literal notranslate"><span class="pre">&lt;gravity&gt;</span></code>, not SDF or the
+service, and streamed explicitly so it still round-trips.)</p>
+<p><em>Tests:</em> <code class="docutils literal notranslate"><span class="pre">wave_core_test.cc</span></code> covers Eval, the registry, <code class="docutils literal notranslate"><span class="pre">Wavefield</span></code>
+serialization, the sea-state helpers, and the full Configure/PreUpdate/Reset +
+<code class="docutils literal notranslate"><span class="pre">set_parameters</span></code> path through a real <code class="docutils literal notranslate"><span class="pre">EntityComponentManager</span></code>, using a stub
+engine (no engine dependency, no cycle).</p>
+</section>
+</section>
+<section id="gerstner-engine-gz-waves-provider-gerstner">
+<span id="gerstner-engine-gz_waves_provider_gerstner"></span><h2>Gerstner engine (<code class="docutils literal notranslate"><span class="pre">gz_waves_provider_gerstner</span></code>)<a class="headerlink" href="#gerstner-engine-gz-waves-provider-gerstner" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Engine</strong> <code class="docutils literal notranslate"><span class="pre">GerstnerWaveSimulation</span></code> (<code class="docutils literal notranslate"><span class="pre">MakeGerstnerWaveField()</span></code> factory): a
+closed-form sum of up to N Gerstner components; deterministic; spatially
+unbounded (<code class="docutils literal notranslate"><span class="pre">Bounds()</span></code> ⇒ <code class="docutils literal notranslate"><span class="pre">nullopt</span></code>). It also samples itself onto an N×N tile
+each <code class="docutils literal notranslate"><span class="pre">Update</span></code> and exposes it via <code class="docutils literal notranslate"><span class="pre">Field()</span></code> so it renders through the same path
+as the FFT engine.</p></li>
+<li><p><strong>Seamless tiling (N5).</strong> The render tile is sized to the longest component
+wavelength, then <strong>every component’s wave vector is quantized to the tile
+lattice</strong> (<code class="docutils literal notranslate"><span class="pre">k</span></code> snapped to integer multiples of <code class="docutils literal notranslate"><span class="pre">k0</span> <span class="pre">=</span> <span class="pre">2π/tile</span></code>), so each
+component completes a whole number of cycles over the tile and the surface
+tiles with no edge seams. <code class="docutils literal notranslate"><span class="pre">ω</span></code> and the steepness clamp are recomputed from the
+snapped wavenumber.</p></li>
+<li><p><strong>Source system</strong> <code class="docutils literal notranslate"><span class="pre">gz-sim-waves-gerstner-system</span></code> (<code class="docutils literal notranslate"><span class="pre">GerstnerWaves</span> <span class="pre">:</span> <span class="pre">WavesSystemBase</span></code>):
+<code class="docutils literal notranslate"><span class="pre">EngineToken()</span></code> ⇒ <code class="docutils literal notranslate"><span class="pre">&quot;gerstner&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">EngineFactory()</span></code> ⇒ <code class="docutils literal notranslate"><span class="pre">&amp;MakeGerstnerWaveField</span></code>.
+Its doc block documents the Gerstner SDF surface.</p></li>
+<li><p><strong>GUI registrar</strong> <code class="docutils literal notranslate"><span class="pre">gz-sim-waves-gerstner-gui</span></code> (<a class="reference internal" href="#gui-registrar-pattern-per-engine">GUI registrar pattern</a>).</p></li>
+<li><p><strong>Robustness.</strong> A non-positive <code class="docutils literal notranslate"><span class="pre">&lt;period&gt;</span></code> is rejected (logs via <code class="docutils literal notranslate"><span class="pre">gzerr</span></code> and
+leaves the field flat) rather than dividing by zero into <code class="docutils literal notranslate"><span class="pre">NaN</span></code>/<code class="docutils literal notranslate"><span class="pre">Inf</span></code> through
+<code class="docutils literal notranslate"><span class="pre">2π/period</span></code> and the <code class="docutils literal notranslate"><span class="pre">1/ω⁵</span></code> spectrum tail.</p></li>
+<li><p><em>Tests:</em> <code class="docutils literal notranslate"><span class="pre">gerstner_test.cc</span></code> covers elevation, normals, particle velocity,
+dispersion, sea-state scaling, serialization round-trip, the ramp, and the
+period guard.</p></li>
+</ul>
+</section>
+<section id="rendering-gz-waves-rendering">
+<span id="rendering-gz_waves_rendering"></span><h2>Rendering (<code class="docutils literal notranslate"><span class="pre">gz_waves_rendering</span></code>)<a class="headerlink" href="#rendering-gz-waves-rendering" title="Link to this heading"></a></h2>
+<section id="watervisual-the-renderer">
+<h3><code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code>: the renderer<a class="headerlink" href="#watervisual-the-renderer" title="Link to this heading"></a></h3>
+<p>A <code class="docutils literal notranslate"><span class="pre">System</span></code> + <code class="docutils literal notranslate"><span class="pre">ISystemConfigure</span></code>/<code class="docutils literal notranslate"><span class="pre">ISystemPreUpdate</span></code>, loaded as
+<code class="docutils literal notranslate"><span class="pre">gz-sim-water-visual-system</span></code> (class <code class="docutils literal notranslate"><span class="pre">gz::sim::systems::WaterVisual</span></code>). It reads
+the <code class="docutils literal notranslate"><span class="pre">Wavefield</span></code> component from the world entity; if the component hasn’t
+replicated yet it does a one-shot <strong>pull-on-ready</strong> request to
+<code class="docutils literal notranslate"><span class="pre">/world/&lt;name&gt;/state</span></code> and seeds the recipe from that snapshot, so a GUI that
+joins late still gets the field.</p>
+<p><strong>Thread-safety design (N2) — the central decision.</strong> <code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code> builds and
+<strong>owns a private</strong> engine via <code class="docutils literal notranslate"><span class="pre">CreateWaveSimulation(data-&gt;algorithm,</span> <span class="pre">data-&gt;params)</span></code>;
+it deliberately does <strong>not</strong> alias the component’s <code class="docutils literal notranslate"><span class="pre">simulation</span></code>. From the code:</p>
+<blockquote>
+<div><p><em>“We deliberately do NOT alias <code class="docutils literal notranslate"><span class="pre">data.simulation</span></code>: that is a process-global
+engine shared by every consumer (gz-sim’s GuiRunner loads this system twice,
+and the deserialize path drives the same instance on another thread). The
+per-instance <code class="docutils literal notranslate"><span class="pre">mutex_</span></code> below cannot serialize a shared instance, so sharing it
+races <code class="docutils literal notranslate"><span class="pre">OnSceneUpdate</span></code>’s <code class="docutils literal notranslate"><span class="pre">Update()</span></code>/<code class="docutils literal notranslate"><span class="pre">Field()</span></code> on the render thread against this
+thread — the cause of the intermittent <code class="docutils literal notranslate"><span class="pre">PreUpdate</span></code> segfault. A private
+instance is touched only by <code class="docutils literal notranslate"><span class="pre">PreUpdate</span></code> + <code class="docutils literal notranslate"><span class="pre">OnSceneUpdate</span></code>, both under
+<code class="docutils literal notranslate"><span class="pre">mutex_</span></code>, so it is fully serialized.”</em></p>
+</div></blockquote>
+<p>It rebuilds the private engine when <code class="docutils literal notranslate"><span class="pre">data.generation</span></code> changes, and each render
+frame pulls the grid via <code class="docutils literal notranslate"><span class="pre">Field()</span></code> and uploads it. The column-major
+<code class="docutils literal notranslate"><span class="pre">WaveField2D</span></code> grids flow to the Ogre bridge unchanged; the bridge’s texel pack
+maps them so texture (u, v) = grid (x_u, y_v), preserving the physics
+orientation end to end. The shaders sample that texture at
+<code class="docutils literal notranslate"><span class="pre">worldXY</span> <span class="pre">/</span> <span class="pre">tileSize</span></code> plus half a texel, where the texel of a grid point has
+its centre, so the surface drawn over a world point is the one the field
+reports there (<code class="docutils literal notranslate"><span class="pre">SurfaceHeight</span></code>), not one half a cell beside it. The sea is
+drawn at the time of the scene being rendered (<code class="docutils literal notranslate"><span class="pre">Scene::Time</span></code>, which
+<code class="docutils literal notranslate"><span class="pre">RenderUtil</span></code> sets from the state it applies), not at the latest time the
+simulation thread has reached, so a camera frame shows the sea of its own
+stamp. <code class="docutils literal notranslate"><span class="pre">drawn_surface_test</span></code> holds the drawn surface to the field: a depth
+camera looks down on a choppy sea and what it sees, frame after frame, is
+compared with the field at each frame’s time. It has to render, in software
+if there is no GPU, and is skipped when the camera gives no image.</p>
+</section>
+<section id="engine-agnostic-via-per-engine-gui-registrars">
+<h3>Engine-agnostic, via per-engine GUI registrars<a class="headerlink" href="#engine-agnostic-via-per-engine-gui-registrars" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">gz_waves_rendering</span></code> depends on <strong><code class="docutils literal notranslate"><span class="pre">gz_waves</span></code> only</strong> — no engine <code class="docutils literal notranslate"><span class="pre">find_package</span></code>,
+no engine link, no engine <code class="docutils literal notranslate"><span class="pre">&lt;depend&gt;</span></code> (N1). Its test brings a small wave
+field of its own, registered in the test, so the package needs no engine to
+be tested either. The factory registration that lets
+<code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code> rebuild an engine in the GUI lives in <strong>per-engine GUI plugins</strong>
+shipped by the provider packages. The <code class="docutils literal notranslate"><span class="pre">water_surface</span></code> model loads them in the
+<strong>same <code class="docutils literal notranslate"><span class="pre">&lt;visual&gt;</span></code></strong> as <code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code>:</p>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;plugin</span><span class="w"> </span><span class="na">filename=</span><span class="s">"gz-sim-water-visual-system"</span><span class="w"> </span><span class="na">name=</span><span class="s">"gz::sim::systems::WaterVisual"</span><span class="nt">&gt;</span><span class="w"> </span>…<span class="w"> </span><span class="nt">&lt;/plugin&gt;</span>
+<span class="nt">&lt;plugin</span><span class="w"> </span><span class="na">filename=</span><span class="s">"gz-sim-waves-gerstner-gui"</span><span class="w">  </span><span class="na">name=</span><span class="s">"gz::sim::systems::GerstnerWavesGui"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;plugin</span><span class="w"> </span><span class="na">filename=</span><span class="s">"gz-sim-waves-fft-gui"</span><span class="w">       </span><span class="na">name=</span><span class="s">"gz::sim::systems::FftWavesGui"</span><span class="nt">/&gt;</span>
+</pre></div>
+</div>
+<p>They <strong>must</strong> sit at the <code class="docutils literal notranslate"><span class="pre">&lt;visual&gt;</span></code> level: gz-sim’s GuiRunner loads SDF system
+plugins only at the visual level — model/link-level plugins never reach the GUI
+process (loading them there yields a flat/white ocean because the factory is
+never registered). One registrar per engine the world might select; adding an
+engine never edits the rendering package.</p>
+</section>
+<section id="ogre2-c-abi-bridge-n4">
+<h3>Ogre2 C-ABI bridge (N4)<a class="headerlink" href="#ogre2-c-abi-bridge-n4" title="Link to this heading"></a></h3>
+<p>All Ogre Next access is isolated in a <strong>separate</strong> <code class="docutils literal notranslate"><span class="pre">libwaves-ogre2-bridge.so</span></code>,
+loaded on demand via <code class="docutils literal notranslate"><span class="pre">dlopen</span></code>. Linking it directly would put
+<code class="docutils literal notranslate"><span class="pre">libgz-rendering-ogre2.so</span></code> in WaterVisual’s <code class="docutils literal notranslate"><span class="pre">DT_NEEDED</span></code>, which collides with
+gz-rendering’s own engine-plugin loader (same SONAME already in process ⇒ the
+engine never initializes and the GUI shows a default-material plane). The seam
+is a small C-ABI: <code class="docutils literal notranslate"><span class="pre">waves_ogre2_heightmap_create</span></code> / <code class="docutils literal notranslate"><span class="pre">_upload</span></code> / <code class="docutils literal notranslate"><span class="pre">_ready</span></code> /
+<code class="docutils literal notranslate"><span class="pre">_set_tex_filtering</span></code> / <code class="docutils literal notranslate"><span class="pre">_destroy</span></code>. <code class="docutils literal notranslate"><span class="pre">HeightMapTexture</span></code> (a pimpl) calls it; the
+bridge packs (η, Dx, Dy, foam) into an <code class="docutils literal notranslate"><span class="pre">RGBA32F</span></code> GPU texture bound to the
+material’s <code class="docutils literal notranslate"><span class="pre">heightMap</span></code> sampler.</p>
+</section>
+<section id="targets-model-world">
+<h3>Targets, model, world<a class="headerlink" href="#targets-model-world" title="Link to this heading"></a></h3>
+<p>CMake builds <code class="docutils literal notranslate"><span class="pre">waves-ogre2-bridge</span></code> and <code class="docutils literal notranslate"><span class="pre">gz-sim-water-visual-system</span></code> (the latter
+links <code class="docutils literal notranslate"><span class="pre">${CMAKE_DL_LIBS}</span></code>, not the bridge), and probes the Ogre Next header path
+to match the resolved <code class="docutils literal notranslate"><span class="pre">gz-rendering::ogre2</span></code>. The <code class="docutils literal notranslate"><span class="pre">water_surface</span></code> model ships the
+mesh (<code class="docutils literal notranslate"><span class="pre">water.dae</span></code>), the shaders (<code class="docutils literal notranslate"><span class="pre">fft_water_vs_330.glsl</span></code>, <code class="docutils literal notranslate"><span class="pre">water_fs_330.glsl</span></code>),
+and the normal/skybox textures. <code class="docutils literal notranslate"><span class="pre">kai_gazebo/worlds/open_water.sdf</span></code> is wired as a
+self-contained ocean so <code class="docutils literal notranslate"><span class="pre">ros2</span> <span class="pre">launch</span> <span class="pre">kai_bringup</span> <span class="pre">simulation.launch.xml</span></code> renders
+moving waves with no extra setup (R3, R7).</p>
+</section>
+</section>
+<section id="fft-engine-gz-waves-provider-fft">
+<span id="fft-engine-gz_waves_provider_fft"></span><h2>FFT engine (<code class="docutils literal notranslate"><span class="pre">gz_waves_provider_fft</span></code>)<a class="headerlink" href="#fft-engine-gz-waves-provider-fft" title="Link to this heading"></a></h2>
+<section id="engine-system">
+<span id="engine--system"></span><h3>Engine + system<a class="headerlink" href="#engine-system" title="Link to this heading"></a></h3>
+<p><strong>Kai vs. Ehukai.</strong> For the FFT engine the external <strong>Ehukai</strong> library
+owns the wave-field <em>generation</em> across all five WFE choices: the inverse
+transform (IFFT), the spectra/spreading/dispersion models, the random amplitude
+and uniform phase sampling (with an evenly spaced frequency grid), and the
+horizontal-displacement (Gerstner “chop”) kinematics. Kai’s <code class="docutils literal notranslate"><span class="pre">gz_waves_provider_fft</span></code> is a <strong>thin wrapper</strong>: it configures
+Ehukai from the <code class="docutils literal notranslate"><span class="pre">&lt;wave&gt;</span></code> recipe, samples the grid, computes particle
+velocity by finite difference (below), calibrates RMS to the target <code class="docutils literal notranslate"><span class="pre">Hs</span></code>, and
+exposes the result through <code class="docutils literal notranslate"><span class="pre">Field()</span></code>/<code class="docutils literal notranslate"><span class="pre">Elevation()</span></code>. The contrast with the
+in-repo Gerstner engine, whose kinematics live in Kai, is deliberate, and
+illustrates that the <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> boundary lets an engine externalize as much or
+as little of the generation as it likes.</p>
+<ul class="simple">
+<li><p><strong>Engine</strong> <code class="docutils literal notranslate"><span class="pre">FFTWaveSimulation</span></code> (<code class="docutils literal notranslate"><span class="pre">MakeFFTWaveField()</span></code>): an inverse-FFT of an
+empirically-modeled directional spectrum from the external <strong>Ehukai</strong>
+library (Horvath 2015, Apache-2.0). <code class="docutils literal notranslate"><span class="pre">Update</span></code> propagates the spectrum and runs
+the IFFT once per tick (cached by time, so multiple consumers share one FFT);
+output is calibrated so the RMS matches the Pierson–Moskowitz <code class="docutils literal notranslate"><span class="pre">Hs</span></code>. Periodic
+over <code class="docutils literal notranslate"><span class="pre">tileSize</span></code>; <code class="docutils literal notranslate"><span class="pre">Elevation</span></code> bilinearly samples the grid; <code class="docutils literal notranslate"><span class="pre">Field()</span></code> exposes
+height + x/y displacement + a folding (foam) metric.</p></li>
+<li><p><strong>Grid layout.</strong> Ehukai pads each of its grids with a wrapped border, N + 1
+cells per row, and runs x along a row. <code class="docutils literal notranslate"><span class="pre">TileView</span></code> reads the N×N tile with
+Ehukai’s own row length and transposes it, so cell (i, j) of our grids is
+the water at (i·L/N, j·L/N) and the waves run along +x, Ehukai’s wind.
+Every copy out of Ehukai goes through it.</p></li>
+<li><p><strong>Prepared ahead.</strong> <code class="docutils literal notranslate"><span class="pre">Prepare</span></code> propagates the hinted time on a worker
+thread, in a TBB arena of at most four threads so the physics thread’s core
+is left alone, into a working set of its own. <code class="docutils literal notranslate"><span class="pre">Update</span></code> takes that result
+only for exactly that time, waiting if it is not done, and computes as ever
+for any other, so the field is bit for bit the synchronous one. The worker
+starts on the first hint; <code class="docutils literal notranslate"><span class="pre">SetParameters</span></code> rebuilds the state and joins it.
+The copy of the engine in the GUI is never hinted.</p></li>
+<li><p><strong>Foam on request.</strong> The folding metric takes three of the six inverse
+transforms, and only the renderer reads it. <code class="docutils literal notranslate"><span class="pre">Update</span></code>, synchronous or
+prepared ahead, propagates without it (Ehukai’s <code class="docutils literal notranslate"><span class="pre">propagate(...,</span> <span class="pre">false)</span></code>),
+and the first <code class="docutils literal notranslate"><span class="pre">Jacobian()</span></code> or <code class="docutils literal notranslate"><span class="pre">Foam()</span></code> after an update runs
+<code class="docutils literal notranslate"><span class="pre">propagateMinE</span></code> for that time, on the caller’s thread, into the live grid.
+A server world never computes foam. Like the velocity, it fills a grid on
+the caller’s thread, so <code class="docutils literal notranslate"><span class="pre">Jacobian()</span></code> is not safe from two threads at once.
+Needs Ehukai 0.0.4.</p></li>
+<li><p><strong>Particle velocity</strong> is computed by <strong>time finite-difference</strong>: Ehukai
+exposes no analytic velocity field, so a scratch state is propagated a small
+<code class="docutils literal notranslate"><span class="pre">dt</span></code> ahead and the displacement grids differenced (∂Dx/∂t, ∂Dy/∂t, ∂η/∂t).
+This happens <strong>lazily</strong>, on the first <code class="docutils literal notranslate"><span class="pre">ParticleVelocity</span></code> call after an
+<code class="docutils literal notranslate"><span class="pre">Update</span></code> — the extra propagation roughly doubles the per-tick cost, so
+consumers that never query velocity (the renderer reads <code class="docutils literal notranslate"><span class="pre">Field()</span></code> only)
+never pay it.</p></li>
+<li><p><strong>Selectable spectral models</strong> (SDF string → Ehukai enum): spectrum
+<code class="docutils literal notranslate"><span class="pre">pms</span></code>/<code class="docutils literal notranslate"><span class="pre">pm</span></code>, <code class="docutils literal notranslate"><span class="pre">jonswap</span></code>, <code class="docutils literal notranslate"><span class="pre">tma</span></code>; spreading <code class="docutils literal notranslate"><span class="pre">poscos2</span></code>/<code class="docutils literal notranslate"><span class="pre">poscossqr</span></code>, <code class="docutils literal notranslate"><span class="pre">mitsuyasu</span></code>,
+<code class="docutils literal notranslate"><span class="pre">hasselmann</span></code>, <code class="docutils literal notranslate"><span class="pre">donelanbanner</span></code>/<code class="docutils literal notranslate"><span class="pre">donelan</span></code>; dispersion <code class="docutils literal notranslate"><span class="pre">deep</span></code>,
+<code class="docutils literal notranslate"><span class="pre">finite</span></code>/<code class="docutils literal notranslate"><span class="pre">finite_depth</span></code>, <code class="docutils literal notranslate"><span class="pre">capillary</span></code>. A smooth band-pass (or notch) filter is
+enabled by the <code class="docutils literal notranslate"><span class="pre">&lt;filter_*&gt;</span></code> wavelength parameters.</p></li>
+<li><p><strong>Source system</strong> <code class="docutils literal notranslate"><span class="pre">gz-sim-waves-fft-system</span></code> (<code class="docutils literal notranslate"><span class="pre">FftWaves</span> <span class="pre">:</span> <span class="pre">WavesSystemBase</span></code>):
+<code class="docutils literal notranslate"><span class="pre">EngineToken()</span></code> ⇒ <code class="docutils literal notranslate"><span class="pre">&quot;fft&quot;</span></code>. Its doc block carries the full FFT SDF table and the
+<code class="docutils literal notranslate"><span class="pre">&lt;sea_state&gt;</span></code> precedence section. Note <code class="docutils literal notranslate"><span class="pre">&lt;direction&gt;</span></code> is parsed
+but not yet applied (Ehukai assumes wind along +X).</p></li>
+<li><p><em>Tests:</em> <code class="docutils literal notranslate"><span class="pre">fft_test.cc</span></code> covers finiteness/bounds, ramp-up, foam from the
+Jacobian, band-pass reshaping, spectrum selection, time evolution, <code class="docutils literal notranslate"><span class="pre">Field()</span></code>
+views, determinism vs. seed, periodicity, unit normals, particle velocity,
+sea-state Hs, the grid layout (the tile is not sheared, the waves travel
+downwind, and the chop, the folding and the water’s velocity sit where the
+height puts them), that a prepared update is the synchronous one, whether
+the hint was right, wrong, repeated, replaced or overtaken by a
+reconfigure, and that foam comes on request, once per update, the same
+through <code class="docutils literal notranslate"><span class="pre">Jacobian()</span></code> and <code class="docutils literal notranslate"><span class="pre">Foam()</span></code>, after a prepared update and after a
+reconfigure.</p></li>
+</ul>
+</section>
+<section id="gui-registrar-pattern-per-engine">
+<h3>GUI registrar pattern (per engine)<a class="headerlink" href="#gui-registrar-pattern-per-engine" title="Link to this heading"></a></h3>
+<p>A GUI registrar (<code class="docutils literal notranslate"><span class="pre">gz-sim-waves-&lt;engine&gt;-gui</span></code>) is a <strong>bare <code class="docutils literal notranslate"><span class="pre">System</span></code> with no
+<code class="docutils literal notranslate"><span class="pre">ISystem</span></code> interface and no SDF</strong>. It registers its factory from a <strong>file-scope
+static initializer</strong> that runs the moment the GUI <code class="docutils literal notranslate"><span class="pre">dlopen</span></code>s the library:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">namespace</span><span class="w"> </span><span class="p">{</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">kFftGuiRegistered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]{</span>
+<span class="w">  </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">waves</span><span class="o">::</span><span class="n">RegisterWaveEngineFactory</span><span class="p">(</span><span class="s">"fft"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">waves</span><span class="o">::</span><span class="n">MakeFFTWaveField</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="p">}();</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace</span>
+<span class="n">GZ_ADD_PLUGIN</span><span class="p">(</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::</span><span class="n">FftWavesGui</span><span class="p">,</span><span class="w"> </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">System</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The empty <code class="docutils literal notranslate"><span class="pre">System</span></code> body exists only so gz-sim has a plugin to load (which
+triggers the <code class="docutils literal notranslate"><span class="pre">dlopen</span></code>). Carrying no <code class="docutils literal notranslate"><span class="pre">Configure</span></code>/SDF deliberately avoids gz-sim’s
+empty-plugin SDF re-parse warning.</p>
+</section>
+<section id="ehukai-dependency">
+<h3>Ehukai dependency<a class="headerlink" href="#ehukai-dependency" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">gz_waves_provider_fft</span></code> does <code class="docutils literal notranslate"><span class="pre">find_package(ehukai</span> <span class="pre">REQUIRED)</span></code> and links
+<code class="docutils literal notranslate"><span class="pre">ehukai::ehukai</span></code> (pulling in Eigen3 / TBB / Imath). Ehukai is an
+external package (built from <code class="docutils literal notranslate"><span class="pre">HonuRobotics/ehukai</span></code> as a peer in the workspace,
+not vendored). <code class="docutils literal notranslate"><span class="pre">package.xml</span></code> declares it, so colcon builds it first and rosdep
+skips its key, which would install Lyrical’s older <code class="docutils literal notranslate"><span class="pre">ros-lyrical-ehukai</span></code>. It also
+lists the rosdep keys of Ehukai’s system deps (<code class="docutils literal notranslate"><span class="pre">tbb</span></code>, and <code class="docutils literal notranslate"><span class="pre">libopenexr-dev</span></code> for
+Imath).</p>
+</section>
+</section>
+<section id="cross-cutting-design-decisions-rationale">
+<h2>Cross-cutting design decisions (rationale)<a class="headerlink" href="#cross-cutting-design-decisions-rationale" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Decision</p></th>
+<th class="head"><p>Why</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>One ECM component as the only coupling.</strong></p></td>
+<td><p>Producers and consumers never link each other; the field is shared and consistent (R2, N1).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Recipe-only serialization; engine never replicated.</strong></p></td>
+<td><p>The engine is process-local state; replicating a recipe + rebuilding via the registry keeps consumers engine-agnostic and decouples server/GUI (N1, N3, R6).</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Token → factory registry.</strong></p></td>
+<td><p>Lets the renderer build an engine it does not link; new engines self-register (N1).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Per-engine GUI registrar at the <code class="docutils literal notranslate"><span class="pre">&lt;visual&gt;</span></code> level.</strong></p></td>
+<td><p>The renderer stays core-only; the engine dependency lives in the registrar. Visual-level is the only level the GuiRunner loads systems at.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>WaterVisual owns a private engine.</strong></p></td>
+<td><p>The component’s engine is shared/multi-threaded in the GUI; a private, mutex-guarded instance removes the render-vs-ECM race (N2).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Ogre behind a dlopen’d C-ABI.</strong></p></td>
+<td><p>Keeps <code class="docutils literal notranslate"><span class="pre">libgz-rendering-ogre2</span></code> out of WaterVisual’s <code class="docutils literal notranslate"><span class="pre">DT_NEEDED</span></code> so gz-rendering’s own engine loader still works (N4).</p></td>
+</tr>
+<tr class="row-even"><td><p><strong><code class="docutils literal notranslate"><span class="pre">Eval</span></code> free functions, null-safe.</strong></p></td>
+<td><p>Consumers never touch <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code>; pre-field ticks degrade to still water (N3).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Gerstner wave-vector quantization.</strong></p></td>
+<td><p>Makes every component periodic over the tile ⇒ seamless tiling (N5).</p></td>
+</tr>
+<tr class="row-even"><td><p><strong><code class="docutils literal notranslate"><span class="pre">generation</span></code> counter.</strong></p></td>
+<td><p>Cheap change detection so consumers rebuild only on actual reconfiguration.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong><code class="docutils literal notranslate"><span class="pre">WavesSystemBase</span></code> holds the plumbing.</strong></p></td>
+<td><p>Each engine’s source plugin is two small overrides; the SDF parse + service + throttle live once.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading"></a></h2>
+<p>A world loads <strong>one</strong> source system, which picks the engine. The <code class="docutils literal notranslate"><span class="pre">water_surface</span></code> model already loads a GUI registrar for each engine, so whichever one the world selects renders. <code class="docutils literal notranslate"><span class="pre">open_water.sdf</span></code> has the Gerstner engine as a commented <code class="docutils literal notranslate"><span class="pre">&lt;plugin&gt;</span></code> block.</p>
+<p>At run time, <code class="docutils literal notranslate"><span class="pre">/world/&lt;name&gt;/wave/set_parameters</span></code> takes any of the parameter names as keys. The change bumps <code class="docutils literal notranslate"><span class="pre">generation</span></code>, and consumers, <code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code> included, rebuild on their own.</p>
+<p>The markup and the main settings are in <a class="reference internal" href="../reference/plugins/waves.html"><span class="std std-doc">Waves</span></a> in the Reference.</p>
+</section>
+<section id="how-to-contribute-a-new-wave-field-engine">
+<h2>How to contribute a new wave field engine<a class="headerlink" href="#how-to-contribute-a-new-wave-field-engine" title="Link to this heading"></a></h2>
+<p>A new wave field engine is a fresh <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> implementation. The renderer,
+the buoyancy consumer, and the core need <strong>zero
+changes</strong> — you add one self-contained provider package, mirroring
+<code class="docutils literal notranslate"><span class="pre">gz_waves_provider_gerstner</span></code> (the deliberately-minimal template). The same
+package contributes its server source plugin, its GUI registrar, and its world
+wiring.</p>
+<section id="create-the-package">
+<h3>Create the package<a class="headerlink" href="#create-the-package" title="Link to this heading"></a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">gz_waves_provider_</span><span class="o">&lt;</span><span class="n">name</span><span class="o">&gt;/</span>
+  <span class="n">CMakeLists</span><span class="o">.</span><span class="n">txt</span>
+  <span class="n">package</span><span class="o">.</span><span class="n">xml</span>
+  <span class="n">include</span><span class="o">/</span><span class="n">gz</span><span class="o">/</span><span class="n">sim</span><span class="o">/</span><span class="n">waves</span><span class="o">/&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WaveSimulation</span><span class="o">.</span><span class="n">hh</span>
+  <span class="n">src</span><span class="o">/&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WaveSimulation</span><span class="o">.</span><span class="n">cc</span>     <span class="c1"># the IWaveField engine + factory</span>
+  <span class="n">src</span><span class="o">/&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WavesSystem</span><span class="o">.</span><span class="n">cc</span>        <span class="c1"># gz-sim-waves-&lt;name&gt;-system  (server source)</span>
+  <span class="n">src</span><span class="o">/&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WavesGui</span><span class="o">.</span><span class="n">cc</span>           <span class="c1"># gz-sim-waves-&lt;name&gt;-gui      (GUI registrar)</span>
+  <span class="n">test</span><span class="o">/&lt;</span><span class="n">name</span><span class="o">&gt;</span><span class="n">_test</span><span class="o">.</span><span class="n">cc</span>
+</pre></div>
+</div>
+<p>Use the Honu Robotics Apache-2.0 header on every file.</p>
+</section>
+<section id="implement-iwavefield-a-factory">
+<span id="implement-iwavefield--a-factory"></span><h3>Implement <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> + a factory<a class="headerlink" href="#implement-iwavefield-a-factory" title="Link to this heading"></a></h3>
+<p>Subclass <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> (<code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&quot;gz/sim/waves/WaveSimulation.hh&quot;</span></code>) and implement
+<code class="docutils literal notranslate"><span class="pre">Elevation</span></code>, <code class="docutils literal notranslate"><span class="pre">ParticleVelocity</span></code>, <code class="docutils literal notranslate"><span class="pre">Normal</span></code>, <code class="docutils literal notranslate"><span class="pre">Jacobian</span></code>, <code class="docutils literal notranslate"><span class="pre">SetParameters</span></code>, <code class="docutils literal notranslate"><span class="pre">Kind()</span></code>
+(return your token), and — to be renderable — <code class="docutils literal notranslate"><span class="pre">Update</span></code> + <code class="docutils literal notranslate"><span class="pre">Field()</span></code>. To render,
+<code class="docutils literal notranslate"><span class="pre">SetParameters</span></code> should allocate column-major N×N buffers and bind them into a
+<code class="docutils literal notranslate"><span class="pre">WaveField2D</span> <span class="pre">field_</span></code>; <code class="docutils literal notranslate"><span class="pre">Update</span></code> fills them for the given time; <code class="docutils literal notranslate"><span class="pre">Field()</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">&amp;field_</span></code>. <code class="docutils literal notranslate"><span class="pre">Prepare</span></code> is optional: the source system hints the time of the
+next <code class="docutils literal notranslate"><span class="pre">Update</span></code> through it, and an engine that wants to compute that update ahead
+may; leave the no-op default otherwise. Read whatever subset of
+<code class="docutils literal notranslate"><span class="pre">WaveParameters</span></code> you need (apply <code class="docutils literal notranslate"><span class="pre">WithSeaState</span></code>/<code class="docutils literal notranslate"><span class="pre">StartupRamp</span></code> for consistent
+sea-state and ramp behavior). Export the factory:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">IWaveField</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Make</span><span class="o">&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WaveField</span><span class="p">();</span><span class="w">   </span><span class="c1">// default-constructed engine</span>
+</pre></div>
+</div>
+</section>
+<section id="source-system-server">
+<h3>Source system (server)<a class="headerlink" href="#source-system-server" title="Link to this heading"></a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"gz/sim/systems/WavesSystemBase.hh"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"gz/sim/waves/&lt;Name&gt;WaveSimulation.hh"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;gz/plugin/Register.hh&gt;</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="nn">gz</span><span class="o">::</span><span class="nn">sim</span><span class="o">::</span><span class="nn">systems</span><span class="w"> </span><span class="p">{</span>
+<span class="k">class</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">Waves</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">WavesSystemBase</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// Documentation inherited</span>
+<span class="w">  </span><span class="k">protected</span><span class="o">:</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="w"> </span><span class="n">EngineToken</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"&lt;name&gt;"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// Documentation inherited. The base registers it under the token on the</span>
+<span class="w">  </span><span class="c1">// server, so nothing else is needed there: a consumer that builds its own</span>
+<span class="w">  </span><span class="c1">// engine from the recipe finds it.</span>
+<span class="w">  </span><span class="k">protected</span><span class="o">:</span><span class="w"> </span><span class="n">waves</span><span class="o">::</span><span class="n">WaveEngineFactory</span><span class="w"> </span><span class="n">EngineFactory</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">override</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">&amp;</span><span class="n">waves</span><span class="o">::</span><span class="n">Make</span><span class="o">&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WaveField</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">};</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace gz::sim::systems</span>
+<span class="n">GZ_ADD_PLUGIN</span><span class="p">(</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">Waves</span><span class="p">,</span><span class="w"> </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">System</span><span class="p">,</span>
+<span class="w">              </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">Waves</span><span class="o">::</span><span class="n">ISystemConfigure</span><span class="p">,</span>
+<span class="w">              </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">Waves</span><span class="o">::</span><span class="n">ISystemPreUpdate</span><span class="p">,</span>
+<span class="w">              </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">Waves</span><span class="o">::</span><span class="n">ISystemReset</span><span class="p">)</span>
+<span class="n">GZ_ADD_PLUGIN_ALIAS</span><span class="p">(</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">Waves</span><span class="p">,</span><span class="w"> </span><span class="s">"gz::sim::systems::&lt;Name&gt;Waves"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Document your SDF parameter surface in the class doc comment (and the
+<code class="docutils literal notranslate"><span class="pre">&lt;sea_state&gt;</span></code> precedence note), the way the FFT/Gerstner systems do.</p>
+</section>
+<section id="gui-registrar">
+<h3>GUI registrar<a class="headerlink" href="#gui-registrar" title="Link to this heading"></a></h3>
+<p>A bare <code class="docutils literal notranslate"><span class="pre">System</span></code>, <strong>no</strong> <code class="docutils literal notranslate"><span class="pre">ISystem</span></code>, <strong>no</strong> SDF; register the factory from a
+file-scope static initializer (so it runs at <code class="docutils literal notranslate"><span class="pre">dlopen</span></code>):</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"gz/sim/System.hh"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"gz/sim/waves/&lt;Name&gt;WaveSimulation.hh"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">"gz/sim/waves/WaveSimulation.hh"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;gz/plugin/Register.hh&gt;</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="nn">gz</span><span class="o">::</span><span class="nn">sim</span><span class="o">::</span><span class="nn">systems</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="o">&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WavesGui</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">public</span><span class="w"> </span><span class="n">System</span><span class="w"> </span><span class="p">{};</span><span class="w"> </span><span class="p">}</span>
+<span class="k">namespace</span><span class="w"> </span><span class="p">{</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">k</span><span class="o">&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">GuiRegistered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]{</span>
+<span class="w">  </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">waves</span><span class="o">::</span><span class="n">RegisterWaveEngineFactory</span><span class="p">(</span>
+<span class="w">      </span><span class="s">"&lt;name&gt;"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">waves</span><span class="o">::</span><span class="n">Make</span><span class="o">&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WaveField</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="p">}();</span>
+<span class="p">}</span><span class="w">  </span><span class="c1">// namespace</span>
+<span class="n">GZ_ADD_PLUGIN</span><span class="p">(</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WavesGui</span><span class="p">,</span><span class="w"> </span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">System</span><span class="p">)</span>
+<span class="n">GZ_ADD_PLUGIN_ALIAS</span><span class="p">(</span><span class="n">gz</span><span class="o">::</span><span class="n">sim</span><span class="o">::</span><span class="n">systems</span><span class="o">::&lt;</span><span class="n">Name</span><span class="o">&gt;</span><span class="n">WavesGui</span><span class="p">,</span><span class="w"> </span><span class="s">"gz::sim::systems::&lt;Name&gt;WavesGui"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="cmake-package-xml-mirror-gerstner">
+<span id="cmake--packagexml-mirror-gerstner"></span><h3>CMake + package.xml (mirror Gerstner)<a class="headerlink" href="#cmake-package-xml-mirror-gerstner" title="Link to this heading"></a></h3>
+<p>Build <strong>three</strong> libraries — the engine (exported, no <code class="docutils literal notranslate"><span class="pre">GZ_ADD_PLUGIN</span></code>), the
+<code class="docutils literal notranslate"><span class="pre">-system</span></code> plugin, and the <code class="docutils literal notranslate"><span class="pre">-gui</span></code> plugin — each linking
+<code class="docutils literal notranslate"><span class="pre">gz_waves::gz_waves</span> <span class="pre">gz-waves-provider-&lt;name&gt;</span> <span class="pre">gz-sim::core</span> <span class="pre">gz-plugin::register</span></code>
+(the engine links its own math deps PUBLIC). <code class="docutils literal notranslate"><span class="pre">package.xml</span></code> depends on
+<code class="docutils literal notranslate"><span class="pre">gz_waves</span></code>, <code class="docutils literal notranslate"><span class="pre">gz_sim_vendor</span></code>, <code class="docutils literal notranslate"><span class="pre">gz_plugin_vendor</span></code> (+ any math/3rd-party deps your
+engine needs). See <code class="docutils literal notranslate"><span class="pre">gz_waves_provider_gerstner/CMakeLists.txt</span></code> verbatim as the
+template — copy it and rename.</p>
+</section>
+<section id="tests">
+<h3>Tests<a class="headerlink" href="#tests" title="Link to this heading"></a></h3>
+<p>Add <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;_test.cc</span></code>: link <code class="docutils literal notranslate"><span class="pre">gz_waves::gz_waves</span></code> + your engine library, and check
+the registry route (<code class="docutils literal notranslate"><span class="pre">CreateWaveSimulation(&quot;&lt;name&gt;&quot;,</span> <span class="pre">…)</span></code> → <code class="docutils literal notranslate"><span class="pre">Kind()</span> <span class="pre">==</span> <span class="pre">&quot;&lt;name&gt;&quot;</span></code>),
+<code class="docutils literal notranslate"><span class="pre">SetParameters</span></code>/sampling, serialization round-trip, and any engine-specific math.</p>
+</section>
+<section id="wire-it-into-a-world">
+<h3>Wire it into a world<a class="headerlink" href="#wire-it-into-a-world" title="Link to this heading"></a></h3>
+<p>Add the GUI registrar next to <code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code> in the <code class="docutils literal notranslate"><span class="pre">water_surface</span></code> model’s
+<code class="docutils literal notranslate"><span class="pre">&lt;visual&gt;</span></code> (so the renderer can rebuild it):</p>
+<div class="highlight-xml notranslate"><div class="highlight"><pre><span></span><span class="nt">&lt;plugin</span><span class="w"> </span><span class="na">filename=</span><span class="s">"gz-sim-waves-&lt;name&gt;-gui"</span><span class="w"> </span><span class="na">name=</span><span class="s">"gz::sim::systems::&lt;Name&gt;WavesGui"</span><span class="nt">/&gt;</span>
+</pre></div>
+</div>
+<p>Select it in the world by loading <code class="docutils literal notranslate"><span class="pre">gz-sim-waves-&lt;name&gt;-system</span></code> as the wave
+source. Done — <code class="docutils literal notranslate"><span class="pre">WaterVisual</span></code>, buoyancy, and the core are untouched.</p>
+</section>
+<section id="checklist">
+<h3>Checklist<a class="headerlink" href="#checklist" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>[ ] <code class="docutils literal notranslate"><span class="pre">IWaveField</span></code> fully implemented; <code class="docutils literal notranslate"><span class="pre">Field()</span></code> returns a valid column-major,
+periodic grid (if renderable).</p></li>
+<li><p>[ ] <code class="docutils literal notranslate"><span class="pre">Make&lt;Name&gt;WaveField()</span></code> exported; <code class="docutils literal notranslate"><span class="pre">Kind()</span></code>/<code class="docutils literal notranslate"><span class="pre">EngineToken()</span></code> agree on the token.</p></li>
+<li><p>[ ] Three libraries build; engine carries <strong>no</strong> <code class="docutils literal notranslate"><span class="pre">GZ_ADD_PLUGIN</span></code>.</p></li>
+<li><p>[ ] GUI registrar is interface-less + SDF-less (no re-parse warning).</p></li>
+<li><p>[ ] GUI registrar added to the <code class="docutils literal notranslate"><span class="pre">water_surface</span></code> <code class="docutils literal notranslate"><span class="pre">&lt;visual&gt;</span></code>.</p></li>
+<li><p>[ ] Tests pass; the engine renders in <code class="docutils literal notranslate"><span class="pre">gz</span> <span class="pre">sim</span> <span class="pre">-r</span></code> (waves move, seamless tiling).</p></li>
+<li><p>[ ] Gazebo house style: <code class="docutils literal notranslate"><span class="pre">_</span></code>-prefixed parameters, <code class="docutils literal notranslate"><span class="pre">//////</span></code> separators before
+each out-of-line definition/test, per-member access specifiers, Doxygen
+<code class="docutils literal notranslate"><span class="pre">\brief</span></code>/<code class="docutils literal notranslate"><span class="pre">\param</span></code>/<code class="docutils literal notranslate"><span class="pre">\return</span></code>, Honu Robotics copyright header.</p></li>
+</ul>
+</section>
+</section>
+<section id="id1">
+<span id="tests-1"></span><h2>Tests<a class="headerlink" href="#id1" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="../tutorials/setup.html"><span class="std std-doc">Set up the workspace</span></a> covers the build. A GPU is recommended for the GUI.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>colcon<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--packages-select<span class="w"> </span>gz_waves<span class="w"> </span>gz_waves_provider_gerstner<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>gz_waves_provider_fft<span class="w"> </span>gz_waves_rendering<span class="w"> </span>gz_waves_buoyancy
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">gz_waves_rendering</span></code> checks the drawn sea against the wave field through a depth camera, and is skipped when the camera gives no image.</p>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;direction&gt;</span></code> is parsed by the FFT system but not yet applied (Ehukai
+assumes wind along +X), so the FFT sea travels towards +x in every world.</p></li>
+<li><p>The FFT engine hands sim time to Ehukai in single precision (float
+API), so on multi-hour runs the float grid coarsens and gradually degrades
+the wave animation and the particle-velocity finite difference.</p></li>
+<li><p>Foam/whitecaps are effectively <strong>FFT-only</strong>. The renderer derives foam from
+the engine’s folding (Jacobian) metric; the analytic Gerstner engine’s
+Jacobian barely leaves 1.0, so it carries no usable folding signal and the
+shader’s foam pass is skipped for it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gz_waves_buoyancy</span></code> ships the <code class="docutils literal notranslate"><span class="pre">WaveBuoyancy</span></code> consumer: hydrostatic
+buoyancy under a plane fitted through the drawn surface around each marked
+shape (<code class="docutils literal notranslate"><span class="pre">Eval</span></code>’s <code class="docutils literal notranslate"><span class="pre">SurfaceHeight</span></code>, which undoes the horizontal displacement
+of the engine’s render grid), opt-in per world instead of the flat
+buoyancy. It reads the field at the source system’s <code class="docutils literal notranslate"><span class="pre">&lt;update_rate&gt;</span></code> and
+never advances it. It tags the world with the core’s <code class="docutils literal notranslate"><span class="pre">WaveCoupling</span></code> tag,
+and there <code class="docutils literal notranslate"><span class="pre">gz_hydrodynamics</span></code> damps against the waves’ water velocity too
+(<code class="docutils literal notranslate"><span class="pre">waves::WaterVelocity</span></code>, faded with depth). No <code class="docutils literal notranslate"><span class="pre">kai_gazebo</span></code> world runs it
+yet; the BlueBoat’s <code class="docutils literal notranslate"><span class="pre">blueboat_waves.sdf</span></code> does.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="sonar.html" class="btn btn-neutral float-left" title="Sonar simulation design" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="underwater-camera.html" class="btn btn-neutral float-right" title="Underwater camera design" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright Honu Robotics.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  
+<div class="rst-versions" data-toggle="rst-versions" role="note" aria-label="versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    <span class="fa fa-book"> Other Versions</span>
+    v: lyrical
+    <span class="fa fa-caret-down"></span>
+  </span>
+  <div class="rst-other-versions">
+    <dl id="honu-version-list">
+      <dt>Distributions</dt>
+      <dd><a href="/gz-maritime/lyrical/" data-version="lyrical">Lyrical</a></dd>
+    </dl>
+  </div>
+</div>
+<script>
+  (function () {
+    var current = "lyrical";
+    var base = "/gz-maritime/";
+
+    /* Keep the reader on the same page when switching versions; the
+       version root href stays as the fallback for pages a version lacks. */
+    function wire() {
+      document.querySelectorAll('.rst-other-versions a[data-version]').forEach(function (a) {
+        var target = a.getAttribute('data-version');
+        var path = window.location.pathname;
+        if (target !== current && path.indexOf('/' + current + '/') !== -1) {
+          a.href = path.replace('/' + current + '/', '/' + target + '/');
+        }
+      });
+    }
+
+    if (!window.fetch) { wire(); return; }
+
+    /* The deploy tool maintains versions.json at the site root; reading it
+       at runtime lets builds published before a new distribution existed
+       still offer it in the flyout. Offline or local preview builds fall
+       back to the build time list rendered above. */
+    fetch(base + 'versions.json', {cache: 'no-cache'}).then(function (response) {
+      if (!response.ok) { throw new Error(response.status); }
+      return response.json();
+    }).then(function (entries) {
+      var list = document.getElementById('honu-version-list');
+      if (!list || !entries.length) { return; }
+      list.querySelectorAll('dd').forEach(function (dd) { dd.remove(); });
+      entries.forEach(function (entry) {
+        var a = document.createElement('a');
+        a.href = entry.url;
+        a.setAttribute('data-version', entry.name);
+        a.textContent = entry.name.charAt(0).toUpperCase() + entry.name.slice(1);
+        var dd = document.createElement('dd');
+        dd.appendChild(a);
+        list.appendChild(dd);
+      });
+    }).catch(function () {}).finally(wire);
+  })();
+</script><script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
