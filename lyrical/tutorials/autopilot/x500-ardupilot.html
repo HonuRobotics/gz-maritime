@@ -1,0 +1,992 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fly the X500 with ArduPilot &mdash; Gz Maritime lyrical documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/honu.css?v=44af46ee" />
+
+  
+    <link rel="shortcut icon" href="../../_static/honu-robotics-favicon.svg"/>
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=46f74c5b"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Set up PX4 SITL" href="px4-setup.html" />
+    <link rel="prev" title="Dive the BlueROV2 with ArduSub" href="bluerov2-ardusub.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            Gz Maritime
+              <img src="../../_static/honu-robotics-white-logo.svg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../index.html">Home</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Tutorials: learning</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../setup.html">Set up the workspace</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../setup.html#minimum-requirements">Minimum requirements</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../setup.html#create-the-workspace">Create the workspace</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../setup.html#clone-the-source">Clone the source</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../setup.html#install-the-dependencies">Install the dependencies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../setup.html#colcon-build">Colcon Build</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../setup.html#option-the-drydock-container">Option: the drydock container</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../first-simulation.html">First simulation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#the-ocean-on-its-own">1. The ocean on its own</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#put-a-boat-on-it">2. Put a boat on it</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#drive-it">3. Drive it</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#look-at-it-in-rviz">4. Look at it in RViz</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#add-a-second-boat">5. Add a second boat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#make-waves">6. Make waves</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../first-simulation.html#next">Next</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../sensors/index.html">Sensors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../sensors/index.html#sonar">Sonar</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../sensors/index.html#acoustics">Acoustics</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../sensors/sonar-imaging.html">Imaging (forward-looking) sonar from the ROV</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/sonar-imaging.html#launch">Launch</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/sonar-imaging.html#watch-the-sonar">Watch the sonar</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/sonar-imaging.html#read-the-sonar-in-ros-2">Read the sonar in ROS 2</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/sonar-imaging.html#turn-the-rov">Turn the ROV</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../sensors/sonar-survey.html">USV survey examples: profiling and sidescan sonar</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/sonar-survey.html#part-1-single-pass-over-the-undulating-seabed-with-discrete-targets">Part 1: Single pass over the undulating seabed with discrete targets</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#launch">Launch</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#watch-the-sonars">Watch the sonars</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#drive-the-pass">Drive the pass</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#what-to-look-for">What to look for</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/sonar-survey.html#part-2-map-a-shipwreck">Part 2: Map a shipwreck</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#id1">Launch</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#survey-and-record">Survey and record</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#the-sidescan-mosaic">The sidescan mosaic</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../sensors/sonar-survey.html#the-soundings-as-a-point-cloud">The soundings as a point cloud</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../sensors/acoustic-pingers.html">Find an acoustic pinger</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/acoustic-pingers.html#run-the-demo">Run the demo</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/acoustic-pingers.html#see-them-in-the-gui">See them in the GUI</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/acoustic-pingers.html#put-a-pinger-in-a-world">Put a pinger in a world</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/acoustic-pingers.html#give-your-vehicle-a-receiver">Give your vehicle a receiver</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../sensors/acoustic-pingers.html#coming-from-vrx">Coming from VRX</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../environment/wind-and-current.html">Change and see the wind and the current</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#steer-them-by-hand">Steer them by hand</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#set-them-exactly">Set them exactly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#see-them">See them</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#what-each-vehicle-meets">What each vehicle meets</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#wind-socks">Wind socks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#scenarios-and-the-demo">Scenarios and the demo</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../environment/wind-and-current.html#in-your-own-world">In your own world</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../worlds/index.html">Worlds and fleets</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../worlds/site-worlds.html">Sail the competition sites</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/site-worlds.html#sydney-international-regatta-centre">Sydney International Regatta Centre</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/site-worlds.html#nathan-benderson-park">Nathan Benderson Park</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/site-worlds.html#sand-island">Sand Island</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/site-worlds.html#la-spezia">La Spezia</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/site-worlds.html#marina-bay">Marina Bay</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../worlds/site-worlds.html#robotx-2026">RobotX 2026</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/site-worlds.html#what-to-know">What to know</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../worlds/aquatic-centre.html">Dive in the aquatic centre</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/aquatic-centre.html#what-to-know">What to know</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../worlds/several-vehicles.html">Several vehicles on one ocean</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#bring-it-up">1. Bring it up</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#one-name-each">2. One name each</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#read-a-sensor">3. Read a sensor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#command-an-actuator">4. Command an actuator</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#drive-one-with-a-gamepad">5. Drive one with a gamepad</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#add-a-second-boat">6. Add a second boat</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#change-the-sea">7. Change the sea</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#what-to-know">What to know</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#the-blueboat-and-bluerov2-names-topics-and-several-simulations">The BlueBoat and BlueROV2: names, topics and several simulations</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../worlds/several-vehicles.html#one-name-per-instance">One name per instance</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../worlds/several-vehicles.html#topic-overrides-under-the-name">Topic overrides under the name</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../worlds/several-vehicles.html#a-second-instance-in-the-same-world">A second instance in the same world</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../worlds/several-vehicles.html#several-simulations">Several simulations</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../worlds/several-vehicles.html#several-x500s">Several X500s</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../own-vehicle/index.html">Your own vehicle</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#who-does-what">Who does what</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#the-path">The path</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../own-vehicle/index.html#why-the-urdf-comes-first">Why the URDF comes first</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#how-a-vehicle-floats">How a vehicle floats</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#what-the-gazebo-maritime-tutorials-cover">What the Gazebo maritime tutorials cover</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#waves-and-physics-today">Waves and physics today</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#already-have-a-model">Already have a model?</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../own-vehicle/index.html#the-steps">The steps</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../own-vehicle/vehicle-description.html">Describe the vehicle</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#put-the-origin-on-the-waterline">Put the origin on the waterline</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#work-out-the-draft">Work out the draft</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#collision-shapes-are-for-contact">Collision shapes are for contact</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#mass-and-inertia">Mass and inertia</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#propellers">Propellers</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#sensor-frames">Sensor frames</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#no-instance-name-no-gazebo">No instance name, no Gazebo</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#check-it">Check it</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/vehicle-description.html#build-it">Build it</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../own-vehicle/gazebo-composition.html">Compose the Gazebo model</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#the-wrapper">The wrapper</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#what-survives-the-conversion">What survives the conversion</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#mark-the-collisions-that-displace">Mark the collisions that displace</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#thrusters">Thrusters</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#hydrodynamic-damping">Hydrodynamic damping</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#added-mass">Added mass</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#sensors">Sensors</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#joint-states">Joint states</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#build-it">Build it</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/gazebo-composition.html#marking-from-a-urdf">Marking from a URDF</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html">Spawn and drive</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#the-simulation-part">The simulation part</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#spawn-an-instance">Spawn an instance</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#your-sim-launch-xml">Your <code class="docutils literal notranslate"><span class="pre">sim.launch.xml</span></code></a></li>
+<li class="toctree-l6"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#one-name-per-instance">One name per instance</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#what-the-launch-needs-from-a-vehicle">What the launch needs from a vehicle</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#the-bridge-configuration">The bridge configuration</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#drive">Drive</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#change-the-sea-while-it-runs">Change the sea while it runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#several-vehicles">Several vehicles</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../own-vehicle/spawn-and-drive.html#other-vehicles">Other vehicles</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../own-vehicle/sensors.html">Add sensors</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/sensors.html#what-the-world-provides">What the world provides</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/sensors.html#the-pattern">The pattern</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/sensors.html#a-camera">A camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/sensors.html#an-underwater-camera">An underwater camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/sensors.html#check-a-sensor">Check a sensor</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../own-vehicle/accessories.html">Mount an accessory on a vehicle</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/accessories.html#an-accessory-is-a-model">An accessory is a model</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/accessories.html#say-what-goes-where">Say what goes where</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/accessories.html#what-you-get">What you get</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../own-vehicle/accessories.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Autopilots</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="index.html#ardupilot">ArduPilot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="index.html#px4">PX4</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="index.html#missions">Missions</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="ardupilot-setup.html">Set up ArduPilot SITL</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#install">Install</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="ardupilot-setup.html#source-repo-clones">Source repo clones</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#build-the-gazebo-plugin">Build the Gazebo plugin</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#build-the-ardupilot-firmware">Build the ArduPilot firmware</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="ardupilot-setup.html#verify-the-python-environment-optional">Verify the Python environment (optional)</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#environment">Environment</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#smoke-test-iris-uav">Smoke test - Iris UAV</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#troubleshooting">Troubleshooting</a></li>
+<li class="toctree-l5"><a class="reference internal" href="ardupilot-setup.html#reference">Reference</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="ardupilot-setup.html#why-a-venv">Why a venv, and why not to skip it</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="blueboat-ardurover.html">Drive the BlueBoat with ArduRover</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="blueboat-ardurover.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="blueboat-ardurover.html#steps">Steps</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="blueboat-ardurover.html#verify-that-the-boat-drives-in-the-correct-directions-and-polarity">Verify that the boat drives in the correct directions and polarity.</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="bluerov2-ardusub.html">Dive the BlueROV2 with ArduSub</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="bluerov2-ardusub.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="bluerov2-ardusub.html#steps">Steps</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="bluerov2-ardusub.html#the-simulation">The simulation</a></li>
+<li class="toctree-l6"><a class="reference internal" href="bluerov2-ardusub.html#the-autopilot-sitl">The autopilot (SITL)</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="bluerov2-ardusub.html#verification-teleop-via-the-autopilot">Verification - teleop via the autopilot</a></li>
+</ul>
+</li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Fly the X500 with ArduPilot</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#steps">Steps</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#with-a-ground-station">With a ground station</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#things-to-know">Things to know</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#what-ardupilot-sitl-py-does">What <code class="docutils literal notranslate"><span class="pre">ardupilot_sitl.py</span></code> does</a></li>
+<li class="toctree-l5"><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="px4-setup.html">Set up PX4 SITL</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#what-gets-installed">What gets installed</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#get-the-sources">Get the sources</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#the-python-environment">The Python environment</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#turn-on-the-ros-2-link-for-lyrical">Turn on the ROS 2 link for Lyrical</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#build">Build</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#environment">Environment</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#check-it">Check it</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#troubleshooting">Troubleshooting</a></li>
+<li class="toctree-l5"><a class="reference internal" href="px4-setup.html#reference">Reference</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="px4-setup.html#why-this-release">Why this release</a></li>
+<li class="toctree-l6"><a class="reference internal" href="px4-setup.html#why-a-line-in-a-board-file">Why a line in a board file</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="x500-px4.html">Fly the X500 with PX4</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4.html#steps">Steps</a></li>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4.html#with-a-ground-station">With a ground station</a></li>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4.html#things-to-know">Things to know</a></li>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4.html#what-px4-sitl-py-does">What <code class="docutils literal notranslate"><span class="pre">px4_sitl.py</span></code> does</a></li>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="x500-px4-or-ardupilot.html">PX4 or ArduPilot</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4-or-ardupilot.html#what-they-share">What they share</a></li>
+<li class="toctree-l5"><a class="reference internal" href="x500-px4-or-ardupilot.html#what-to-know">What to know</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="mission-blueboat.html">Waypoint mission for BlueBoat</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="mission-blueboat.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-blueboat.html#the-mission">The mission</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-blueboat.html#steps">Steps</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="mission-blueboat.html#load-the-mission">Load the mission</a></li>
+<li class="toctree-l6"><a class="reference internal" href="mission-blueboat.html#graph-the-navigation">Graph the navigation</a></li>
+<li class="toctree-l6"><a class="reference internal" href="mission-blueboat.html#fly-it">Fly it</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="mission-blueboat.html#what-a-correct-run-looks-like">What a correct run looks like</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="mission-blueboat.html#assessment">Assessment</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="mission-blueboat.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="mission-x500-ardupilot.html">Fly a mission with ArduPilot</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#the-mission">The mission</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#from-a-script">From a script</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#from-mavproxy-or-qgroundcontrol">From MAVProxy or QGroundControl</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#your-own-mission">Your own mission</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#things-to-know">Things to know</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-ardupilot.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="mission-x500-px4.html">Fly a mission with PX4</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#the-mission">The mission</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#from-a-script">From a script</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#from-qgroundcontrol">From QGroundControl</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#your-own-mission">Your own mission</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#things-to-know">Things to know</a></li>
+<li class="toctree-l5"><a class="reference internal" href="mission-x500-px4.html#troubleshooting">Troubleshooting</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../how-to/index.html">How-to guides: goals</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../how-to/sensors/index.html">Sensors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/sensors/index.html#sonar">Sonar</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/sensors/index.html#cameras">Cameras</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/sonar-add.html">Add a sonar to your vehicle</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#the-sensor">The sensor</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#the-world">The world</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#the-bridge">The bridge</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#sidescan-and-profiler">Sidescan and profiler</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#on-the-blue-robotics-vehicles">On the Blue Robotics vehicles</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#switch-it-off">Switch it off</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-add.html#check">Check</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/sonar-features.html">Sonar features: acoustic properties and truth labels</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#acoustic-properties">Acoustic properties</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#mark-a-surface">Mark a surface</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#hide-a-surface">Hide a surface</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#name-the-seabed">Name the seabed</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#tune-the-image">Tune the image</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#repeatable-randomness-the-seed">Repeatable randomness: the seed</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/sonar-features.html#truth-labels">Truth labels</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html">Render a ping without Gazebo</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#what-this-tests">What this tests</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#build-and-test-the-engine">Build and test the engine</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#render-and-draw">Render and draw</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#what-to-look-for">What to look for</a><ul>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#scene-a-a-sphere-in-open-water">Scene A: a sphere in open water</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#scene-b-a-box-on-a-flat-seabed">Scene B: a box on a flat seabed</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#scene-c-a-seabed-rising-to-starboard">Scene C: a seabed rising to starboard</a></li>
+<li class="toctree-l6"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#the-pass-sidescan-and-profiling">The pass: sidescan and profiling</a></li>
+</ul>
+</li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/render-a-ping.html#where-things-live">Where things live</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html">See through the water</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#give-a-world-its-water">Give a world its water</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#set-how-far-you-can-see">Set how far you can see</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#change-it-while-the-world-runs">Change it while the world runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#check-what-the-world-has">Check what the world has</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#add-an-underwater-camera">Add an underwater camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#see-its-image">See its image</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#the-gui-view-and-every-camera-at-once">The GUI view, and every camera at once</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#lights-at-depth">Lights at depth</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#check-it-against-real-footage">Check it against real footage</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/underwater-camera.html#more-of-the-water">More of the water</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/lens-drops.html">Put rain on a camera’s lens</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/lens-drops.html#add-it-to-a-camera">Add it to a camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/lens-drops.html#how-much-rain-lands">How much rain lands</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/lens-drops.html#change-the-rain-while-it-runs">Change the rain while it runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/lens-drops.html#ground-truth-for-perception">Ground truth for perception</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/lens-drops.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/glare.html">Sun glare in a camera’s lens</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/glare.html#add-the-glare">Add the glare</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/glare.html#change-it-while-the-world-runs">Change it while the world runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/glare.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/sensors/camera-pipeline.html">A real camera’s image</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/camera-pipeline.html#add-the-pipeline-to-a-camera">Add the pipeline to a camera</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/camera-pipeline.html#the-rolling-shutter">The rolling shutter</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/camera-pipeline.html#change-it-while-the-world-runs">Change it while the world runs</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../how-to/sensors/camera-pipeline.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../how-to/own-world.html">Use your own world</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/own-world.html#what-a-world-needs">What a world needs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/own-world.html#the-buoyancy-system">The buoyancy system</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/own-world.html#the-water-s-optics">The water’s optics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/own-world.html#the-world-name">The world name</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/own-world.html#adding-a-seabed">Adding a seabed</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/own-world.html#the-blueboat-and-bluerov2-in-your-world">The BlueBoat and BlueROV2 in your world</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/own-world.html#include-the-default-model">Include the default model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/own-world.html#spawn-at-runtime">Spawn at runtime</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/own-world.html#use-the-stock-launch-with-your-world">Use the stock launch with your world</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/own-world.html#with-a-custom-config">With a custom config</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../how-to/ardupilot-launch.html">ArduPilot with the launch</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/ardupilot-launch.html#prerequisites">Prerequisites</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/ardupilot-launch.html#with-the-launch">With the launch</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/ardupilot-launch.html#several-vehicles">Several vehicles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/ardupilot-launch.html#one-of-each-autopilot">One of each autopilot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/ardupilot-launch.html#things-to-know">Things to know</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../how-to/troubleshooting.html">Troubleshooting</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#my-vehicle-sinks">My vehicle sinks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#my-vehicle-bumps-into-things-it-shouldn-t-or-sits-on-the-water-oddly">My vehicle bumps into things it shouldn’t, or sits on the water oddly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#unsupported-collision-geometry-for-graded-buoyancy">“Unsupported collision geometry for graded buoyancy”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-vehicle-capsizes">The vehicle capsizes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-boat-moves-sideways-or-spins-instead-of-going-forward">The boat moves sideways, or spins, instead of going forward</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-boat-barely-moves-or-a-bigger-command-changes-nothing">The boat barely moves, or a bigger command changes nothing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-spawn-launch-stops-with-invalid-instance-name">The spawn launch stops with “invalid instance name”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-spawn-launch-returns-straight-away">The spawn launch returns straight away</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#two-boats-answer-the-same-command-or-rviz-shows-a-jumping-robot">Two boats answer the same command, or RViz shows a jumping robot</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#a-plugin-can-t-find-a-link">A plugin can’t find a link</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-server-stops-with-ode-internal-error-aabbbound">The server stops with “ODE INTERNAL ERROR … aabbBound”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-boat-falls-very-slowly-when-spawned-high">The boat falls very slowly when spawned high</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#rviz-shows-nothing-or-fixed-frame-does-not-exist">RViz shows nothing, or “Fixed Frame does not exist”</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#robot-state-publisher-warns-about-the-root-link-inertia">robot_state_publisher warns about the root link inertia</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-ocean-looks-flat-or-white-in-the-gui">The ocean looks flat or white in the GUI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#camera-images-look-green-or-blue">Camera images look green or blue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#two-simulations-interfere-with-each-other">Two simulations interfere with each other</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-underwater-image-is-the-same-as-the-plain-one">The underwater image is the same as the plain one</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-underwater-image-is-all-one-colour">The underwater image is all one colour</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-underwater-image-gets-black-at-depth">The underwater image gets black at depth</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#the-gui-and-the-underwater-camera-differ">The GUI and the underwater camera differ</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../how-to/troubleshooting.html#blueboat-and-bluerov2">BlueBoat and BlueROV2</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/troubleshooting.html#xacro-fails-with-assembly-error">xacro fails with “ASSEMBLY ERROR: …”</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/troubleshooting.html#the-boat-appears-rolled-90-degrees-in-rviz-parts-detached">The boat appears rolled 90 degrees in RViz, parts detached</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/troubleshooting.html#the-boat-moves-sideways-instead-of-forward">The boat moves sideways instead of forward</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/troubleshooting.html#no-ranges-on-blueboat-ping-range">No ranges on /blueboat/ping/range</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/troubleshooting.html#a-part-looks-rolled-90-degrees-in-rviz-but-fine-in-gazebo">A part looks rolled 90 degrees in RViz but fine in Gazebo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../how-to/troubleshooting.html#cannot-locate-rosdep-definition">“Cannot locate rosdep definition”</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../explanation/index.html">Explanation: understanding</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/world-and-vehicle.html">The world and the vehicle</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/world-and-vehicle.html#what-a-world-provides-what-a-vehicle-brings">What a world provides, what a vehicle brings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/world-and-vehicle.html#floating-vehicles-the-world-doesn-t-know">Floating vehicles the world doesn’t know</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/world-and-vehicle.html#one-name-per-instance">One name per instance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/world-and-vehicle.html#one-thruster-interface">One thruster interface</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/waves.html">Waves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/buoyancy.html">Buoyancy</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/buoyancy.html#buoyancy-that-follows-the-waves">Buoyancy that follows the waves</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/optics.html">Underwater optics and cameras</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/optics.html#seeing-through-the-water">Seeing through the water</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/sonar.html">Sonar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/sonar-performance.html">Sonar performance</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/sonar-performance.html#the-case">The case</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/sonar-performance.html#results">Results</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/sonar-performance.html#why-the-gpu-matters-little">Why the GPU matters little</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/sonar-performance.html#recommendations">Recommendations</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../explanation/acoustics.html">Acoustics</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../explanation/acoustics.html#pingers-in-the-world-receivers-on-vehicles">Pingers in the world, receivers on vehicles</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">Reference: information</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/launch-files.html">Launch files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-bringup-simulation-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">simulation.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-bringup-spawn-vehicle-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">spawn_vehicle.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-bringup-multi-vehicle-demo-launch-py"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">multi_vehicle_demo.launch.py</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-bringup-robotx-2026-launch-py"><code class="docutils literal notranslate"><span class="pre">kai_bringup</span></code> <code class="docutils literal notranslate"><span class="pre">robotx_2026.launch.py</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-custom-vehicle-sim-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">sim.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-custom-vehicle-rviz-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">rviz.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#kai-custom-vehicle-display-launch-xml"><code class="docutils literal notranslate"><span class="pre">kai_custom_vehicle</span></code> <code class="docutils literal notranslate"><span class="pre">display.launch.xml</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#instantiate-vehicle-py"><code class="docutils literal notranslate"><span class="pre">instantiate_vehicle.py</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/launch-files.html#instance-rviz-py"><code class="docutils literal notranslate"><span class="pre">instance_rviz.py</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/worlds.html">Worlds</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/worlds.html#the-open-water-sdf-world">The <code class="docutils literal notranslate"><span class="pre">open_water.sdf</span></code> world</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/plugins/index.html">Plugins</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/buoyancy.html">Buoyancy</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/buoyancy.html#buoyancy-markup">Buoyancy markup</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/wind.html">Wind</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/wind.html#wind-markup">Wind markup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/wind.html#wind-parameters">Wind parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/wind.html#changing-the-wind-while-the-simulation-runs">Changing the wind while the simulation runs</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../reference/plugins/wind.html#direction-and-units">Direction and units</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/ocean-current.html">Ocean current</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/ocean-current.html#ocean-current-markup">Ocean current markup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/ocean-current.html#ocean-current-parameters">Ocean current parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/ocean-current.html#changing-the-current-while-the-simulation-runs">Changing the current while the simulation runs</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../reference/plugins/ocean-current.html#direction-and-units">Direction and units</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/water-optics.html">Water optics</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/water-optics.html#water-optics-parameters">Water optics parameters</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/water-optics.html#changing-the-water-while-the-simulation-runs">Changing the water while the simulation runs</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/water-pressure.html">Water pressure</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/water-pressure.html#water-pressure-parameters">Water pressure parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/underwater-camera.html">Underwater camera</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/underwater-camera.html#underwater-camera-parameters">Underwater camera parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/underwater-rendering.html">Underwater rendering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/plugins/thruster.html">Thruster</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/plugins/thruster.html#thruster-command">Thruster command</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/services-and-topics.html">Services and topics</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/services-and-topics.html#services">Services</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/services-and-topics.html#examples">Examples</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/services-and-topics.html#topics">Topics</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../reference/vehicles/index.html">Vehicles</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../reference/vehicles/custom-usv.html">Custom USV</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/vehicles/custom-usv.html#run-it">Run it</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/vehicles/custom-usv.html#drive-it">Drive it</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/vehicles/custom-usv.html#topics">Topics</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/vehicles/custom-usv.html#frames">Frames</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/vehicles/custom-usv.html#what-it-is-made-of">What it is made of</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../reference/vehicles/custom-usv.html#limitations">Limitations</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../design/index.html">Design</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../design/sonar.html">Sonar simulation design</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#use-cases">Use cases</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#sonars-in-scope">Sonars in scope</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#glossary">Glossary</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#related-work">Related work</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#theory-of-operation">Theory of operation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#the-model-and-its-components">The model and its components</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../design/sonar.html#geometry">Geometry</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/sonar.html#transmission-loss">Transmission loss</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/sonar.html#backscatter">Backscatter</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/sonar.html#sonar">Sonar</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/sonar.html#fluctuations">Fluctuations</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/sonar.html#output">Output</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#acoustic-properties-of-the-scene">Acoustic properties of the scene</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#where-it-sits-among-the-alternatives">Where it sits among the alternatives</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#why-this-level-suits-the-use-cases">Why this level suits the use cases</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#imaging-sonar">Imaging sonar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#profiling-sonar">Profiling sonar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#sidescan">Sidescan</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#interface">Interface</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#sdf">SDF</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#messages">Messages</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#implementation">Implementation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#packages">Packages</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#one-ping">One ping</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#design-choices">Design choices</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#known-limits">Known limits</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/sonar.html#performance">Performance</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#testing">Testing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/sonar.html#walkthroughs">Walkthroughs</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../design/documentation/index.html">Documentation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../design/documentation/design.html">Documentation design</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#summary">Summary</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#design-goals">Design Goals</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#audiences">Audiences</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#structure">Structure</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#four-kinds-of-page">Four kinds of page</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#tutorial-or-how-to-guide">Tutorial or How-to guide</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#three-sites-one-front-door">Three sites, one front door</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#site-navigation">Site Navigation</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#dev-env-setup">Dev Env Setup</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#competitions">Competitions</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#implementation">Implementation</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#phase-1-restructure">Phase 1: restructure</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#phase-2-content">Phase 2: content</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#open-questions">Open questions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/design.html#use-cases">Use cases</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#maritime-autonomy-developers">Maritime autonomy developers</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#vrx-participants">VRX participants</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#sponsors">Sponsors</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/design.html#contributors">Contributors</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../design/documentation/review-roadmap.html">Documentation refactor, phase 1: review roadmap</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#review-depth">Review depth</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#rewritten-read">Rewritten - Read</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#new-pages-and-or-content-read">New pages and/or content - Read</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#dropped-pages-check">Dropped pages - Check</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#split-pages-skim">Split pages - Skim</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#merged-pages-skim">Merged pages - Skim</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#moved-with-small-edits-skip">Moved with small edits - Skip</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/review-roadmap.html#one-sentence-changed-on-eleven-pages">One sentence changed on eleven pages</a></li>
+</ul>
+</li>
+<li class="toctree-l4"><a class="reference internal" href="../../design/documentation/review-roadmap.html#unchanged-pages-skip">Unchanged pages - Skip</a><ul>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/review-roadmap.html#moved-text-unchanged">Moved, text unchanged</a></li>
+<li class="toctree-l5"><a class="reference internal" href="../../design/documentation/review-roadmap.html#stayed-in-place-unchanged">Stayed in place, unchanged</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../competitions/index.html">Competitions</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../competitions/vrx-2027.html">VRX 2027</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Companion docs</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://honurobotics.github.io/bluerobotics_models/lyrical/">bluerobotics_models</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://honurobotics.github.io/holybro_models/lyrical/">holybro_models</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">Gz Maritime</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Tutorials</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Autopilots</a></li>
+      <li class="breadcrumb-item active">Fly the X500 with ArduPilot</li>
+      <li class="wy-breadcrumbs-aside">
+              <a href="https://github.com/HonuRobotics/gz-maritime/blob/lyrical/docs/tutorials/autopilot/x500-ardupilot.md" class="fa fa-github"> Edit on GitHub</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="fly-the-x500-with-ardupilot">
+<h1>Fly the X500 with ArduPilot<a class="headerlink" href="#fly-the-x500-with-ardupilot" title="Link to this heading"></a></h1>
+<p>Take off, hold, turn and land the simulated X500 under ArduCopter, to
+confirm that the autopilot and the model work together.</p>
+<section id="prerequisites">
+<h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading"></a></h2>
+<p><a class="reference internal" href="ardupilot-setup.html"><span class="std std-doc">Set up ArduPilot SITL</span></a>.</p>
+</section>
+<section id="steps">
+<h2>Steps<a class="headerlink" href="#steps" title="Link to this heading"></a></h2>
+<p>Two shells. Both need the workspace and then the ArduPilot environment, in
+that order:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">source</span><span class="w"> </span>~/maritime_ws/install/setup.bash
+<span class="nb">source</span><span class="w"> </span>~/maritime_ws/thirdparty/setup-ardupilot.sh
+</pre></div>
+</div>
+<p>First, the simulation:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gz<span class="w"> </span>sim<span class="w"> </span>-r<span class="w"> </span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>--share<span class="w"> </span>x500_gazebo<span class="k">)</span>/worlds/x500_ardupilot.sdf
+</pre></div>
+</div>
+<p>The quad sits on its landing gear and nothing moves. Until ArduPilot
+starts, Gazebo runs slower than real time, between two thirds and four
+fifths of it on the computers this was tried on: the model’s plugin waits a
+moment for the autopilot at every step.</p>
+<p>Then the autopilot:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>ros2<span class="w"> </span>run<span class="w"> </span>x500_gazebo<span class="w"> </span>ardupilot_sitl.py<span class="w"> </span>--console<span class="w"> </span>--map
+</pre></div>
+</div>
+<p>It builds ArduCopter if it needs to, starts it, and leaves you at
+MAVProxy’s prompt, with a console and a map in windows of their own. In
+the console, wait for:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">EKF3</span> <span class="n">IMU0</span> <span class="n">origin</span> <span class="nb">set</span>
+</pre></div>
+</div>
+<p>about 25 s after the start, and ten seconds more. Then, at the prompt:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">mode</span> <span class="n">guided</span>
+<span class="n">arm</span> <span class="n">throttle</span>
+<span class="n">takeoff</span> <span class="mi">5</span>
+</pre></div>
+</div>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Command</p></th>
+<th class="head"><p>Expected</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mode</span> <span class="pre">guided</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GUIDED&gt;</span></code> at the prompt</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">arm</span> <span class="pre">throttle</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Arming</span> <span class="pre">motors</span></code>, then <code class="docutils literal notranslate"><span class="pre">ARMED</span></code>; the rotors spin slowly</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">takeoff</span> <span class="pre">5</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Taking</span> <span class="pre">off</span> <span class="pre">to</span> <span class="pre">5.0</span> <span class="pre">meters</span></code>; the quad climbs to 5 m and holds there within a few centimetres, level within half a degree</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">setyaw</span> <span class="pre">90</span> <span class="pre">30</span> <span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CONDITION_YAW:</span> <span class="pre">ACCEPTED</span></code>; it turns a quarter turn to the right, from east to south, and stays at 5 m</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">setyaw</span> <span class="pre">90</span> <span class="pre">30</span> <span class="pre">0</span></code></p></td>
+<td><p>it turns back to the left, to face east again</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mode</span> <span class="pre">land</span></code></p></td>
+<td><p>it comes down where it is; <code class="docutils literal notranslate"><span class="pre">Disarming</span> <span class="pre">motors</span></code>, then <code class="docutils literal notranslate"><span class="pre">DISARMED</span></code>, and the rotors stop</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">setyaw</span></code> takes an angle in degrees, a speed in degrees a second, and 1 for
+an angle from where the quad faces or 0 for a compass heading.</p>
+<p>To see what ArduPilot commands a motor, in a third shell:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>gz<span class="w"> </span>topic<span class="w"> </span>-e<span class="w"> </span>-t<span class="w"> </span>/x500/rotor_0/cmd
+</pre></div>
+</div>
+<p>One speed in rad/s: 100 when armed on the ground and about 685 in hover,
+of the 1000 the motors can do. <code class="docutils literal notranslate"><span class="pre">rotor_1</span></code> to <code class="docutils literal notranslate"><span class="pre">rotor_3</span></code> are the
+others.</p>
+</section>
+<section id="with-a-ground-station">
+<h2>With a ground station<a class="headerlink" href="#with-a-ground-station" title="Link to this heading"></a></h2>
+<p><a class="reference external" href="https://qgroundcontrol.com">QGroundControl</a> connects by itself to an
+ArduPilot on the same computer: open it at any point and the vehicle
+appears on the map, in Zurich, where the world has its origin. Take off
+and land from its toolbar.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The pages here were tried without QGroundControl, with the commands above.</p>
+</div>
+</section>
+<section id="things-to-know">
+<h2>Things to know<a class="headerlink" href="#things-to-know" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Start Gazebo first, in a shell with the ArduPilot environment.</strong> The
+model loads <code class="docutils literal notranslate"><span class="pre">ArduPilotPlugin</span></code> from it. Without the plugin the world
+loads, says <code class="docutils literal notranslate"><span class="pre">Failed</span> <span class="pre">to</span> <span class="pre">load</span> <span class="pre">system</span> <span class="pre">plugin</span> <span class="pre">[ArduPilotPlugin]</span></code>, and the
+quad never answers the autopilot.</p></li>
+<li><p><strong>The simulation follows the autopilot.</strong> Once ArduPilot has connected,
+Gazebo waits for it at every step: stop ArduPilot and Gazebo’s clock
+stops with it; start it again and it goes on.</p></li>
+<li><p><strong>Parameters start from the files each time.</strong> ArduPilot’s own for a
+simulated copter, then <code class="docutils literal notranslate"><span class="pre">params/x500_ardupilot.params</span></code>. What you change at
+the prompt lasts until you stop; <code class="docutils literal notranslate"><span class="pre">--keep-params</span></code> keeps it for the next
+start.</p></li>
+<li><p><strong>It arms only when it is ready.</strong> <code class="docutils literal notranslate"><span class="pre">arm</span> <span class="pre">throttle</span></code> too early is refused,
+with the reason, such as <code class="docutils literal notranslate"><span class="pre">Arm:</span> <span class="pre">Gyros</span> <span class="pre">inconsistent</span></code>. Wait a few seconds
+and type it again.</p></li>
+<li><p><strong>A ground station hears it on UDP 14550</strong>, where MAVProxy sends on.</p></li>
+<li><p><strong>The motors listen to ArduPilot alone here.</strong> A command on
+<code class="docutils literal notranslate"><span class="pre">/x500/command/motor_speed</span></code> is not heard in this model.</p></li>
+<li><p><strong>PX4 is a different model and world.</strong> See <a class="reference internal" href="x500-px4-or-ardupilot.html"><span class="std std-doc">PX4 or ArduPilot</span></a>.</p></li>
+</ul>
+</section>
+<section id="what-ardupilot-sitl-py-does">
+<span id="what-ardupilot_sitlpy-does"></span><h2>What <code class="docutils literal notranslate"><span class="pre">ardupilot_sitl.py</span></code> does<a class="headerlink" href="#what-ardupilot-sitl-py-does" title="Link to this heading"></a></h2>
+<p>It runs ArduPilot’s <code class="docutils literal notranslate"><span class="pre">sim_vehicle.py</span></code>; <code class="docutils literal notranslate"><span class="pre">--print</span></code> shows the command without
+running it:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">sim_vehicle</span><span class="o">.</span><span class="n">py</span> <span class="o">-</span><span class="n">v</span> <span class="n">ArduCopter</span> <span class="o">-</span><span class="n">f</span> <span class="n">quad</span> <span class="o">--</span><span class="n">model</span> <span class="n">JSON</span> <span class="o">-</span><span class="n">I</span> <span class="mi">0</span> <span class="o">-</span><span class="n">l</span> <span class="mf">47.397971</span><span class="p">,</span><span class="mf">8.546164</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">90</span> \
+  <span class="o">--</span><span class="n">add</span><span class="o">-</span><span class="n">param</span><span class="o">-</span><span class="n">file</span><span class="o">=&lt;</span><span class="n">ardupilot</span><span class="o">&gt;/</span><span class="n">Tools</span><span class="o">/</span><span class="n">autotest</span><span class="o">/</span><span class="n">default_params</span><span class="o">/</span><span class="n">copter</span><span class="o">.</span><span class="n">parm</span> \
+  <span class="o">--</span><span class="n">add</span><span class="o">-</span><span class="n">param</span><span class="o">-</span><span class="n">file</span><span class="o">=&lt;</span><span class="n">share</span><span class="o">&gt;/</span><span class="n">params</span><span class="o">/</span><span class="n">x500_ardupilot</span><span class="o">.</span><span class="n">params</span> <span class="o">-</span><span class="n">w</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--model</span> <span class="pre">JSON</span></code> is the interface the model’s <code class="docutils literal notranslate"><span class="pre">ArduPilotPlugin</span></code> speaks.
+Without it ArduPilot flies a quad of its own and ignores Gazebo.</p></li>
+<li><p>The two files are loaded in that order, and the last one wins.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-l</span></code> is where the worlds here are, and the way the quad faces: east.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-w</span></code> starts from the files, not from what the last run saved.</p></li>
+</ul>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>For</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--instance</span> <span class="pre">N</span></code></p></td>
+<td><p>a second vehicle: ArduPilot’s ports move by 10 for each</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--params</span> <span class="pre">FILE</span></code></p></td>
+<td><p>another parameters file in place of the packaged one</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--home</span> <span class="pre">LAT,LON,ALT,HEADING</span></code></p></td>
+<td><p>another place on the Earth</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--keep-params</span></code></p></td>
+<td><p>leave out <code class="docutils literal notranslate"><span class="pre">-w</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--ardupilot-dir</span> <span class="pre">DIR</span></code></p></td>
+<td><p>an ArduPilot checkout other than <code class="docutils literal notranslate"><span class="pre">$ARDUPILOT_DIR</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>Anything else goes to <code class="docutils literal notranslate"><span class="pre">sim_vehicle.py</span></code> as it is: <code class="docutils literal notranslate"><span class="pre">--console</span></code>, <code class="docutils literal notranslate"><span class="pre">--map</span></code>,
+<code class="docutils literal notranslate"><span class="pre">--no-mavproxy</span></code>.</p>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading"></a></h2>
+<p><strong><code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">JSON</span> <span class="pre">sensor</span> <span class="pre">message</span> <span class="pre">received,</span> <span class="pre">resending</span> <span class="pre">servos</span></code>, over and over</strong>:
+ArduPilot hears nothing from Gazebo. Gazebo is not running, or it was
+started in a shell without <code class="docutils literal notranslate"><span class="pre">setup-ardupilot.sh</span></code> and has no
+<code class="docutils literal notranslate"><span class="pre">ArduPilotPlugin</span></code>.</p>
+<p><strong><code class="docutils literal notranslate"><span class="pre">Failed</span> <span class="pre">to</span> <span class="pre">load</span> <span class="pre">system</span> <span class="pre">plugin</span> <span class="pre">[x500-motor-command-bridge-system]</span></code> in
+Gazebo</strong>: the workspace was not sourced, or was sourced after
+<code class="docutils literal notranslate"><span class="pre">setup-ardupilot.sh</span></code> in a way that lost its part of
+<code class="docutils literal notranslate"><span class="pre">GZ_SIM_SYSTEM_PLUGIN_PATH</span></code>. Source the workspace first.</p>
+<p><strong>It arms and the rotors do not turn</strong>: the bridge is not loaded; see the
+line above. ArduPilot keeps publishing either way.</p>
+<p><strong><code class="docutils literal notranslate"><span class="pre">ArduPilot</span> <span class="pre">not</span> <span class="pre">found</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">ARDUPILOT_DIR</span></code> is not set in this shell.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="bluerov2-ardusub.html" class="btn btn-neutral float-left" title="Dive the BlueROV2 with ArduSub" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="px4-setup.html" class="btn btn-neutral float-right" title="Set up PX4 SITL" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright Honu Robotics.</p>
+  </div>
+
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  
+<div class="rst-versions" data-toggle="rst-versions" role="note" aria-label="versions">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    <span class="fa fa-book"> Other Versions</span>
+    v: lyrical
+    <span class="fa fa-caret-down"></span>
+  </span>
+  <div class="rst-other-versions">
+    <dl id="honu-version-list">
+      <dt>Distributions</dt>
+      <dd><a href="/gz-maritime/lyrical/" data-version="lyrical">Lyrical</a></dd>
+    </dl>
+  </div>
+</div>
+<script>
+  (function () {
+    var current = "lyrical";
+    var base = "/gz-maritime/";
+
+    /* Keep the reader on the same page when switching versions; the
+       version root href stays as the fallback for pages a version lacks. */
+    function wire() {
+      document.querySelectorAll('.rst-other-versions a[data-version]').forEach(function (a) {
+        var target = a.getAttribute('data-version');
+        var path = window.location.pathname;
+        if (target !== current && path.indexOf('/' + current + '/') !== -1) {
+          a.href = path.replace('/' + current + '/', '/' + target + '/');
+        }
+      });
+    }
+
+    if (!window.fetch) { wire(); return; }
+
+    /* The deploy tool maintains versions.json at the site root; reading it
+       at runtime lets builds published before a new distribution existed
+       still offer it in the flyout. Offline or local preview builds fall
+       back to the build time list rendered above. */
+    fetch(base + 'versions.json', {cache: 'no-cache'}).then(function (response) {
+      if (!response.ok) { throw new Error(response.status); }
+      return response.json();
+    }).then(function (entries) {
+      var list = document.getElementById('honu-version-list');
+      if (!list || !entries.length) { return; }
+      list.querySelectorAll('dd').forEach(function (dd) { dd.remove(); });
+      entries.forEach(function (entry) {
+        var a = document.createElement('a');
+        a.href = entry.url;
+        a.setAttribute('data-version', entry.name);
+        a.textContent = entry.name.charAt(0).toUpperCase() + entry.name.slice(1);
+        var dd = document.createElement('dd');
+        dd.appendChild(a);
+        list.appendChild(dd);
+      });
+    }).catch(function () {}).finally(wire);
+  })();
+</script><script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

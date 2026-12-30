@@ -1,0 +1,26 @@
+# Plugins
+
+What each system reads from a model and from a world, and what it can be told while the simulation runs.
+
+- [Buoyancy](buoyancy.md)
+- [Wind](wind.md)
+- [Ocean current](ocean-current.md)
+- [Water optics](water-optics.md)
+- [Water pressure](water-pressure.md)
+- [Underwater camera](underwater-camera.md)
+- [Underwater rendering](underwater-rendering.md)
+- [Thruster](thruster.md)
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+buoyancy
+wind
+ocean-current
+water-optics
+water-pressure
+underwater-camera
+underwater-rendering
+thruster
+```
