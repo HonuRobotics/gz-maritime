@@ -52,3 +52,37 @@ gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
   -p 'params {key: "jerlov" value {type: STRING string_value: "7C"}}'
 gz topic -e -t /world/default/water_optics_info -n 1
 ```
+
+## Silt
+
+Clouds of sediment in the water, stirred up from the seabed. The world loads the silt system, and a vehicle says where its thrusters are. The [underwater rendering](underwater-rendering.md) draws the clouds; without it they are in the world but not seen.
+
+```xml
+<!-- In the world -->
+<plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::Silt">
+  <settle_time>30</settle_time>
+</plugin>
+<!-- In the vehicle's model -->
+<plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::SiltWash">
+  <seabed_z>-6</seabed_z>
+  <nozzle><link>thruster5</link><joint>thruster5_joint</joint></nozzle>
+</plugin>
+```
+
+- `<settle_time>`, `<spread>`, `<rise>`, `<start_radius>` and `<colour>` set how a cloud settles, spreads and rises, how big a fresh puff is, and the sediment's color. All are optional.
+- `<seabed_z>` is the world z of the seabed, a flat plane, and is required. `<reach>` and `<rate>` set how far a wash still moves sediment and how much.
+- `<nozzle>`, one per thruster, names the `<link>` the wash leaves from and the `<joint>` whose speed says how hard and which way.
+
+The world keeps at most 8 clouds: sediment stirred up inside a young cloud joins it. A wash stirs the seabed where it meets it, less the farther the nozzle is, and nothing past the reach or when it does not point down.
+
+Every parameter, with its unit and default, is documented in the source, in [`Silt.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_water_optics/src/systems/Silt.hh).
+
+`/world/<world>/silt/emit` (`gz.msgs.Param`) stirs sediment up at a point: `x`, `y`, `z` (world, m) and `amount` (m²; 1 hides what is behind it for a few seconds). `clear`, with any value, takes every cloud away. `/world/<world>/silt/state` (`gz.msgs.Param`) has `count`, the clouds, and `amount`, the sediment in the water.
+
+```bash
+gz topic -t /world/default/silt/emit -m gz.msgs.Param -p '
+  params {key: "x" value {type: DOUBLE double_value: 2}}
+  params {key: "y" value {type: DOUBLE double_value: 0}}
+  params {key: "z" value {type: DOUBLE double_value: -6}}
+  params {key: "amount" value {type: DOUBLE double_value: 1}}'
+```

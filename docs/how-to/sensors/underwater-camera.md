@@ -151,5 +151,25 @@ intensity of 0 costs nothing.
   pattern as the caustics, and show best looking up or toward the sun.
 - **Marine snow**: `<marine_snow>0.2</marine_snow>` in the water optics;
   specks show in the lamps' light.
+- **Silt**: thrusters near the seabed stir up clouds that blind the
+  camera and then settle. Add the silt system to the world, and to a
+  vehicle the plugin that says where its thrusters are and how deep the
+  seabed is:
+
+  ```xml
+  <!-- In the world -->
+  <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::Silt"/>
+  <!-- In the vehicle's model -->
+  <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::SiltWash">
+    <seabed_z>-6</seabed_z>
+    <nozzle><link>thruster5</link><joint>thruster5_joint</joint></nozzle>
+  </plugin>
+  ```
+
+  Or stir some up by hand, on `/world/default/silt/emit`; see the
+  [reference](../../reference/plugins/water-optics.md#silt).
+- **Bubbles**: include `model://bubble_stream` where a vent is, or copy
+  its particle emitter onto a vehicle's link. Particles are drawn through
+  the water like everything else.
 
 The range and the default of each are in the source, in [`WaterOptics.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_water_optics/src/systems/WaterOptics.hh) and [`UnderwaterCamera.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_underwater_camera/src/systems/UnderwaterCamera.hh).

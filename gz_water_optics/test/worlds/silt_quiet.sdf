@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- Silt: the silt system alone, settling in 5 s; nothing stirs it up. Its
+     <colour> is out of range, so the sediment is sand. -->
+<sdf version="1.9">
+  <world name="siltquiet">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <gravity>0 0 0</gravity>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-maritime-silt-system" name="gz::sim::maritime::Silt">
+      <settle_time>5</settle_time>
+      <colour>1.5 0.3 0.2</colour>
+    </plugin>
+  </world>
+</sdf>
