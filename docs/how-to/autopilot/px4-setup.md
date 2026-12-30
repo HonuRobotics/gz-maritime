@@ -46,6 +46,8 @@ system's (`empy` 3, where Ubuntu 26.04 has 4), so they go in an environment
 of their own, never in the system Python:
 
 ```bash
+sudo apt install python3-venv
+
 cd ~/maritime_ws/thirdparty/PX4-Autopilot
 python3 -m venv --system-site-packages venv-px4
 venv-px4/bin/pip install -r Tools/setup/requirements.txt
