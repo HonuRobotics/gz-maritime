@@ -429,6 +429,9 @@ as little of the generation as it likes.
   low one.
   [Wavefield verification](../reference/plugins/wavefield-verification.md)
   shows the difference.
+- **Fetch.** The peak of `jonswap` and `tma` comes from the wind and the fetch.
+  Without `<fetch>`, the engine uses the one at which the sea has just finished
+  growing, which puts the peak at `<period>` or at the sea state's period.
 - **Grid layout.** Ehukai pads each of its grids with a wrapped border, N + 1
   cells per row, and runs x along a row. `TileView` reads the N×N tile with
   Ehukai's own row length and transposes it, so cell (i, j) of our grids is

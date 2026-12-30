@@ -109,8 +109,10 @@ struct WaveParameters
   /// \brief FFT water depth [m] (Ehukai dispersion input).
   double depth{100.0};
 
-  /// \brief FFT wind fetch [km] (Ehukai spectrum input).
-  double fetch{300.0};
+  /// \brief FFT wind fetch [km] (Ehukai spectrum input). 0 (default) leaves it
+  /// to the engine: the one at which the sea has just finished growing, whose
+  /// peak is at the period asked for.
+  double fetch{0.0};
 
   /// \brief FFT swell elongation (Ehukai directional spreading); 0 = none.
   double swell{0.0};

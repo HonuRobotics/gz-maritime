@@ -48,7 +48,7 @@ namespace gz::sim::systems
 /// | `<spreading>` | string | hasselmann | Directional spreading: `poscos2`, `mitsuyasu`, `hasselmann`, `donelanbanner` |
 /// | `<dispersion>` | string | capillary | Dispersion relation: `deep`, `finite`, `capillary` |
 /// | `<depth>` | double [m] | 100 | Water depth (Ehukai dispersion input) |
-/// | `<fetch>` | double [km] | 300 | Wind fetch (Ehukai spectrum input) |
+/// | `<fetch>` | double [km] | from the period | Wind fetch, which sets the peak of `jonswap` and `tma`; 0, the default, puts it at `<period>` or the sea state's |
 /// | `<swell>` | double | 0 | Swell elongation (directional spreading) |
 /// | `<trough_damping>` | double [0,1] | 0 | Breaking-wave trough damping |
 /// | `<filter_min_wl>` | double [m] | 0 | Band-pass lower edge; >0 enables the filter |

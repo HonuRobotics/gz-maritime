@@ -48,6 +48,24 @@ constexpr std::size_t kDefaultGrid = 128;
 constexpr double kSeaStateTileWaves = 8.0;
 constexpr std::size_t kSeaStateGrid = 256;
 
+/// Peak of a fully developed sea (Pierson-Moskowitz): omega_p * V / g, for the
+/// wind V at 19.5 m.
+constexpr double kDevelopedPeak = 0.879;
+
+//////////////////////////////////////////////////
+/// \brief Fetch at which JONSWAP's peak reaches that of a fully developed
+/// sea. Its peak is at omega_p = 2 pi 3.5 (g / U) (g F / U^2)^-0.33, and
+/// beyond this fetch the formula would keep lengthening the waves.
+/// \param[in] _omegaP Peak angular frequency [rad/s].
+/// \param[in] _gravity Gravity [m/s^2].
+/// \return Fetch [km].
+double DevelopedFetch(double _omegaP, double _gravity)
+{
+  const double wind = kDevelopedPeak * _gravity / _omegaP;
+  return std::pow(2.0 * GZ_PI * 3.5 / kDevelopedPeak, 1.0 / 0.33) * wind *
+      wind / _gravity / 1000.0;
+}
+
 /// Row-major float matrix, the layout of Ehukai's spatial buffers (our grids
 /// are column-major double).
 using RowMatF = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic,
@@ -285,8 +303,8 @@ void ApplyEhukaiParams(ehukai::Parametersf &_ep, const WaveParameters &_p)
 }
 
 //////////////////////////////////////////////////
-/// \brief Fill in the spectrum, tile and grid the world leaves open, from its
-/// sea state when it has one.
+/// \brief Fill in the spectrum, fetch, tile and grid the world leaves open,
+/// from its sea state when it has one.
 /// \param[in] _p Parameters, the sea state applied (WithSeaState).
 /// \return The parameters, complete.
 WaveParameters Complete(const WaveParameters &_p)
@@ -299,13 +317,15 @@ WaveParameters Complete(const WaveParameters &_p)
     p.spectrum = hasSea ? "pms" : "tma";
   if (p.gridSize == 0)
     p.gridSize = hasSea ? kSeaStateGrid : kDefaultGrid;
+  if (p.fetch <= 0.0)
+    p.fetch = DevelopedFetch(2.0 * GZ_PI / p.period, p.gravity);
   if (p.tileSize <= 0.0)
   {
     p.tileSize = kDefaultTile;
     if (hasSea)
     {
       double omegaP = 2.0 * GZ_PI / sea.peakPeriod;
-      // The others peak where the fetch puts them, whatever the sea state.
+      // The others peak where the fetch puts them.
       if (p.spectrum != "pms" && p.spectrum != "pm")
       {
         omegaP = ehukai::modalAngularFrequencyJONSWAP<double>(
@@ -552,7 +572,7 @@ void FFTWaveSimulation::SetParameters(const WaveParameters &_params)
 
   // PMS relation: peak omega <-> wind speed at 19.5 m. period -> omegaP -> V19.
   const double omegaP = 2.0 * GZ_PI / p.period;
-  this->windSpeed = 0.879 * p.gravity / omegaP;
+  this->windSpeed = kDevelopedPeak * p.gravity / omegaP;
 
   const int N = static_cast<int>(this->gridSize);
   this->heightGrid = Eigen::MatrixXd::Zero(N, N);
