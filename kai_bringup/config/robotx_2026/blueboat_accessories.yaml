@@ -5,8 +5,8 @@
 # The layout is the common one of the BlueBoats at RobotX 2026, from the
 # teams' technical design reports: a sensor tower of T-slot extrusion on
 # the crossbars, a 128 beam lidar on top of it, a stereo camera ahead of
-# and below the lidar, and four hydrophones under the water. It copies no
-# team's boat.
+# and below the lidar, a case for the computers, and four hydrophones under
+# the water. It copies no team's boat.
 - name: tower                          # clamped on the two crossbars, whose top is 154 mm up
   model: model://sensor_tower
   parent: base_link
@@ -19,6 +19,10 @@
   model: model://stereolabs_zed2
   parent: base_link
   xyz: "0.250 0 0.267"
+- name: computers                      # on the tower's two low beams: plus -0.090 0 0.020
+  model: model://electronics_box
+  parent: base_link
+  xyz: "-0.090 0 0.174"
 - name: hydrophones                    # bolted under the payload bracket, the array under the water
   model: model://hydrophone_array
   parent: base_link

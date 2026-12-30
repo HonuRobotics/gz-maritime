@@ -11,6 +11,7 @@
 
     the deck, for a lidar:    0.070 0 0.304
     the shelf, for a camera:  0.250 0 0.113
+    the two low beams, for a box of electronics: -0.090 0 0.020
 
   The lidar's cable goes down through the deck 58 mm behind the deck's
   mount point, which suits ouster_os0_128.

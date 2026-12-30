@@ -80,3 +80,15 @@ parts:
     materials: "extrusion: metal, clear anodized aluminum. Plates, brackets and clamps: metal, black anodized aluminum. End caps, box and light tower's body: non-metal, black polymer. Lenses: non-metal, tinted polycarbonate. Cable: non-metal, rubber"
     openings: "none"
     notes: "Not a product: a team's own tower, of 20 mm T-slot extrusion. The clamps fit a BlueBoat's crossbars, 597 mm apart."
+
+  electronics_box:
+    partRole: component
+    datumPoint: "center of the case's underside, on the plane its feet stand on"
+    nominalDimension: "height 124 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the end with the pressure valve, away from the cable glands"
+    visualRequirement: "viewed from 1 m and beyond; the lid's ribs, the latches, the handle and the cable glands must be recognizable"
+    materials: "shell: non-metal, yellow polymer. Latches, handle, hinges and feet: non-metal, black polymer. Pins and gland nuts: metal, steel. Cables: non-metal, rubber"
+    openings: "none"
+    notes: "Not a product: a generic protective case. The cables end at the plane the case stands on."

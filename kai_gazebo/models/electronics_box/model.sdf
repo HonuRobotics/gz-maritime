@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!--
+  A rugged case for the computers a team adds to a vehicle: 270 by 246 by
+  124 mm and 2.5 kg with what is in it, an estimate. An accessory with no
+  sensor and no plugin: it is there to be seen, to weigh and to be in a
+  lidar's way, as on the real boat. Mount it with kai_bringup's
+  mount_accessories.py.
+
+  The origin is the center of its underside. Its cables leave aft (-x) and
+  go down to what it stands on.
+-->
+<sdf version="1.12">
+  <model name="electronics_box">
+    <link name="case">
+      <inertial>
+        <pose>0 0 0.055 0 0 0</pose>
+        <mass>2.5</mass>
+        <inertia>
+          <ixx>0.0158</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.0184</iyy><iyz>0</iyz><izz>0.0278</izz>
+        </inertia>
+      </inertial>
+      <!-- The mesh's origin is the model's; the file is in glTF's axes, Y up
+           and its front toward +Z. -->
+      <visual name="case">
+        <pose>0 0 0 1.5708 0 1.5708</pose>
+        <geometry><mesh><uri>model://electronics_box/meshes/electronics_box_visual.glb</uri></mesh></geometry>
+      </visual>
+      <collision name="case_collision">
+        <pose>0 0 0.062 0 0 0</pose>
+        <geometry><box><size>0.27 0.246 0.124</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

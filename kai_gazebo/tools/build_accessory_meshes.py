@@ -21,8 +21,8 @@ Run it in Blender, with the models directory after the two dashes:
         kai_gazebo/models [--only <model>] [--size 2048] [--samples 64]
 
 It writes ``<model>/meshes/<model>_visual.glb`` for ``velodyne_vlp16``,
-``ouster_os0_128``, ``stereolabs_zed2``, ``hydrophone_array`` and
-``sensor_tower``, all modeled here, the products from their makers'
+``ouster_os0_128``, ``stereolabs_zed2``, ``hydrophone_array``,
+``sensor_tower`` and ``electronics_box``, all modeled here, the products from their makers'
 published dimensions, following the Honu glTF Asset Profile
 (https://github.com/HonuRobotics/gltf-robotics, docs/profile.md):
 
@@ -492,6 +492,17 @@ def rectangle(width, height):
             (-width / 2, height / 2)]
 
 
+def rounded(width, height, radius, steps=6):
+    """Return the outline of a rectangle with round corners, centered on a beam's axis."""
+    outline = []
+    for quarter, (a, b) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for step in range(steps + 1):
+            angle = (quarter + step / steps) * math.pi / 2
+            outline.append((a * (width / 2 - radius) + radius * math.cos(angle),
+                            b * (height / 2 - radius) + radius * math.sin(angle)))
+    return outline
+
+
 def t_slot(size=0.020, slot=0.006, depth=0.0016):
     """Return the outline of a T-slot extrusion: a square with a groove along each side."""
     h, s = size / 2, slot / 2
@@ -820,8 +831,9 @@ def sensor_tower():
     Build a sensor tower of 20 mm T-slot extrusion for a small catamaran's crossbars.
 
     The origin is on top of the crossbars, midway between them; they run 597 mm
-    apart. A lidar stands on the deck, 304 mm up and 70 mm ahead, and a camera
-    on the shelf, 113 mm up and 250 mm ahead.
+    apart. A lidar stands on the deck, 304 mm up and 70 mm ahead, a camera on
+    the shelf, 113 mm up and 250 mm ahead, and a box of electronics on the two
+    low beams, 20 mm up and 90 mm behind.
     """
     part = Part('sensor_tower')
     alu = blasted_aluminum('extrusion', (0.70, 0.71, 0.73), 0.38)
@@ -876,8 +888,10 @@ def sensor_tower():
         gusset((shelf - half, y, 2 * half), (-1, 0, 0), (0, 0, 1))
         gusset((shelf, y - side * half, 0.090), (0, -side, 0), (0, 0, -1))
 
-    # The beams across: two under the deck, one under the shelf, one aft.
-    for x, z in ((front, deck - half), (rear, deck - half), (shelf, 0.100), (-0.230, half)):
+    # The beams across: two under the deck, one under the shelf, and the two
+    # a box of electronics stands on.
+    for x, z in ((front, deck - half), (rear, deck - half), (shelf, 0.100), (-0.230, half),
+                 (0.050, half)):
         part.beam(alu, slot, (x, -rail + half, z), (x, rail - half, z))
     # The deck the lidar stands on, with the hole its cable goes down, and the shelf.
     part.box(black, (-0.035, -0.075, deck), (0.175, 0.075, deck + 0.004))
@@ -932,12 +946,90 @@ def sensor_tower():
     return part
 
 
+def electronics_box():
+    """Build a rugged case for a boat's computers: 270 by 246 by 124 mm, the origin under it."""
+    part = Part('electronics_box')
+    length, width, seam, top = 0.270, 0.246, 0.076, 0.124
+    shell = Surface(
+        'shell', (0.74, 0.47, 0.02),
+        lambda graph: graph.span(graph.noise(GRAIN, 2.0), 0.3, 0.7, 0.46, 0.58),
+        height=lambda graph: graph.math('MULTIPLY', graph.noise(GRAIN, 1.0), 0.00003),
+        bevel=0.0012)
+    black = plain('hardware', (0.018, 0.018, 0.02), 0.55)
+    steel = plain('fasteners', (0.62, 0.62, 0.64), 0.28, metal=1.0, bevel=0.0002)
+    jacket = rubber('cable')
+
+    def ring(low, high, grow=0.0, ends=(False, False)):
+        part.beam(shell, rounded(width + 2 * grow, length + 2 * grow, 0.022 + grow),
+                  (0, 0, low), (0, 0, high), up=(1, 0, 0), ends=ends)
+
+    # The tub, the lips where it closes on its seal, and the lid with its ribs.
+    ring(0.004, seam - 0.006, ends=(True, False))
+    ring(seam - 0.006, seam - 0.001, 0.004, ends=(True, True))
+    part.beam(black, rounded(width + 0.002, length + 0.002, 0.023), (0, 0, seam - 0.001),
+              (0, 0, seam + 0.001), up=(1, 0, 0), ends=(False, False))
+    ring(seam + 0.001, seam + 0.006, 0.004, ends=(True, True))
+    ring(seam + 0.006, top - 0.004, ends=(False, True))
+    for y in (-0.072, -0.024, 0.024, 0.072):
+        part.beam(shell, [(-0.011, 0.0), (0.011, 0.0), (0.008, 0.004), (-0.008, 0.004)],
+                  (-length / 2 + 0.030, y, top - 0.004), (length / 2 - 0.030, y, top - 0.004),
+                  ends=(True, True))
+    for x in (-0.095, 0.095):
+        for y in (-0.085, 0.085):
+            part.box(black, (x - 0.014, y - 0.010, 0.0), (x + 0.014, y + 0.010, 0.004))
+
+    # To port: two latches and the handle between them. To starboard: the hinges.
+    side = width / 2
+    for x in (-0.085, 0.085):
+        part.box(black, (x - 0.019, side + 0.003, seam - 0.024),
+                 (x + 0.019, side + 0.011, seam + 0.022))
+        part.box(black, (x - 0.015, side + 0.011, seam - 0.020),
+                 (x + 0.015, side + 0.014, seam + 0.004))
+        part.lathe(steel, [(0.0022, -0.021), (0.0022, 0.021)],
+                   along((1, 0, 0), (x, side + 0.008, seam + 0.016)), segments=12)
+        part.box(black, (x - 0.016, -side - 0.009, seam - 0.010),
+                 (x + 0.016, -side - 0.003, seam + 0.010))
+        part.lathe(steel, [(0.0020, -0.018), (0.0020, 0.018)],
+                   along((1, 0, 0), (x, -side - 0.009, seam)), segments=12)
+    grip = [(-0.045, side + 0.004, seam - 0.014), (-0.045, side + 0.022, seam - 0.016),
+            (-0.040, side + 0.028, seam - 0.017), (0.040, side + 0.028, seam - 0.017),
+            (0.045, side + 0.022, seam - 0.016), (0.045, side + 0.004, seam - 0.014)]
+    part.tube(black, grip, 0.0058, segments=12)
+    # The valve that lets the pressure out, on the front.
+    part.lathe(black, [(0.0090, 0.0), (0.0090, 0.0030), (0.0060, 0.0045)],
+               along((1, 0, 0), (length / 2, 0.070, 0.040)), segments=20, caps=(False, True))
+
+    # Aft, the glands the cables leave through, down to what the case stands on.
+    for y, thick in ((-0.060, 0.0036), (-0.020, 0.0030), (0.020, 0.0030), (0.060, 0.0042)):
+        out = along((-1, 0, 0), (-length / 2, y, 0.042))
+        part.lathe(steel, [(0.0085, 0.0), (0.0085, 0.0050), (0.0070, 0.0056)], out, segments=6,
+                   caps=(False, False))
+        part.lathe(black, [(0.0066, 0.0054), (0.0066, 0.0130), (thick + 0.0008, 0.0160)], out,
+                   segments=16, caps=(False, False))
+        start = Vector((-length / 2 - 0.0150, y, 0.042))
+        path = [start]
+        for step in range(1, 11):
+            t = step / 10
+            path.append(start + Vector((-0.020 * math.sin(math.pi * t / 2), 0.0,
+                                        -0.042 * (1 - math.cos(math.pi * t / 2)))))
+        part.tube(jacket, path, thick, segments=10)
+
+    # What is inside, said once on the lid.
+    white = plain('lettering', (0.90, 0.90, 0.88), 0.5, bevel=0.0)
+    ink = plain('ink', (0.01, 0.01, 0.01), 0.45, bevel=0.0)
+    on_lid = on_plane((0.0, 0.0, top - 0.004), (1, 0, 0), (0, 1, 0))
+    part.sticker(white, 0.0700, 0.0180, on_lid)
+    part.text(ink, 'COMPUTE', 0.0105, on_lid)
+    return part
+
+
 PARTS = {
     'velodyne_vlp16': velodyne_vlp16,
     'stereolabs_zed2': stereolabs_zed2,
     'hydrophone_array': hydrophone_array,
     'ouster_os0_128': ouster_os0_128,
     'sensor_tower': sensor_tower,
+    'electronics_box': electronics_box,
 }
 
 

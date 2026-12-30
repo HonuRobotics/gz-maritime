@@ -57,7 +57,7 @@ EXPECTED = {
         {'imu', 'mag', 'gps/fix', 'ping/range', 'lidar/scan', 'zed/left',
          'zed/right/image', 'hydrophones/pings'},
         {'tower': 'base_link', 'lidar': 'base_link', 'zed': 'base_link',
-         'hydrophones': 'base_link'}),
+         'computers': 'base_link', 'hydrophones': 'base_link'}),
     'bluerov2': ({'imu', 'mag', 'pressure', 'camera/image', 'dvl/velocity'}, {}),
     'x500': (
         {'imu', 'mag', 'air_pressure', 'gps/fix', 'gimbal/image', 'rangefinder/range'},
