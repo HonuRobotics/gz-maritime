@@ -22,7 +22,7 @@ A vehicle loads the plugin once for the link the water resists, here with the cu
 - `<link_name>` is the link the forces act on. It is the only required setting.
 - `<xU>`, `<xUabsU>` and the like are the [damping coefficients](#damping-coefficients).
 - `<center_of_pressure>` is the point, in the link frame and in meters, that the coefficients are defined about: the velocity is taken there and the forces act there. It defaults to the link's origin.
-- `<xDotU>`, `<yDotV>`, `<zDotW>`, `<kDotP>`, `<mDotQ>` and `<nDotR>` are the added mass, in kg for the first three and kg·m² for the others. The values are negative.
+- `<xDotU>`, `<yDotV>`, `<zDotW>`, `<kDotP>`, `<mDotQ>` and `<nDotR>` are the added mass, in kg for the first three and kg·m² for the others. The values are negative. Near or above the vehicle's mass they are [unstable](../../explanation/hydrodynamics.md#added-mass).
 
 Set the added mass here or in the link's `<fluid_added_mass>`, not in both: it would count twice, and the plugin logs an error. [Added mass](../../explanation/hydrodynamics.md#added-mass) compares the two.
 

@@ -54,6 +54,8 @@ Then launch it:
 ros2 launch kai_custom_vehicle sim.launch.xml world:=$HOME/my_world.sdf
 ```
 
+To repeat the same conditions in every run, give a wind with gusts a `<seed>` other than 0, since by default the gusts differ each time. The waves repeat by default.
+
 What else a world needs is in [Bring your own world](../../how-to/own-world.md).
 
 ## During a run: named parameters

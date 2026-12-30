@@ -24,11 +24,11 @@ The library implements Horvath's [Empirical directional wave spectra for compute
 
 `gz_waves_provider_fft` wraps ehukai as the [FFT wave model](plugins/waves.md), the one the worlds here run. The options above are tags in the world's `<wave>` block, listed in [`FftWavesSystem.cc`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_provider_fft/src/FftWavesSystem.cc).
 
-The wrapper rescales the height to the significant wave height of a fully developed Pierson-Moskowitz sea. In gz-maritime the spectrum, fetch and depth therefore shape the sea, and `<sea_state>`, or `<period>` and `<gain>`, set its height. [Waves design](../design/waves.md#fft-engine-gz_waves_provider_fft) has the details.
+The wrapper rescales the height to the significant wave height of a fully developed Pierson-Moskowitz sea. In gz-maritime the spectrum, fetch and depth therefore shape the sea, and `<sea_state>`, or `<period>` and `<gain>`, set its height. The default is a TMA spectrum with Hasselmann spreading and capillary dispersion, a fetch of 300 km and a depth of 100 m, and its peak period is [longer than the one set](plugins/waves.md#the-period-of-the-fft-sea). [Waves design](../design/waves.md#fft-engine-gz_waves_provider_fft) has the details.
 
 ## Limits
 
-- The sea is one square tile, repeated: 256 m on a side in the worlds here. No wave is longer than the tile, or shorter than about two grid cells.
+- The sea is one square tile, repeated: 200 m on a side by default (`<tile_size>`). No wave is longer than the tile, or shorter than about two grid cells.
 - The depth is one number for the whole tile. The waves do not shoal, refract, or reflect from a shore or a hull.
 - The wind blows along +x.
 - It has no analytic water velocity; gz-maritime takes the difference between two times.

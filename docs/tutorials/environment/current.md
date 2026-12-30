@@ -52,7 +52,7 @@ xacro $(ros2 pkg prefix --share kai_custom_vehicle)/models/custom_usv/model.sdf.
 ros2 run ros_gz_sim create -name moored_usv -file /tmp/moored_usv.sdf -y 4 -Y 3.14
 ```
 
-It appears 4 m north of where the first boat started, with its bow into the current. The joint acts as a rigid mooring line: the boat can swing around that point, but not leave it.
+It appears 4 m north of where the first boat started, with its bow into the current. The joint acts as a rigid mooring line: the boat can swing around that point, but not leave it. It is spawned without a ROS bridge, so it has no ROS topics.
 
 ```bash
 gz model -m moored_usv -p

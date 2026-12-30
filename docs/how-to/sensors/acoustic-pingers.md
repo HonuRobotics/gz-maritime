@@ -9,7 +9,16 @@ The world needs the `gz-maritime-acoustics-system` plugin, which carries the pin
 `kai_gazebo` ships `model://acoustic_pinger`: a spar buoy with the pinger
 1.5 m under it, 30 kHz once a second with a max range of 300 m. The pinger takes
 the name the model is included under, which scopes its `set` topic.
-Change its settings, or the buoy's color, per include:
+
+```xml
+<include>
+  <uri>model://acoustic_pinger</uri>
+  <name>my_pinger</name>
+  <pose>30 0 0 0 0 0</pose>
+</include>
+```
+
+Change its settings, or the buoy's color, per include. This one, from the acoustic demo, is red and starts silent:
 
 ```{literalinclude} ../../../kai_gazebo/worlds/acoustic_demo.sdf
 :language: xml
@@ -24,7 +33,18 @@ read by plain XML tools should declare the prefix on its root,
 A pinger can also go on any link of your own model, a buoy, a mooring or a
 vehicle, with the plugin directly; an example and its main settings are in [Pinger settings](../../reference/plugins/locator-pinger.md#pinger-settings).
 
+To switch a pinger on or off, or change a setting, while the simulation runs:
+
+```bash
+gz topic -t /world/default/acoustics/my_pinger/set -m gz.msgs.Param \
+  -p 'params {key: "active" value {type: BOOLEAN bool_value: true}}'
+```
+
+The same from ROS 2 needs a bridge entry for each pinger's topic, as in [`acoustic_demo_bridge.yaml`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_custom_vehicle/config/acoustic_demo_bridge.yaml).
+
 ## Give your vehicle a receiver
+
+To mount a ready made one without editing the vehicle, use `model://hydrophone_array` as an [accessory](../own-vehicle/accessories.md). To build one into the vehicle, follow the steps here.
 
 The receiver follows the [sensor pattern](../own-vehicle/sensors.md#the-pattern): a frame
 in the URDF, a tiny link in the model, a `<frame_id>` with the instance
@@ -94,7 +114,7 @@ If Gazebo is silent too, look at the pinger list from [Check the bearing](#check
 |---|---|
 | The world has no acoustics system | Neither list is published. Add it, as in [Put a pinger in a world](#put-a-pinger-in-a-world). |
 | The pinger or the receiver did not load | It is missing from its list. |
-| The pinger is inactive | Its `active` is false. |
+| The pinger is inactive | Its `active` is false. [Switch it on](#put-a-pinger-in-a-world). |
 | The frequencies do not match | The pinger's `frequency` is more than half the receiver's `bandwidth` away from the receiver's `frequency`. |
 | Out of max range | The distance is more than the pinger's `reach`. With `<dropout_start>` set, some pings are lost before that. |
 | The receiver or the pinger is out of the water | The pinger's `z` in the list, or the vehicle's `z` plus the height of the receiver on it, is above the world's `<water_level>`, 0 by default. |

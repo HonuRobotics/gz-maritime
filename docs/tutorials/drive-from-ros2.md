@@ -20,7 +20,7 @@ The node publishes two topics, the propeller commands from [Teleoperate](first-s
 ros2 topic echo --once /custom_usv/imu
 ```
 
-The message has the boat's orientation as a quaternion, with its angular velocity and linear acceleration, in the frame `custom_usv/imu_link`: `x` forward, `y` to port, `z` up. The node uses the yaw of that orientation, which grows as the boat turns to port. Yaw is 0 at the heading the boat was spawned with, not at north. In this launch the boat starts facing east, so 90 is north.
+The message has the boat's orientation as a quaternion, with its angular velocity and linear acceleration, in the frame `custom_usv/imu_link`: `x` forward, `y` to port, `z` up. The node uses the yaw of that orientation, which grows as the boat turns to port. Yaw is 0 at the heading the boat was spawned with, not at north. In this launch the boat starts facing east, so 90 is north. For a boat spawned with a `yaw:=` of its own, in radians, add that to get the heading counterclockwise from east.
 
 The other topics are listed in [Custom USV](../reference/vehicles/custom-usv.md#topics).
 

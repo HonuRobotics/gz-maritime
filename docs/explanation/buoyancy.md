@@ -30,4 +30,4 @@ each point:
   surface as drawn.
 - **Hydrostatic only.** The water pushes straight up with the weight
   displaced: no pressure change with depth under the wave, no horizontal wave
-  force.
+  force. A vehicle's [Hydrodynamics plugin](hydrodynamics.md#damping-against-the-water) does add drag from the waves' water velocity.

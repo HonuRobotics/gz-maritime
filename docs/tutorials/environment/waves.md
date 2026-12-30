@@ -31,7 +31,7 @@ The service replies `data: true` and the waves build over a few seconds. The boa
 
 Send the same command with `int_value: 0`. The sea flattens and the boat comes to rest at its waterline.
 
-The sea state is a WMO code from 0 to 9. In this world, use 0 to 6; past 6 the waves come out smaller than the code says.
+The sea state is a WMO code from 0 to 9. In this world, use 0 to 6; past 6 the waves have the height the code says but are too short and steep, because the longest ones do not fit the [tile of sea](../../reference/plugins/waves.md#the-period-of-the-fft-sea) that is simulated.
 
 ## In the other worlds
 

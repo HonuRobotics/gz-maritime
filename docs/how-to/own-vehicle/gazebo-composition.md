@@ -161,7 +161,7 @@ from the BlueBoat; tune them for your vehicle.
 
 For a small, slow boat it is safe to leave out [added mass](../../explanation/hydrodynamics.md#added-mass). Otherwise put it in the
 plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`, which only DART
-implements.
+implements, unless it comes near the vehicle's mass: the plugin's is unstable there.
 
 ```{note}
 The damping acts in the air too, so a boat spawned well above the water falls

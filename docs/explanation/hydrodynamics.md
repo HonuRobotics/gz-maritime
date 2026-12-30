@@ -7,6 +7,14 @@ that grows with speed and one that grows with speed squared.
 [Hydrodynamic damping](../how-to/own-vehicle/gazebo-composition.md#hydrodynamic-damping)
 adds them to a vehicle.
 
+The force is the damping term of Fossen's model of a marine craft, per axis and in the link's frame:
+
+```
+F = D(ν_r) · ν_r,    for surge: X = xU · u_r + xUabsU · |u_r| · u_r
+```
+
+where ν_r is the velocity relative to the water, and the coefficients are negative.
+
 The damping does not stop at the surface: it acts in the air too. The
 coefficients are the vehicle's own, and the custom USV's are placeholders, not
 measured.
@@ -20,6 +28,8 @@ current. The current comes from the
 world and not from a topic, for the reasons in [Why these models](wind-and-current.md#why-these-models). gz-sim's own
 `gz-sim-hydrodynamics-system` takes the same coefficients but doesn't see
 the world's current, so a boat that names it sits still in one.
+
+In a world where the [buoyancy follows the waves](buoyancy.md#buoyancy-that-follows-the-waves), the water's velocity includes that of the waves, so the damping also pushes the vehicle with them.
 
 With linear damping, a drifting boat settles at the current's speed quickly. With quadratic damping alone it only
 approaches it: a boat the size of the custom USV is still about 6 % short after a minute. A test of the drift has
@@ -48,6 +58,14 @@ can't add it to a link that comes from the URDF; the Hydrodynamics plugin takes
 it as `<xDotU>` and the like instead. For a small, slow boat it is
 safe to leave out.
 
-The plugin's own coefficients are the better choice of the two: only the DART physics
-engine implements `<fluid_added_mass>`. They become unstable as the added mass approaches the mass of
-the vehicle, so keep them small.
+The convention here is the plugin's own coefficients, since only the DART physics
+engine implements `<fluid_added_mass>`. They have a limit: the plugin applies them as a force from the acceleration, which is unstable once the added mass comes near the mass of the vehicle. In a test in a 0.5 m/s current, a 10 kg body agreed with `<fluid_added_mass>` to the millimeter at 5 kg of added mass, and diverged at 12 kg.
+
+A measured added mass can be that large, in the heave or sway of an ROV for example. `<fluid_added_mass>` stayed stable in the same test at 12 kg. With DART, which the worlds here run, it is the way to use such a value, on a link described in SDF.
+
+The plugin's Coriolis force from the added mass uses only the diagonal terms.
+
+## Sources
+
+- Fossen, T. I. (1994). *Guidance and Control of Ocean Vehicles*. Wiley.
+- Fossen, T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control*. Wiley. The model and its notation.
