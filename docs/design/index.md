@@ -5,7 +5,7 @@ The design documents: requirements, theory, interfaces and implementation. [Expl
 - [Sonar simulation design](sonar.md)
 - [Waves design](waves.md)
 - [Underwater camera design](underwater-camera.md)
-- [Documentation](documentation/index.md): how these docs are designed.
+- [Documentation design](documentation.md)
 
 ```{toctree}
 :hidden:
@@ -14,5 +14,5 @@ The design documents: requirements, theory, interfaces and implementation. [Expl
 sonar
 waves
 underwater-camera
-Documentation <documentation/index>
+documentation
 ```

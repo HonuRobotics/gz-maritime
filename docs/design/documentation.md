@@ -119,7 +119,7 @@ Many readers browse rather than follow a path, so browsing comes first. The side
 
 ### Dev Env Setup
 
-The project is installed from source, with all the repositories in one workspace, `~/maritime_ws`. The installation is described in one place, the [setup tutorial](../../tutorials/setup.md), so that it is as repeatable as possible; every other page assumes it, and no page describes a second way to install. There is no consensus yet on a single environment underneath, so the tutorial states minimum requirements and offers the drydock container as one option.
+The project is installed from source, with all the repositories in one workspace, `~/maritime_ws`. The installation is described in one place, the [setup tutorial](../tutorials/setup.md), so that it is as repeatable as possible; every other page assumes it, and no page describes a second way to install. There is no consensus yet on a single environment underneath, so the tutorial states minimum requirements and offers the drydock container as one option.
 
 
 ### Competitions
