@@ -1,12 +1,14 @@
 # Waypoint mission for BlueBoat
 
-This walkthrough flies one waypoint mission on the simulated BlueBoat in ArduRover's `AUTO` mode.
+Fly one waypoint mission on the simulated BlueBoat in ArduRover's `AUTO` mode.
 
-`AUTO` is the layer above the stabilization layer exercised in [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html). The waypoint navigator produces a speed and a turn rate, and those go to the same `ATC_SPEED_*` and `ATC_STR_RAT_*` loops. Two things are new. One is the heading controller `ATC_STR_ANG_P`, which the boat reaches when it pivots at a waypoint. The other is the waypoint navigation parameters (`WP_*`, `WP_PIVOT_*`, `PSC_*`), all at Blue Robotics' shipped values.
+It starts after [Drive the BlueBoat with ArduRover](blueboat-ardurover.md), with both of that page's shells stopped. At the end the boat has reached all six waypoints and loiters at home, and its times and errors can be compared with [a correct run](#what-a-correct-run-looks-like).
 
 ## Prerequisites
 
-[Drive the BlueBoat with ArduRover](blueboat-ardurover.md) and [Tuning of closed-loop response](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) pass. If a mission does not run correctly, it is likely issues with the lower feedback control loops.
+[Drive the BlueBoat with ArduRover](blueboat-ardurover.md) passes.
+
+If a mission does not run correctly, it is likely issues with the lower feedback control loops, which [BlueBoat: Tune ArduRover control](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) tests.
 
 ## The mission
 
@@ -28,12 +30,12 @@ The mission is a fixed file installed with the package, `blueboat_gazebo/mission
 Home is in Marina Reservoir, Singapore. At this zoom the 10 m course is hidden under the boat icon.
 ```
 
-The waypoints are geodetic (lat/lon/alt), so they make sense where intended against a fixed home location. This guide sets it with `--custom-location` to a point in Marina Bay, Singapore, so the map shows open water. Gazebo's +X is east here (`gazeboXYZToNED` in the model), and the boat spawns with its bow along +X, so the first leg starts dead ahead.
+The waypoints are geodetic (lat/lon/alt), so they make sense where intended against a fixed home location. This tutorial sets it with `--custom-location` to a point in Marina Bay, Singapore, so the map shows open water. Gazebo's +X is east here (`gazeboXYZToNED` in the model), and the boat spawns with its bow along +X, so the first leg starts dead ahead.
 
 Every turn in this mission is sharper than `WP_PIVOT_ANGLE` (45°), so at each waypoint the boat stops and pivots at up to `WP_PIVOT_RATE` (15 deg/s) before setting off down the next leg.
 
 ## Steps
-Run every command in a shell with the workspace sourced. Two shells, as in the SITL quickstart.
+Run every command in a shell with the workspace sourced. Two shells, as in the first drive.
 
 First, the simulation:
 
@@ -56,7 +58,7 @@ sim_vehicle.py -v Rover -f rover-skid --model JSON --console --map -w \
   --add-param-file=$(ros2 pkg prefix --share blueboat_gazebo)/params/blueboat_sitl.params
 ```
 
-Wait until the console reports `EKF3 IMU0 is using GPS`, about 40 s after start. If you try to send a mission earlier is refused.
+Wait until the console reports `EKF3 IMU0 is using GPS`, about 40 s after start. A mission sent earlier is refused.
 
 ![alt text](../../how-to/images/mav_console_EKF.png)
 
@@ -134,7 +136,7 @@ Console: all six waypoints reached, then `Mission Complete`.
 
 ## What a correct run looks like
 
-SITL steps in lockstep with Gazebo, so the run is deterministic. Repeated runs here agreed to 0.01 m and 0.1 s, and a reviewer should see the same figures, not just similar ones. Times are from `mode auto`.
+SITL steps in lockstep with Gazebo, so the run is deterministic. Repeated runs here agreed to 0.01 m and 0.1 s, and you should see the same figures, not just similar ones. Times are from `mode auto`.
 
 | Leg | Reached at [s] | Leg time [s] | Peak \|xtrack\| [m] | \|xtrack\| at arrival [m] |
 |---|---|---|---|---|
@@ -157,9 +159,7 @@ The plots below visualize the data.  The graphs are illustrative; the project do
 
 ![Speed through the mission](../../how-to/images/mission_speed.png)
 
-### Assessment
-
-The controller stack can obviously be optimized - as it always can.  However, that is not the point.  The goal is a "digital cousin", simulated closed-loop dynamics that mimic the actual vessel with the SILT Ardu controller and guidance running.   Because the closed-loop behavior is similar that of the hardware, and SITL uses that real-time code and parameter set, we have reasonable confidence that any modifications to the controller in sim, can be evaluated in sim and then seamlessly transitioned to hardware. 
+[Autopilots in the loop](../../explanation/autopilots.md#what-a-run-in-simulation-shows) explains what `AUTO` adds above the stabilization layer, and what a run in simulation shows.
 
 ## Troubleshooting
 
@@ -171,4 +171,5 @@ The controller stack can obviously be optimized - as it always can.  However, th
 | the boat circles a waypoint and never reaches it | it cannot get inside `WP_RADIUS` (1 m); check the turn-rate loop in [Tuning](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) |
 | the boat arcs through corners at speed instead of stopping | the `WP_PIVOT_*` lines are missing from the parameter file; the firmware default disables pivot turns |
 | large, steady cross-track on a leg | the speed or heading loop; re-run [Tuning](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/tune-sitl-boat.html) before suspecting the navigator |
+| MAVProxy repeats `Connection refused` during the mission | ArduRover has stopped, and `/tmp/Rover.log` says why; restart both shells |
 | times or errors differ from the table | something in the vehicle, the parameters or the firmware version changed; the run is deterministic, so a difference is a change, not noise |

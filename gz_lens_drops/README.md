@@ -64,75 +64,30 @@ Ogre Next bridge. This package links no renderer.
   <plugin filename="gz-maritime-lens-drops-system"
           name="gz::sim::maritime::LensDrops">
     <rain_rate>10</rain_rate>
-    <exposure>1</exposure>
     <focus>0.5</focus>
-    <dry_time>20</dry_time>
-    <contact_angle>0.96</contact_angle>
-    <slide_radius>0.03</slide_radius>
-    <map_scale>0.5</map_scale>
-    <enabled>true</enabled>
-    <wind>true</wind>
-    <mask>false</mask>
-    <seed>1</seed>
   </plugin>
 </sensor>
 ```
 
-| Element | Default | Range | What |
-|---|---|---|---|
-| `<rain_rate>` | 0 | 0 to 1000 mm/h | Rain. |
-| `<exposure>` | 1 | 0 to 1 | How open the lens is to the rain: less behind a hood. |
-| `<focus>` | 0.5 | 0 to 1 | 0 for drops on the lens itself, out of focus; 1 for drops on a window some way ahead, sharp. |
-| `<dry_time>` | 20 | 0.1 to 3600 s | How long a drop lasts; a trail lasts half that. |
-| `<contact_angle>` | 0.96 | 0.17 to 1.571 rad | How water sits on the lens: 0.96 (55 degrees) is plain glass; a hydrophobic coating is higher. A height map cannot hold a drop past 90 degrees, so a larger value is clamped to pi/2, with a warning. |
-| `<slide_radius>` | 0.03 | 0.005 to 0.2 | Radius, in image heights, of a drop that gravity alone along the lens just moves. Smaller on a hydrophobic coating. |
-| `<map_scale>` | 0.5 | 0.125 to 1 | Size of the drop map over the image's size. |
-| `<enabled>` | true | | Draw the drops. False keeps the model running but turns the render pass off. |
-| `<wind>` | true | | Take the world's wind (`gz_wind`). |
-| `<mask>` | false | | Publish the drop mask. |
-| `<seed>` | 1 | | The same seed gives the same drops; 0 draws one and logs it. Two cameras with one seed differ: the seed is mixed with the camera's name. |
+The parameters, their units, defaults and ranges are documented in the source, in [`LensDrops.hh`](src/systems/LensDrops.hh).
 
-Values out of range are clamped. Set `GZ_LENS_DROPS_SHADER_PATH` to use
-other shaders than the installed ones.
+Set `GZ_LENS_DROPS_SHADER_PATH` to use other shaders than the installed ones.
 
 ## Topics
 
 With `<sensor>` the sensor's scoped name, for example
 `/world/default/model/boat/link/camera_link/sensor/camera`:
 
-- **`<sensor>/lens_drops/set`**, a `gz.msgs.Param`:
-  - `enabled`, `rain_rate`, `exposure`, `focus`, `dry_time`,
-    `contact_angle` and `slide_radius`, each a number (a double, an integer
-    or a boolean);
-  - `clear`: non-zero wipes the lens, trails included;
-  - `add_x`, `add_y` and `add_radius`, together, put one still drop on the
-    lens: x and y from the image's top left, in [0, 1] of its width and
-    height, the radius in (0, 0.12] image heights. A drop out of range, or
-    on a full lens, is refused; the 1st, 10th, 100th... refusal warns,
-    with the count so far.
+- **`<sensor>/lens_drops/set`**, a `gz.msgs.Param`, changes the values while
+  the world runs, wipes the lens, or puts one drop on it.
+- **`<sensor>/lens_drops/state`**, a `gz.msgs.Param`, reports the values, the
+  drops on the lens, the rain and the gravity along it, and whether the pass
+  is on the camera and drawing.
+- **`<sensor>/lens_drops/mask`**, a `gz.msgs.Image`, with `<mask>true</mask>`
+  only, marks where the drops are. It is ground truth for raindrop detection.
 
-  An unknown key, or a value that is not a finite number, is skipped with a
-  warning; the rest of the message still applies.
-- **`<sensor>/lens_drops/state`**, a `gz.msgs.Param`, every 0.2 s of
-  simulation time:
-  - the parameters above;
-  - `count`, drops on the lens, and `sliding`, how many of them slide;
-  - `covered`, the share of the drop map with water;
-  - `flux`, the rain flux factor: 1 is a lens facing up in still air;
-  - `gravity_x` and `gravity_y`, gravity along the lens, in g, to the
-    image's right and down it;
-  - `enabled`, and `draws`, how many maps were drawn so far;
-  - `attached`, true once the render pass is on the camera, also if its
-    shader then fails (the log says so);
-  - `drawing`, whether the pass was on for the last frame: off with a dry
-    lens or `enabled` false;
-  - `plugin_cameras`, how many cameras of gz_sensors_rosidl_buffer have the
-    pass too (see `gz_camera_effects`' README).
-- **`<sensor>/lens_drops/mask`**, with `<mask>true</mask>` only: a
-  `gz.msgs.Image`, `L_INT8`, at the drop map's size. It is 255 where a drop
-  is and 0 elsewhere. It is published once per frame the camera draws the
-  drops, while someone subscribes, stamped as that frame. It is ground truth for
-  raindrop detection.
+Their keys, and the mask's format, are in
+[`LensDrops.hh`](src/systems/LensDrops.hh).
 
 ```bash
 gz topic -t /world/default/model/boat/link/camera_link/sensor/camera/lens_drops/set \

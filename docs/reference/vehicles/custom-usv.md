@@ -1,13 +1,13 @@
 # Custom USV
 
 ```{figure} ../../tutorials/images/custom-usv.jpg
-:alt: The custom USV, a twin-hull boat with a grey deck, floating on the ocean
+:alt: The custom USV, a twin-hull boat with a gray deck, floating on the ocean
 
 The custom USV.
 ```
 
 A small twin-hull surface vehicle made for these docs. It is deliberately
-plain (box hulls, two propellers, three sensors) so that every file behind
+plain (box hulls, two propellers, five sensors) so that every file behind
 it is a short read, and you can copy its package, `kai_custom_vehicle`, as
 the starting point for your own vehicle.
 
@@ -17,86 +17,22 @@ the starting point for your own vehicle.
 | Mass | 12.1 kg: 12 kg hull and deck, plus 0.05 kg per propeller |
 | Draft | 3.9 cm |
 | Propulsion | Two propellers, steered by thrust difference; up to 20 N ahead and 15 N astern each, commanded as a fraction of that |
-| Sensors | IMU, magnetometer, GPS |
+| Sensors | IMU, magnetometer, GPS, anemometer, acoustic receiver |
 
-## Run it
+To run it and drive it, see [First simulation](../../tutorials/first-simulation.md)
+and [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md).
 
-```bash
-ros2 launch kai_custom_vehicle sim.launch.xml                     # one boat, with the GUI
-ros2 launch kai_custom_vehicle sim.launch.xml gazebo_gui:=false   # headless
-ros2 launch kai_custom_vehicle sim.launch.xml name:=boat_a y:=2   # under another name, at a pose
-ros2 launch kai_custom_vehicle rviz.launch.xml name:=boat_a       # RViz on it
-```
-
-| Argument | Default | What |
-|---|---|---|
-| `world` | `open_water.sdf` | World to load |
-| `gazebo_gui` | `true` | Start the Gazebo GUI |
-| `use_composition` | `true` | Run Gazebo, the bridge and the state publisher in one process |
-| `name` | `custom_usv` | Instance name: model, topic prefix, namespace and TF prefix; `rviz.launch.xml` takes it too |
-| `x`, `y`, `z`, `roll`, `pitch`, `yaw` | `0` | Spawn pose; z = 0 is the waterline |
-
-`sim.launch.xml` is the simulation part plus one spawn. More boats join a
-running simulation through gz-maritime's spawn launch, with this package's
-three files and a new name each:
+## Launch arguments
 
 ```bash
-ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=-2 \
-  xacro:=$(ros2 pkg prefix --share kai_custom_vehicle)/models/custom_usv/model.sdf.xacro \
-  bridge:=$(ros2 pkg prefix --share kai_custom_vehicle)/config/ros_gz_bridge.yaml.in \
-  urdf:=$(ros2 pkg prefix --share kai_custom_vehicle)/urdf/custom_usv.urdf.xacro
+ros2 launch kai_custom_vehicle sim.launch.xml name:=boat_a y:=2
 ```
 
-In a simulation every frame carries the boat's name, which is why RViz goes
-through `rviz.launch.xml` rather than a bare `rviz2`.
+- `name` is the instance name; `rviz.launch.xml` takes it too.
+- `x`, `y`, `z`, `roll`, `pitch` and `yaw` set where it starts; z = 0 is the waterline.
+- `world` picks the [world](../worlds.md), and `gazebo_gui:=false` runs without the GUI.
 
-To look at the description alone, without Gazebo:
-
-```bash
-ros2 launch kai_custom_vehicle display.launch.xml
-```
-
-RViz opens with sliders that spin the propellers.
-
-## Drive it
-
-Each propeller takes a command in [-1, 1] on `/<name>/motor_<side>/cmd`,
-the fraction of its full thrust to apply (1 full ahead, -1 full astern),
-where `<name>` is the instance the boat was spawned as, and keeps the last
-command it got. Drive with one terminal per propeller, and stop by sending
-`0.0` to both (see
-[First simulation](../../tutorials/first-simulation.md#3-drive-it)).
-
-The one boat of `sim.launch.xml` is `custom_usv`. Straight ahead at a
-quarter of full thrust, terminal 1:
-
-```bash
-ros2 topic pub -r 5 /custom_usv/motor_port/cmd std_msgs/msg/Float64 "{data: 0.25}"
-```
-
-Terminal 2:
-
-```bash
-ros2 topic pub -r 5 /custom_usv/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25}"
-```
-
-A second boat spawned as `boat_b` listens only to `/boat_b/...`. To turn it
-to port while the first goes straight, more starboard thrust than port, in
-two more terminals:
-
-```bash
-ros2 topic pub -r 5 /boat_b/motor_port/cmd std_msgs/msg/Float64 "{data: 0.1}"
-```
-
-```bash
-ros2 topic pub -r 5 /boat_b/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.3}"
-```
-
-To see which boats are there:
-
-```bash
-ros2 topic list | grep '/cmd$'
-```
+Every argument, with its default, is documented in [`sim.launch.xml`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_custom_vehicle/launch/sim.launch.xml) and listed by `ros2 launch kai_custom_vehicle sim.launch.xml --show-args`.
 
 ## Topics
 
@@ -112,6 +48,8 @@ For the instance `custom_usv`; another name replaces the prefix.
 | `/custom_usv/magnetometer` | `sensor_msgs/msg/MagneticField` | from Gazebo | 50 Hz, in `custom_usv/imu_link` |
 | `/custom_usv/navsat` | `sensor_msgs/msg/NavSatFix` | from Gazebo | 5 Hz, in `custom_usv/gps_link` |
 | `/custom_usv/anemometer` | `geometry_msgs/msg/TwistStamped` | from Gazebo | 10 Hz, the apparent wind (linear part, m/s) in `custom_usv/gps_link` |
+| `/custom_usv/acoustic_receiver` | `ros_gz_interfaces/msg/ParamVec` | from Gazebo | One message per ping heard, in `custom_usv/hydrophone_link` |
+| `/custom_usv/acoustic_receiver/set` | `ros_gz_interfaces/msg/ParamVec` | to Gazebo | Retunes the receiver: `frequency` and `bandwidth` [Hz] |
 | `/custom_usv/joint_states` | `sensor_msgs/msg/JointState` | from Gazebo | Propeller joint angles |
 | `/clock` | `rosgraph_msgs/msg/Clock` | from Gazebo | Simulation time, bridged once by the simulation launch |
 
@@ -123,7 +61,7 @@ RViz reads it.
 ## Frames
 
 ```{figure} ../../how-to/images/usv-frames.svg
-:alt: Top view of the custom USV with base_link at the centre, imu_link above it, gps_link towards the stern and the two propeller joints at the stern of each hull
+:alt: Top view of the custom USV with base_link at the center, imu_link above it, gps_link toward the stern and the two propeller joints at the stern of each hull
 :width: 100%
 
 The custom USV's frames, to scale. `base_link`'s origin sits on the
@@ -165,14 +103,14 @@ flowchart TB
 
 - **`urdf/`** is the URDF: shape, mass, joints and frames, with nothing
   Gazebo-specific and no instance name in it.
-  [Describe the vehicle](../../tutorials/own-vehicle/vehicle-description.md) walks through it.
+  [Describe the vehicle](../../how-to/own-vehicle/vehicle-description.md) walks through it.
 - **`models/custom_usv/`** is the simulation model: the URDF plus the marked
   displacement volume, thrusters, damping and sensors, for one instance
   name. With `config/ros_gz_bridge.yaml.in`, the bridge template, it is what
   the spawn launch renders for each instance; the build renders the default
   one, so `model://custom_usv` works in plain `gz sim` too.
-  [Compose the Gazebo model](../../tutorials/own-vehicle/gazebo-composition.md) and
-  [Spawn and drive](../../tutorials/own-vehicle/spawn-and-drive.md) walk through them.
+  [Compose the Gazebo model](../../how-to/own-vehicle/gazebo-composition.md) and
+  [Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md) walk through them.
 - **`launch/`** holds the conveniences: `sim` (the simulation part plus one
   spawn), `rviz` (RViz on one instance, on a config `instance_rviz.py`
   writes for its name) and `display` (the URDF alone).
@@ -180,5 +118,5 @@ flowchart TB
 ## Limitations
 
 - The hydrodynamic damping values are placeholders, not measured.
-- The sensors are ideal: no noise, no bias, no drift.
+- The IMU, magnetometer and GPS are ideal: no noise, no bias, no drift.
 - It floats on the flat water level: waves are drawn but don't move it yet.

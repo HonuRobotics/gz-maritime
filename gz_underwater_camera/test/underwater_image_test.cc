@@ -20,7 +20,6 @@
 #include <cmath>
 #include <fstream>
 #include <limits>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -583,31 +582,6 @@ TEST(Optics, BlurBordersAsIfTheEdgeWentOn)
 }
 
 /////////////////////////////////////////////////
-// Every plugin parameter is in the reference docs and the README.
-TEST(Docs, EveryParameterDocumented)
-{
-  const auto read = [](const std::string &_path)
-  {
-    std::ifstream in(_path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
-  };
-  const std::string reference = read(DOCS_REFERENCE);
-  const std::string readme = read(PACKAGE_README);
-  ASSERT_FALSE(reference.empty());
-  ASSERT_FALSE(readme.empty());
-  for (const std::string tag : {"output_topic", "exposure", "max_gain",
-                                "white_balance", "shot_noise", "read_noise",
-                                "seed", "forward_scatter", "port",
-                                "water_index"})
-  {
-    EXPECT_NE(reference.find("`<" + tag + ">`"), std::string::npos) << tag;
-    EXPECT_NE(readme.find("`<" + tag + ">`"), std::string::npos) << tag;
-  }
-}
-
-/////////////////////////////////////////////////
 // Forward scatter: a black-to-white edge in clear water, at 2, 4 and 8 m,
 // blurs as a Gaussian of sigma fx * forward_scatter * range: its 10-90 %
 // width is 2.563 sigma, within 10 %, after the 0.8 px a sharp edge between
@@ -860,5 +834,28 @@ TEST(Optics, FlatPortRefracts)
     dome.port = Optics::Port::kDome;
     MakeUnderwater(rgb, z, rays, clear, Response{}, rng, out, dome);
     EXPECT_EQ(out, rgb) << "a dome centred on the lens does not refract";
+  }
+}
+
+/////////////////////////////////////////////////
+// The plugin's header, the reference for its parameters, documents each one.
+TEST(Docs, EveryParameterDocumented)
+{
+  std::ifstream in(SYSTEM_HEADER);
+  // The first line of each entry in the list of parameters
+  std::string entries;
+  for (std::string line; std::getline(in, line);)
+  {
+    if (line.find("/// * `<") != std::string::npos)
+      entries += line + "\n";
+  }
+  ASSERT_FALSE(entries.empty()) << SYSTEM_HEADER;
+  for (const std::string tag : {"output_topic", "exposure", "max_gain",
+                                "white_balance", "shot_noise", "read_noise",
+                                "seed", "forward_scatter", "port",
+                                "water_index"})
+  {
+    EXPECT_NE(entries.find("`<" + tag + ">`"), std::string::npos)
+        << "<" << tag << "> is not in " << SYSTEM_HEADER;
   }
 }

@@ -2,17 +2,23 @@
 
 How-to guides each address one task or feature, for a reader who already has a simulation running ([Tutorials](../tutorials/index.md)) and is adapting it to their own vehicle, world or code.
 
-- [Sensors](sensors/index.md): add a sonar to your vehicle, set acoustic properties and truth labels, and cameras under water and in weather.
-- [Use your own world](own-world.md)
-- [ArduPilot with the launch](ardupilot-launch.md): ArduCopter in the simulation the launch starts, with its ROS 2 bridge.
+- [Bring your own vehicle](own-vehicle/index.md): put a vehicle on the ocean, from its description to floating, thrusters and sensors. Follow these in order.
+- [Bring your own world](own-world.md): run the simulation in a world file of your own.
+- [Customize sensing](sensors/index.md): sonar, acoustic pingers, and cameras under water and in weather.
+- [Multiple vehicles](several-vehicles.md): copies of a vehicle, or different vehicles, in one world.
+- [Multiple simulations](multiple-simulations.md): separate simulations side by side on one computer.
+- [Autopilots](autopilot/index.md): install ArduPilot or PX4, and run ArduPilot from the launch.
 - [Troubleshooting](troubleshooting.md): fixes for common failures.
 
 ```{toctree}
 :hidden:
 :maxdepth: 2
 
-Sensors <sensors/index>
+own-vehicle/index
 own-world
-ardupilot-launch
+sensors/index
+several-vehicles
+multiple-simulations
+autopilot/index
 troubleshooting
 ```

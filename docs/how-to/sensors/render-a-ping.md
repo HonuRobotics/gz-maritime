@@ -1,8 +1,8 @@
 # Render a ping without Gazebo
 
-For people working on the sonar engine itself. To use a sonar on a vehicle, start with [Imaging (forward-looking) sonar from the ROV](../../tutorials/sensors/sonar-imaging.md).
+This guide is for contributors working on the sonar engine in `gz_sonar`. The engine runs on its own, so each stage of the model can be seen and tested without a simulation. To use a sonar on a vehicle, start with [Imaging sonar](../../tutorials/sensors/sonar-imaging.md).
 
-The sonar engine in `gz_sonar` runs on its own, so each stage of the model can be seen and tested without a simulation. This page renders an imaging ping, a sidescan pass and a profiling pass on synthetic scenes and draws them. The model itself is described in the [sonar simulation design](../../design/sonar.md#theory-of-operation).
+The steps render an imaging ping, a sidescan pass and a profiling pass on synthetic scenes and draw them. The model itself is described in the [sonar simulation design](../../design/sonar.md#theory-of-operation).
 
 In Gazebo, a sonar image is the product of two things:
 

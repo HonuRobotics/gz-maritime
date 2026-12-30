@@ -22,7 +22,7 @@ the world, and the design behind the waves and the buoyancy.
   [`gz_waves_provider_fft`](gz_waves_provider_fft/) and
   [`gz_waves_rendering`](gz_waves_rendering/): one simulated sea shared by
   physics and rendering, from a fast analytic model or a high fidelity
-  spectral one. See [WAVES_DESIGN.md](WAVES_DESIGN.md).
+  spectral one. See [Waves design](docs/design/waves.md).
 - [`gz_buoyancy`](gz_buoyancy/), [`gz_thruster`](gz_thruster/) and
   [`gz_hydrodynamics`](gz_hydrodynamics/): Gazebo's buoyancy, thruster and
   hydrodynamics systems with the changes vehicles here rely on, marked

@@ -47,29 +47,43 @@ namespace gz::sim::maritime_gui
   /// the slider for its speed, and the panel steps the field there, rate
   /// limited, stopping if something else moves the field.
   ///
-  /// It draws the wind as a grid of yellow arrows at a height above the
-  /// water, sampled there with WindSampler so the profile with height
-  /// shows, as a LINE_LIST marker through MarkerManager, redrawn when the
-  /// recipe changes and a few times a second of simulation time while the
-  /// wind changes on its own (gusts).
+  /// It draws the wind as flow trails or a grid of arrows, coloured by
+  /// speed, at a height above the water, sampled there with WindSampler so
+  /// the profile with height shows, as LINE_LIST markers through
+  /// MarkerManager. The arrows are redrawn when the recipe changes and a few
+  /// times a second of simulation time while the wind changes on its own
+  /// (gusts).
   ///
   /// A plugin added from the menu after the world is up missed the recipe;
   /// it then asks the world's state service once.
   ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
   /// Configuration, all optional:
   ///
   /// * `<display>`: `off` (default), `arrows` or `trails`.
+  /// * `<max_speed>`: m/s of the colour map's last colour, default 20; not
+  ///   positive is warned about and ignored. The speed slider spans it, and
+  ///   further when the field is past it, and the mouse wheel over the
+  ///   compass steps a twentieth of it.
   /// * `<on_vehicles>`: draw on each vehicle the apparent wind, a flat arrow
   ///   2 m above it: the wind there less the vehicle's velocity over the
   ///   ground, default false.
   /// * `<wind_sock>x y z</wind_sock>`: a wind sock whose pole stands at that
   ///   point; repeat it for several. `<sock_height>` is the poles' height,
   ///   default 3 m, and `<show_socks>` turns them off, default true.
-  /// * `<extent>`: side of the grid, m, default 40.
-  /// * `<spacing>`: between two arrows, m, default 5.
-  /// * `<center_x>`, `<center_y>`: centre of the grid, default the origin.
-  /// * `<height>`: m above the water the arrows are drawn at, default 3.
+  /// * `<extent>`: side of the area drawn, m, default 40, also used when
+  ///   negative.
+  /// * `<spacing>`: between two arrows, m, default 5, also used when not
+  ///   positive.
+  /// * `<center_x>`, `<center_y>`: centre of the area, default the origin.
+  /// * `<height>`: m above the water the wind is drawn at, default 3.
   /// * `<scale>`: m of arrow per m/s, default 0.3.
+  /// * `<particles>`: how many trails, default 400.
+  /// * `<trail_length>`: points in a trail, default 8.
+  /// * `<lifetime>`: s a particle lives, at most, default 4.
+  /// * `<speedup>`: the particles move this many times the flow, default 1.
   /// * `<marker_service>`: MarkerManager's service, default `/marker`.
   class WindPanel : public gz::sim::GuiSystem
   {

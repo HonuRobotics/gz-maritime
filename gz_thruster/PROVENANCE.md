@@ -19,3 +19,7 @@ Deltas:
    (`if (!_sdf->HasElement("i_gain"))`), so a value given in SDF was
    ignored. The two conditions lost their `!`. gz-sim `main` has the same
    fix.
+2. The class comment in `Thruster.hh` is the reference for the parameters,
+   so it was completed and corrected against the code: the sign in the
+   formula for `Kt`, what the deadband topic does, clamping, the defaults,
+   and `<power_load>` and `<battery_name>`. Comments only.

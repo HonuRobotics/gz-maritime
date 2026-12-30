@@ -1,5 +1,7 @@
 # Troubleshooting
 
+Fixes for common failures, each under the symptom you see.
+
 ## My vehicle sinks
 
 Nothing floats it, or the floating volume has nothing to measure. Check in
@@ -7,17 +9,17 @@ this order:
 
 1. **Is a collision marked?** The world floats only collisions marked
    `gz:buoyancy="true"`
-   ([Mark what displaces](../tutorials/own-vehicle/gazebo-composition.md#mark-the-collisions-that-displace)).
+   ([Mark what displaces](own-vehicle/gazebo-composition.md#mark-the-collisions-that-displace)).
    Look at the model file Gazebo actually loaded, not the xacro: the mark
    must survive expansion, and the root element must declare
    `xmlns:gz="http://gazebosim.org/schema"`. In a URDF the mark only
    survives inside a model-level `<gazebo>` block; on a URDF `<collision>`
    or in `<gazebo reference="...">` the conversion drops it
-   ([Marking from a URDF](../tutorials/own-vehicle/gazebo-composition.md#marking-from-a-urdf)).
+   ([Marking from a URDF](own-vehicle/gazebo-composition.md#marking-from-a-urdf)).
 2. **Can buoyancy measure the shape?** Box, sphere, cylinder, capsule,
    ellipsoid or cone. A mesh has no volume to it, and you get a warning.
 3. **Is it too heavy?** If the draft is deeper than the hulls are tall, it
-   sinks ([Work out the draft](../tutorials/own-vehicle/vehicle-description.md#work-out-the-draft)).
+   sinks ([Work out the draft](own-vehicle/vehicle-description.md#work-out-the-draft)).
 4. **Does the world run gz-maritime's buoyancy?** Until a Gazebo release
    ships the marked-collision change, stock `gz-sim-buoyancy-system` ignores
    the marks, and with `<enable_by_default>false</enable_by_default>` it
@@ -39,17 +41,18 @@ geometry.
 
 ## The vehicle capsizes
 
-- **The centre of mass is too high** for the hull's width. Lower it, or widen
+- **The center of mass is too high** for the hull's width. Lower it, or widen
   the stance.
 - **The marked shapes don't match the hull.** Buoyancy only knows the marked
-  shapes; if they're off-centre, so is the lift.
+  shapes; if they're off-center, so is the lift.
 - **Roll and pitch aren't damped.** Without `kP` and `mQ` in the Hydrodynamics
   plugin, the vehicle rocks and can tip over.
 
 ## The boat moves sideways, or spins, instead of going forward
 
 - **The commands arrived one after the other.** They latch, so the first
-  propeller pushes alone for a moment. Start both commands together.
+  propeller pushes alone for a moment. Start both commands together. For the
+  BlueBoat, see [Driving](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/actuators.html).
 - **Sideways motion isn't damped enough.** `yV` and `yVabsV` should be much
   larger than `xU` and `xUabsU`.
 - **Both propellers turn the same way.** Counter-rotating propellers need
@@ -61,13 +64,12 @@ Propeller commands are a fraction of full thrust, in [-1, 1]: `1.0` is
 already full ahead, and the thruster clips anything beyond it. A value that
 would have been a modest force in newtons, such as `5.0`, is full thrust
 here. The limits themselves are `<max_thrust_cmd>` and `<min_thrust_cmd>`
-in the model ([Thrusters](../tutorials/own-vehicle/gazebo-composition.md#thrusters)).
+in the model ([Thrusters](own-vehicle/gazebo-composition.md#thrusters)).
 
 ## The spawn launch stops with "invalid instance name"
 
-A name is a Gazebo model name, a topic prefix, a ROS namespace and a TF
-prefix at once, so it is held to the strictest of those: letters, digits
-and underscores, starting with a letter. `boat-b` and `2nd_boat` are out;
+The name breaks the [naming rule](several-vehicles.md#names-and-overrides).
+`boat-b` and `2nd_boat` are out;
 `boat_b` is fine.
 
 ## The spawn launch returns straight away
@@ -82,7 +84,7 @@ into the simulation's container and the launch has nothing left to run.
 Both instances share a name somewhere. Every instance needs its own `name`,
 which must reach the model's topics and frame ids, the ROS namespace and
 `robot_state_publisher`'s `frame_prefix`
-([One name per instance](../tutorials/own-vehicle/spawn-and-drive.md#one-name-per-instance)). If you
+([Names and overrides](several-vehicles.md#names-and-overrides)). If you
 spawned the installed default model twice by hand, spawn each boat through
 `spawn_vehicle.launch.xml name:=` instead, which renders the model for its
 name.
@@ -93,7 +95,7 @@ Gazebo merges links attached by fixed joints into their parent when it reads
 a URDF, so those links no longer exist, only frames with their names.
 Reference a link that survives, or place things `relative_to` the frame. See
 what survives with `gz sdf -p`
-([What survives the conversion](../tutorials/own-vehicle/gazebo-composition.md#what-survives-the-conversion)).
+([What survives the conversion](own-vehicle/gazebo-composition.md#what-survives-the-conversion)).
 
 ## The server stops with "ODE INTERNAL ERROR ... aabbBound"
 
@@ -120,7 +122,7 @@ the links if its **TF Prefix** property is the instance name; without it
 the display reports "No transform from [base_link] to [custom_usv/base_link]"
 and draws nothing. `ros2 launch kai_custom_vehicle rviz.launch.xml name:=<name>`
 starts RViz on a config with all three set
-([Look at it in RViz](../tutorials/first-simulation.md#4-look-at-it-in-rviz)).
+([View in RViz](../tutorials/first-simulation.md#view-in-rviz)).
 For your own vehicle, set the same three things in your RViz config.
 `display.launch.xml`, which runs without Gazebo, uses no prefix.
 
@@ -147,22 +149,21 @@ the dummy, and every plugin that refers to `base_link` would break.
 ## Camera images look green or blue
 
 `open_water.sdf`'s ambient light is cyan. See the note in
-[Add sensors](../tutorials/own-vehicle/sensors.md#a-camera).
+[Add sensors](own-vehicle/sensors.md#a-camera).
 
 ## Two simulations interfere with each other
 
-Give each simulation its own `GZ_PARTITION`, and each ROS graph its own
-`ROS_DOMAIN_ID`.
+Separate them as in [Multiple simulations](multiple-simulations.md).
 
 ## The underwater image is the same as the plain one
 
 - **The camera is above the water**: at or above the surface only the
   camera's own exposure, white balance and noise apply, none by default.
 - **The world has no water optics**: add `gz-maritime-water-optics-system`
-  ([See through the water](sensors/underwater-camera.md)); without it the water is
+  ([Add an underwater camera](sensors/underwater-camera.md)); without it the water is
   clear.
 
-## The underwater image is all one colour
+## The underwater image is all one color
 
 That is the veil: everything farther than the water's visibility fades into
 it. In coastal water (`3C`) a black target is gone at about 4 m. Choose a
@@ -180,7 +181,7 @@ lights) and include the `underwater_optics` model
 
 The underwater camera plugin works on its own image; the GUI only sees
 through the water with the `underwater_optics` model in the world
-([See through the water](sensors/underwater-camera.md#the-gui-view-and-every-camera-at-once)).
+([Add an underwater camera](sensors/underwater-camera.md#the-gui-view-and-every-camera-at-once)).
 With the model, they agree on every surface and on open water, where both
 show the veil. Looking up at the surface, the GUI draws Snell's window,
 faded by the water, where the camera plugin shows the sky the renderer drew
@@ -197,7 +198,7 @@ the instance key is `of:`). "unknown macro name: xacro:<type>" means a
 mistyped part type. The same banner from the build or the launch (the config
 check that runs after the expansion) lists entries or ad hoc slots that
 matched nothing, duplicate instance names and unknown keys. Fix the config;
-see [Configuring the BlueBoat](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/configuration.html).
+see [BlueBoat configuration](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/configuration.html).
 
 ### The boat appears rolled 90 degrees in RViz, parts detached
 
@@ -210,13 +211,6 @@ stay correct. Use RViz from ROS Lyrical or newer, or pass
 visuals for an older RViz. The same picture on Lyrical means a stale
 install: rebuild `bluerobotics_parts` after pulling (`rm -rf build install`
 if in doubt) so the converted meshes replace the old copies.
-
-### The boat moves sideways instead of forward
-
-Thrust commands latch, and sequential one shot publications stagger thruster
-onset, applying a momentary unbalanced wrench that yaws the vehicle before it
-translates. Command both thrusters **in parallel**; see
-[Driving](https://honurobotics.github.io/bluerobotics_models/lyrical/vehicles/blueboat/actuators.html).
 
 ### No ranges on /blueboat/ping/range
 

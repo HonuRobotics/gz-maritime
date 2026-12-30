@@ -18,7 +18,7 @@
        description="Instance to look at: its TF prefix, namespace and topics"/>
   <arg name="instance_dir"
        default="$(env ROS_HOME $(env HOME)/.ros)/kai_bringup/$(var name)"
-       description="Where the instance's files are: the spawn launch's default"/>
+       description="Where the RViz config is written, next to the instance's other files: by default kai_bringup/&lt;name&gt; in $ROS_HOME or ~/.ros, as for the spawn launch"/>
 
   <let name="config"
        value="$(command '$(find-pkg-prefix kai_custom_vehicle)/lib/kai_custom_vehicle/instance_rviz.py --name $(var name) --config $(find-pkg-share kai_custom_vehicle)/rviz/custom_usv.rviz --out $(var instance_dir)/custom_usv.rviz')"/>

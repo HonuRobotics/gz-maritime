@@ -1,5 +1,8 @@
 # A real camera's image
 
+Add a real camera's noise, rolling shutter and other effects to a camera
+sensor's images.
+
 A renderer's camera gives a clean image: every row from the same instant,
 no grain, even to the corners, every pixel as drawn. A camera on a robot
 does not, and a perception pipeline tuned on clean images meets the
@@ -22,35 +25,17 @@ difference on the first day at sea.
 Leave an element out and that part does nothing; with none, the image is
 as rendered.
 
-| For | Set |
-|---|---|
-| Grain, as in low light or at high gain | `<noise>`, 0 to 1 |
-| A rolling shutter | `<readout_time>`, in seconds: 0.01 to 0.03 for most small cameras |
-| A video link short of bit rate | `<compression>`, 0 to 1 |
-| Dark corners | `<vignette>`, 0 to 1 |
-| A colour cast | `<white_balance>`, gains on `r g b` |
-| An image too dark or too bright | `<exposure>`, in stops |
+This one has grain, a rolling shutter and a video link short of bit rate. The [reference](../../reference/plugins/camera-pipeline.md) says what the other main settings do and links to the full list, with the range and the default of each.
 
-## The rolling shutter
-
-Most small cameras read their rows one after another. While the boat
-turns, each row sees the world a little later: turning sideways, what
-stands upright leans; pitching, the image stretches or squeezes up and
-down; rolling, straight lines bend. The plugin takes how fast the camera
-turns from its link, so there is nothing to wire: give it the
-`<readout_time>` of your camera.
+For a [rolling shutter](../../explanation/optics.md#the-rolling-shutter), give the plugin the `<readout_time>` of your camera, in seconds: 0.01 to 0.03 for most small cameras. It takes how fast the camera turns from its link, so there is nothing to wire.
 
 ## Change it while the world runs
 
 ```bash
-gz topic -t /world/default/model/my_boat/link/camera_link/sensor/camera/pipeline/set \
+gz topic -t /world/default/model/my_boat/link/camera_sensor/sensor/camera/pipeline/set \
   -m gz.msgs.Param \
   -p 'params { key: "compression" value { type: DOUBLE double_value: 0.7 } }'
 ```
-
-The white balance goes as `white_balance_r`, `white_balance_g` and
-`white_balance_b`. `.../pipeline/state` reports the values and how fast
-the camera turns.
 
 ## Things to know
 
@@ -61,7 +46,7 @@ the camera turns.
   frame: no bit rate, no delay.
 - **Nothing automatic.** Exposure and white balance are what you set.
 - **Exposure is a gain on the rendered image.** The image is already 8
-  bits when the pipeline gets it: with `-2` a blown sky turns a flat grey
+  bits when the pipeline gets it: with `-2` a blown sky turns a flat gray
   and no highlight comes back, and with a large positive value the
   shadows show steps.
 - **gz-sim's lens flare comes last.** It adds its pass after the pipeline

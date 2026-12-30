@@ -1,10 +1,11 @@
-# Several vehicles on one ocean
+# Multiple vehicles and domains
 
-One simulation, three vehicles of three kinds, each one commanded on its
-own. This walkthrough runs the multi vehicle demo on the Sydney Regatta
-lake and shows what to look at: the ROS graph of each vehicle under its
-name, a sensor and an actuator of one vehicle, a gamepad bound to one
-vehicle, and a second copy of a vehicle joining the others.
+Run several vehicles in one simulation, each one commanded on its own. It starts from [First simulation](../first-simulation.md): add a second boat to it, then run the multi vehicle demo on the Sydney Regatta lake.
+
+Along the way it looks at the ROS graph of each vehicle under its
+name, a sensor and an actuator of one vehicle, and a gamepad bound to one
+vehicle. A second BlueBoat then joins the first three
+vehicles.
 
 ```{figure} ../../how-to/images/several-vehicles.jpg
 :alt: The BlueBoat afloat on the Sydney Regatta course, the BlueROV2 surfaced in front of it and the X500 hovering beyond, the wooded shore behind
@@ -18,7 +19,42 @@ and [holybro_models](https://github.com/HonuRobotics/holybro_models) built
 in the workspace, and every terminal sourced. The Sydney site downloads
 from Fuel the first time it loads, about 12 MB.
 
-## 1. Bring it up
+## Spawn a second boat
+
+Start the ocean with one custom USV, as in [First simulation](../first-simulation.md):
+
+```bash
+ros2 launch kai_custom_vehicle sim.launch.xml
+```
+
+While it runs, spawn another from a new terminal. gz-maritime's spawn launch takes a name and the vehicle's three files:
+
+```bash
+ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=4 \
+  xacro:=$(ros2 pkg prefix --share kai_custom_vehicle)/models/custom_usv/model.sdf.xacro \
+  bridge:=$(ros2 pkg prefix --share kai_custom_vehicle)/config/ros_gz_bridge.yaml.in \
+  urdf:=$(ros2 pkg prefix --share kai_custom_vehicle)/urdf/custom_usv.urdf.xacro
+```
+
+A second, identical boat appears 4 m to the left of the first, and the command returns once it is in: its bridge and state publisher run inside the simulation's process. Each boat has its own topics, so the same two terminals as in [Teleoperate](../first-simulation.md#teleoperate), on `boat_b`'s topics, drive only that boat.
+
+Terminal 1:
+
+```bash
+ros2 topic pub -r 5 /boat_b/motor_port/cmd std_msgs/msg/Float64 "{data: 0.25}"
+```
+
+Terminal 2:
+
+```bash
+ros2 topic pub -r 5 /boat_b/motor_stbd/cmd std_msgs/msg/Float64 "{data: 0.25}"
+```
+
+A third boat is the same spawn command with another name.
+
+Stop the simulation with Ctrl+C before the demo, which launches Gazebo again.
+
+## Launch the multi vehicle demo
 
 ```bash
 ros2 launch kai_bringup multi_vehicle_demo.launch.py
@@ -27,14 +63,14 @@ ros2 launch kai_bringup multi_vehicle_demo.launch.py
 Gazebo opens on the lake. The launch is nothing more than the simulation
 launch followed by the spawn launch three times, one per vehicle, each
 through the vehicle's own generator with a name and a pose: `blueboat` at
-the waterline off the start point, `bluerov2` six metres ahead and one
-metre under, `x500` on the landing pad. Nothing in it is specific to these
+the waterline off the start point, `bluerov2` six meters ahead and one
+meter under, `x500` on the landing pad. Nothing in it is specific to these
 three: any vehicle joins the same way
-([Spawn and drive](../own-vehicle/spawn-and-drive.md)). `world:=open_water.sdf` runs the
+([Spawn and drive](../../how-to/own-vehicle/spawn-and-drive.md)). `world:=open_water.sdf` runs the
 same demo around the origin of the open water world; the demo knows where
 to put its vehicles in those two worlds.
 
-## 2. One name each
+## One name each
 
 Every instance goes by one name, which is its Gazebo model name, its topic
 prefix, its ROS namespace and its TF prefix. That is what keeps three
@@ -57,8 +93,8 @@ ros2 node list
 ```
 
 Each vehicle has its own bridge and state publisher in its namespace. The
-bridge at the root is the simulation launch's, and it carries `/clock`
-alone; the vehicles' bridges drop their clock entries, so the clock has one
+bridge at the root is the simulation launch's, and it carries `/clock` and
+the world's wind, current and water topics; the vehicles' bridges drop their clock entries, so the clock has one
 publisher:
 
 ```bash
@@ -91,7 +127,7 @@ The frames carry the name too, in TF and in every message header:
 ros2 run tf2_ros tf2_echo blueboat/base_link blueboat/ping_beam
 ```
 
-## 3. Read a sensor
+## Read a sensor
 
 The X500's barometer, which works because the world runs the air pressure
 system:
@@ -111,7 +147,7 @@ ros2 topic echo --once /blueboat/ping/range
 ros2 run rqt_image_view rqt_image_view /bluerov2/camera/image
 ```
 
-## 4. Command an actuator
+## Command an actuator
 
 The boat's propellers take a fraction of full thrust in [-1, 1] on their
 command topics. Half ahead on both, one terminal each:
@@ -131,12 +167,12 @@ command on `/bluerov2/thruster_1/cmd` and its siblings, and the X500's
 rotors take one speed per rotor:
 
 ```bash
-ros2 topic pub --once /x500/command/motor_speed actuator_msgs/msg/Actuators "{velocity: [700, 700, 700, 700]}"
+ros2 topic pub --once /x500/command/motor_speed actuator_msgs/msg/Actuators "{velocity: [400, 400, 400, 400]}"
 ```
 
-They spin, and with no flight controller in the loop that is all they do.
+They spin, too slowly to lift it. From about 700 rad/s it leaves the ground, and with no flight controller in the loop nothing holds it level.
 
-## 5. Drive one with a gamepad
+## Drive one with a gamepad
 
 The teleop stack of bluerobotics_models binds to one instance and runs
 under its name ([Teleoperate with a gamepad](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/teleop.html)).
@@ -157,7 +193,7 @@ Each stack publishes only under its name, `/blueboat/cmd_vel` and the two
 motor commands, or `/bluerov2/cmd_vel` and the six thruster commands, so
 the pad never reaches the other vehicle.
 
-## 6. Add a second boat
+## Add a second BlueBoat
 
 Two of a kind work the same way as two kinds. While the demo runs, spawn
 another BlueBoat beside the first under a new name:
@@ -177,10 +213,11 @@ ros2 launch bluerobotics_teleop teleop.launch.py vehicle:=blueboat name:=boat_b
 The first boat sits still. A third boat is the same two commands with
 another name.
 
-## 7. Change the sea
+## Change the sea
 
 The lake is a rowing course, so keep the sea state between 0 and 2
-([Sail the competition sites](site-worlds.md)):
+([Sydney International Regatta Centre](../../reference/competition-sites.md#sydney-international-regatta-centre));
+the call is in [Services and topics](../../reference/services-and-topics.md#examples):
 
 ```bash
 gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
@@ -188,158 +225,18 @@ gz service -s /world/default/wave/set_parameters --reqtype gz.msgs.Param \
   --req 'params {key: "sea_state" value {type: INT32 int_value: 2}}'
 ```
 
-## What to know
+## Things to know
 
 - **The demo is also a test.** `kai_bringup`'s end to end test runs it
   headless on the open water world and checks where each vehicle sits, the
   namespaced nodes and topics, the single clock publisher, the TF prefixes,
   and that a command on the boat moves the boat alone.
-- **Waves are drawn, not felt.** The vehicles float on the flat water level;
-  the moving surface does not lift them yet
-  ([Waves and physics today](../own-vehicle/index.md#waves-and-physics-today)).
+- **Waves are drawn, not felt.** See
+  [Waves and physics today](../../explanation/waves.md#waves-and-physics-today).
 - **The X500 does not fly.** It has no flight controller here; its rotors
-  spin on command and it stays on the pad. Autopilots are a separate topic.
-- **Composition must match.** The spawn launch loads its nodes into the
-  simulation launch's container. Run both with the same `use_composition`,
-  or a spawn waits for a container that never comes.
-- **Several simulations** side by side need their own `GZ_PARTITION` and
-  `ROS_DOMAIN_ID` each; several vehicles in one simulation need none of
-  that.
-
-## The BlueBoat and BlueROV2: names, topics and several simulations
-
-### One name per instance
-
-Every instance of a vehicle goes by one name, which is at once its Gazebo
-model name and its topic namespace (`/<name>/...` for every sensor and
-thruster topic, on both the Gazebo and the ROS side). A name is letters,
-digits and underscores, starting with a letter, because it also has to be a
-valid ROS name; the generator refuses anything else.
-
-The launch argument is the name. `sim.launch.xml` always passes `name:=`,
-`blueboat` or `bluerov2` by default, to `configure_vehicle.py --name`, which
-applies it to the config before generating the artifacts (the config
-actually used is written next to them as `vehicle.yaml`), so the model
-name, the plugin topics and the bridge cannot disagree. A `topic_namespace`
-in a custom config is therefore overridden by the launch; it only names the
-instance when the generator runs without `--name`. `x`, `y`, `z`, `roll`,
-`pitch` and `yaw` place the instance:
-
-```bash
-ros2 launch blueboat_gazebo sim.launch.xml name:=boat_b x:=4 yaw:=1.57
-```
-
-Joint states are bridged as `/<name>/joint_states`, and every TF frame and
-sensor `frame_id` carries `<name>/` in front, so two instances have separate
-TF trees. The node names of bluerobotics_models' own launch
-(`robot_state_publisher`, `ros_gz_bridge`) carry no instance name, since
-that launch runs one vehicle; gz-maritime's spawn launch, below, runs each
-instance's nodes in its namespace.
-
-#### Topic overrides under the name
-
-Per part, `topic`, `gz_topic` and `ros_topic` in the config still override
-the base name, and the override goes under the instance name too, so two
-instances of one config never share a topic: `topic: sonar` on the Ping of
-`boat_b` gives `/boat_b/sonar/range`. An override that starts with a slash
-is used as given, and is then shared by every instance.
-
-```{note}
-Before this rule, a relative override replaced the namespace: `topic: sonar`
-gave `/sonar/range`. A config written that way, or one that spelled the
-namespace out (`gz_topic: blueboat/ping_raw`), now gets the namespace in
-front of it. To keep an absolute topic, start it with a slash.
-```
-
-`extra_bridge_topics` are appended to the bridge config verbatim, so they
-are shared by every instance too.
-
-### A second instance in the same world
-
-`sim.launch.xml` starts a Gazebo server of its own, so running it twice gives
-two simulations, not two boats. Several instances share one world through
-gz-maritime, whose simulation launch names no vehicle and whose spawn launch
-adds any vehicle by name and pose, running this generator for it. In one
-terminal, the ocean:
-
-```bash
-ros2 launch kai_bringup simulation.launch.xml
-```
-
-In another terminal, one command per boat:
-
-```bash
-boat="$(ros2 pkg prefix blueboat_gazebo)/lib/blueboat_gazebo/configure_vehicle.py --config $(ros2 pkg prefix --share blueboat_description)/config/blueboat.yaml"
-ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_a y:=4 generator:="$boat"
-ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_b y:=-4 yaw:=1.57 generator:="$boat"
-```
-
-Each boat gets its topics under its name, its own bridge and
-`robot_state_publisher` in its namespace, and its own TF prefix; the clock
-is bridged once by the simulation launch, which drops the `/clock` entry
-this bridge config carries. A controller binds to one boat through those
-topics: the [teleop stack](https://honurobotics.github.io/bluerobotics_models/lyrical/how-to/teleop.html#a-named-instance-or-two) takes
-`name:=boat_b` and runs under `/boat_b`, so a second stack on a second
-gamepad drives `boat_a` alongside it. The boats float there under any name because
-their displacement collisions are marked ([Buoyancy](https://honurobotics.github.io/bluerobotics_models/lyrical/design/buoyancy.html)).
-In bluerobotics_models' flat-water worlds, buoyancy is enabled by model name
-(`<enable>blueboat::hull_displacement</enable>`), so a renamed instance
-needs its own `<enable>` line in a copy of the world. `blueboat_waves.sdf`
-floats the marked collisions of any model, so there any name floats.
-
-### Several simulations
-
-To run several **simulations** side by side instead, give each Gazebo
-instance its own `GZ_PARTITION` and each ROS graph its own `ROS_DOMAIN_ID`.
-
-## Several X500s
-
-Every instance of the vehicle goes by one name, which is at once its
-Gazebo model name, its topic namespace (`/<name>/...` on both the Gazebo
-and the ROS side, joint states included) and its TF prefix (`<name>/`
-in front of every frame and every sensor `frame_id`). A name is letters,
-digits and underscores, starting with a letter; the generator refuses
-anything else.
-
-The launch argument is the name. `sim.launch.xml` always passes `name:=`,
-`x500` by default, to `configure_vehicle.py --name`, which applies it to the
-config before generating the artifacts, so the model name, the plugin
-topics, the frames and the bridge cannot disagree. A `topic_namespace` in a
-custom config is therefore overridden by the launch; it only names the
-instance when the generator runs without `--name`. `x`, `y`, `z`, `roll`,
-`pitch` and `yaw` place the instance:
-
-```bash
-ros2 launch x500_gazebo sim.launch.xml name:=uav_b x:=2 yaw:=1.57
-```
-
-Per part `topic`, `gz_topic` and `ros_topic` overrides go under the
-instance name too, so two instances of one config never share a topic; an
-override that starts with a slash is used as given and is then shared.
-`extra_bridge_topics` are appended to the bridge config verbatim, so they
-are shared by every instance too.
-
-`sim.launch.xml` starts a Gazebo server of its own, so running it twice
-gives two simulations, not two quads. Several instances share one world
-through gz-maritime, whose simulation launch names no vehicle and whose
-spawn launch adds any vehicle by name and pose, running this generator for
-it:
-
-```bash
-ros2 launch kai_bringup simulation.launch.xml world:=$(ros2 pkg prefix --share x500_gazebo)/worlds/x500_ground.sdf
-```
-
-then, one command per quad:
-
-```bash
-x500="$(ros2 pkg prefix x500_gazebo)/lib/x500_gazebo/configure_vehicle.py --config $(ros2 pkg prefix --share x500_description)/config/x500.yaml"
-ros2 launch kai_bringup spawn_vehicle.launch.xml name:=uav_a y:=2 z:=0.25 generator:="$x500"
-ros2 launch kai_bringup spawn_vehicle.launch.xml name:=uav_b y:=-2 z:=0.25 generator:="$x500"
-```
-
-Each quad gets its topics under its name, its own bridge and
-`robot_state_publisher` in its namespace and its own TF prefix; the clock
-is bridged once by the simulation launch, which drops the `/clock` entry
-this bridge config carries. To run several **simulations** side by side
-instead, give each Gazebo instance its own `GZ_PARTITION` and each ROS
-graph its own `ROS_DOMAIN_ID`.
+  spin on command and it stays on the pad. See [Autopilots](../autopilot/index.md).
+- **Composition must match** between the simulation and spawn launches: see
+  [A second instance in the same world](../../how-to/several-vehicles.md#a-second-instance-in-the-same-world).
+- **Several simulations** side by side need
+  [settings of their own](../../how-to/multiple-simulations.md);
+  several vehicles in one simulation need none of that.

@@ -32,19 +32,42 @@ class LensDropsPrivate;
 /// ```xml
 /// <plugin filename="gz-maritime-lens-drops-system"
 ///         name="gz::sim::maritime::LensDrops">
-///   <enabled>true</enabled>            <!-- draw the drops; default true -->
-///   <rain_rate>10</rain_rate>          <!-- mm/h, 0 to 1000; default 0 -->
-///   <exposure>1</exposure>             <!-- 0 sheltered to 1 open; default 1 -->
-///   <focus>0.5</focus>                 <!-- 0 blurred to 1 sharp; default 0.5 -->
-///   <dry_time>20</dry_time>            <!-- s a drop lasts, 0.1 to 3600 -->
-///   <contact_angle>0.96</contact_angle><!-- rad, 0.17 to pi/2; glass -->
-///   <slide_radius>0.03</slide_radius>  <!-- image heights, 0.005 to 0.2 -->
-///   <map_scale>0.5</map_scale>         <!-- map over image, 0.125 to 1 -->
-///   <wind>true</wind>                  <!-- take the world's wind -->
-///   <mask>false</mask>                 <!-- publish the drop mask -->
-///   <seed>1</seed>                     <!-- 0 draws one, and logs it -->
+///   <rain_rate>10</rain_rate>
+///   <focus>0.5</focus>
 /// </plugin>
 /// ```
+///
+/// This comment is the reference for the parameters: the docs and the
+/// package README link here.
+///
+/// Parameters, all optional. A value out of range is clamped, and one that is
+/// not finite takes its default:
+///
+/// * `<rain_rate>`: rain, mm/h, 0 to 1000, default 0: 2 is light rain, 10
+///   moderate, 50 a downpour.
+/// * `<exposure>`: how open the lens is to the rain, from 0 behind a deep hood
+///   to 1, the default.
+/// * `<focus>`: 0 for drops on the lens itself, out of focus, to 1 for drops on
+///   a window some way ahead, sharp; default 0.5.
+/// * `<dry_time>`: seconds a drop lasts, 0.1 to 3600, default 20; a trail lasts
+///   half that.
+/// * `<contact_angle>`: how water sits on the lens, rad, 0.17 to pi/2, default
+///   0.96 (55 degrees), plain glass; higher on a hydrophobic coating, which
+///   beads water. A height map cannot hold a drop past 90 degrees, so a larger
+///   value is clamped to pi/2, with a warning.
+/// * `<slide_radius>`: radius, in image heights, of a drop that gravity alone
+///   along the lens just moves, 0.005 to 0.2, default 0.03; smaller on a
+///   hydrophobic coating, which sheds water sooner.
+/// * `<map_scale>`: size of the drop map over the image's size, 0.125 to 1,
+///   default 0.5.
+/// * `<wind>`: take the world's wind (gz_wind) for the rain's drift and the
+///   push on the drops, default true.
+/// * `<mask>`: publish the drop mask, default false.
+/// * `<enabled>`: draw the drops, default true; false keeps the drops but
+///   leaves the image clear.
+/// * `<seed>`: the same seed gives the same drops on every run, default 1; 0
+///   draws one and logs it. Two cameras with one seed differ: the seed is mixed
+///   with the camera's name.
 ///
 /// The drops are stepped on simulation time, at a fixed rate, with gravity
 /// from the world, the sensor's motion and the world's wind (gz_wind). Right
@@ -59,19 +82,32 @@ class LensDropsPrivate;
 ///
 /// * `<sensor>/lens_drops/set`, `gz.msgs.Param`: `enabled`, `rain_rate`,
 ///   `exposure`, `focus`, `dry_time`, `contact_angle`, `slide_radius`,
-///   `clear` (non-zero wipes the lens), and `add_x`, `add_y`, `add_radius`
-///   together to put one drop on the lens (x and y in [0, 1], radius in
-///   (0, 0.12] image heights).
+///   `clear` (non-zero wipes the lens, trails included), and `add_x`, `add_y`,
+///   `add_radius` together to put one still drop on the lens (x and y from
+///   the image's top left, in [0, 1] of its width and height, radius in
+///   (0, 0.12] image heights). Each is a number: a double, an integer or a
+///   boolean. An unknown key, or a value that is not a finite number, is
+///   skipped with a warning; the rest applies. A drop out of range, or on a
+///   full lens, is refused; the 1st, 10th, 100th... refusal warns, with the
+///   count so far.
 /// * `<sensor>/lens_drops/state`, `gz.msgs.Param`, every 0.2 s of
-///   simulation time: the parameters, `enabled`, `count`, `sliding`,
-///   `covered` (share of the map with water), `flux`, `gravity_x`,
-///   `gravity_y` (what the world does to the lens), `draws` (maps drawn so
-///   far), `attached` (true once the render pass is on the camera, even if
-///   its shader then fails) and `drawing` (whether the pass was on for the
-///   last frame: off with a dry lens or the drops disabled).
+///   simulation time: `enabled`, `rain_rate`, `exposure`, `focus`, `dry_time`,
+///   `contact_angle` and `slide_radius`; `count` (drops on the lens) and
+///   `sliding` (how many of them slide); `covered` (share of the map with
+///   water); `flux` (the rain into the lens: 1 is a lens facing up in still
+///   air); `gravity_x` and `gravity_y` (gravity along the lens, in g, to the
+///   image's right and down it); `draws` (maps drawn so far); `attached`
+///   (true once the render pass is on the camera, even if its shader then
+///   fails, which the log says); `drawing` (whether the pass was on for the
+///   last frame: off with a dry lens or the drops disabled); and
+///   `plugin_cameras` (how many cameras of gz_sensors_rosidl_buffer have the
+///   pass too).
 /// * `<sensor>/lens_drops/mask`, `gz.msgs.Image`, `L_INT8` at the map's
-///   size, 255 where a drop is, with `<mask>true</mask>` only: once per
-///   frame the camera draws, stamped as that frame, while subscribed.
+///   size, 255 where a drop is and 0 elsewhere, with `<mask>true</mask>`
+///   only: once per frame the camera draws the drops, stamped as that frame,
+///   while subscribed; none with a dry lens or the drops disabled.
+///
+/// A world reset wipes the lens and starts the seed again.
 class LensDrops
     : public System,
       public ISystemConfigure,

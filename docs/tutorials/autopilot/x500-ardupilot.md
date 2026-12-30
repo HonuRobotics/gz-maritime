@@ -1,11 +1,15 @@
 # Fly the X500 with ArduPilot
 
-Take off, hold, turn and land the simulated X500 under ArduCopter, to
-confirm that the autopilot and the model work together.
+Take off, hold, turn and land the simulated X500 under ArduCopter, with
+commands typed at the autopilot's prompt.
+
+It starts from a working ArduPilot SITL installation. At the end the quad
+has flown and landed, which confirms that the autopilot and the model work
+together.
 
 ## Prerequisites
 
-[Set up ArduPilot SITL](ardupilot-setup.md).
+[Set up ArduPilot SITL](../../how-to/autopilot/ardupilot-setup.md).
 
 ## Steps
 
@@ -54,7 +58,7 @@ takeoff 5
 |---|---|
 | `mode guided` | `GUIDED>` at the prompt |
 | `arm throttle` | `Arming motors`, then `ARMED`; the rotors spin slowly |
-| `takeoff 5` | `Taking off to 5.0 meters`; the quad climbs to 5 m and holds there within a few centimetres, level within half a degree |
+| `takeoff 5` | `Taking off to 5.0 meters`; the quad climbs to 5 m and holds there within a few centimeters, level within half a degree |
 | `setyaw 90 30 1` | `CONDITION_YAW: ACCEPTED`; it turns a quarter turn to the right, from east to south, and stays at 5 m |
 | `setyaw 90 30 0` | it turns back to the left, to face east again |
 | `mode land` | it comes down where it is; `Disarming motors`, then `DISARMED`, and the rotors stop |
@@ -102,35 +106,9 @@ The pages here were tried without QGroundControl, with the commands above.
 - **A ground station hears it on UDP 14550**, where MAVProxy sends on.
 - **The motors listen to ArduPilot alone here.** A command on
   `/x500/command/motor_speed` is not heard in this model.
-- **PX4 is a different model and world.** See [PX4 or ArduPilot](x500-px4-or-ardupilot.md).
+- **PX4 is a different model and world.** See [PX4 or ArduPilot](../../explanation/autopilots.md#px4-or-ardupilot).
 
-## What `ardupilot_sitl.py` does
-
-It runs ArduPilot's `sim_vehicle.py`; `--print` shows the command without
-running it:
-
-```
-sim_vehicle.py -v ArduCopter -f quad --model JSON -I 0 -l 47.397971,8.546164,0,90 \
-  --add-param-file=<ardupilot>/Tools/autotest/default_params/copter.parm \
-  --add-param-file=<share>/params/x500_ardupilot.params -w
-```
-
-- `--model JSON` is the interface the model's `ArduPilotPlugin` speaks.
-  Without it ArduPilot flies a quad of its own and ignores Gazebo.
-- The two files are loaded in that order, and the last one wins.
-- `-l` is where the worlds here are, and the way the quad faces: east.
-- `-w` starts from the files, not from what the last run saved.
-
-| Option | For |
-|---|---|
-| `--instance N` | a second vehicle: ArduPilot's ports move by 10 for each |
-| `--params FILE` | another parameters file in place of the packaged one |
-| `--home LAT,LON,ALT,HEADING` | another place on the Earth |
-| `--keep-params` | leave out `-w` |
-| `--ardupilot-dir DIR` | an ArduPilot checkout other than `$ARDUPILOT_DIR` |
-
-Anything else goes to `sim_vehicle.py` as it is: `--console`, `--map`,
-`--no-mavproxy`.
+What `ardupilot_sitl.py` does, and its options: [Starter scripts](https://honurobotics.github.io/holybro_models/lyrical/reference/index.html#starter-scripts).
 
 ## Troubleshooting
 
@@ -148,3 +126,5 @@ Gazebo**: the workspace was not sourced, or was sourced after
 line above. ArduPilot keeps publishing either way.
 
 **`ArduPilot not found`**: `ARDUPILOT_DIR` is not set in this shell.
+
+Next: [Fly an X500 mission with ArduPilot](mission-x500-ardupilot.md).

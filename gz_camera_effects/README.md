@@ -31,16 +31,7 @@ screen pass to that camera.
 </sensor>
 ```
 
-| Element | Default | Range | What |
-|---|---|---|---|
-| `<veil>` | 0.35 | 0 to 1 | Veiling glare: the haze the sun throws over the whole image, most around the sun, more the nearer the sun is to the lens's axis. |
-| `<bloom>` | 0.5 | 0 to 1 | How much the brightest parts of the image bleed into what is next to them. A wide bright area keeps its level: its edge glows. It needs no sun. |
-| `<flare>` | 0.4 | 0 to 1 | The sun's glow, the streak across it, and the ghosts on the line through the middle of the image. |
-| `<threshold>` | 0.8 | 0.1 to 1 | What counts as bright for the bloom, of full white. |
-| `<sun>` | | | The name of the light that is the sun. Default: the world's first directional light that is on. |
-| `<enabled>` | true | | Draw it. |
-
-Values out of range are clamped.
+The parameters, their defaults and ranges are documented in the source, in [`CameraGlare.hh`](src/systems/CameraGlare.hh).
 
 ### How it works
 
@@ -64,16 +55,13 @@ Values out of range are clamped.
 With `<sensor>` the sensor's scoped name, for example
 `/world/default/model/boat/link/camera_link/sensor/camera`:
 
-- **`<sensor>/glare/set`**, a `gz.msgs.Param`: `veil`, `bloom`, `flare`,
-  `threshold` and `enabled`, each a number. An unknown key, or a value
-  that is not a number, is skipped with a warning; the rest applies.
-- **`<sensor>/glare/state`**, a `gz.msgs.Param`, every 0.2 s of simulation
-  time: the parameters; `sun_u` and `sun_v`, where the sun is in the image
-  (0 to 1 across and down when inside); `sun_angle`, rad off the camera's
-  axis, -1 with no sun; `sun_in_frame`; `sun_brightness`; `attached`, true
-  once the pass is on the camera; `drawing`, whether it was on for the
-  last frame; `plugin_cameras`, how many cameras of gz_sensors_rosidl_buffer
-  have the pass too (see below).
+- **`<sensor>/glare/set`**, a `gz.msgs.Param`, changes the glare while the
+  world runs.
+- **`<sensor>/glare/state`**, a `gz.msgs.Param`, reports the parameters,
+  where the sun is in the image, and whether the pass is on the camera and
+  drawing.
+
+Their keys are in [`CameraGlare.hh`](src/systems/CameraGlare.hh).
 
 ## Pipeline
 
@@ -89,19 +77,7 @@ With `<sensor>` the sensor's scoped name, for example
 </sensor>
 ```
 
-| Element | Default | Range | What |
-|---|---|---|---|
-| `<readout_time>` | 0 | 0 to 0.1 s | A rolling shutter: the time from reading the first row to the last. 0 is a global shutter. |
-| `<vignette>` | 0 | 0 to 1 | How much darker the corners are than the middle. |
-| `<exposure>` | 0 | -6 to 6 stops | Each stop doubles the light. |
-| `<white_balance>` | `1 1 1` | 0 to 8 each | Gains on red, green and blue: a balance set for another light gives a cast. |
-| `<noise>` | 0 | 0 to 1 | Sensor noise: grain that grows with the square root of the light, as photon noise does, on a floor of read noise; each channel its own, new every frame. |
-| `<compression>` | 0 | 0 to 1 | How a video link short of bit rate looks: colour kept per block of 8 pixels, detail quantized inside the block, and banding. |
-| `<seed>` | 1 | | Of the noise, with the sensor's name: the same camera, seed and frame times give the same noise, and two cameras never draw the same grain, whatever their seeds. |
-| `<enabled>` | true | | Draw it. |
-
-At its defaults the image comes out as rendered and the pass is off.
-Values out of range are clamped.
+The parameters, their units, defaults and ranges are documented in the source, in [`CameraPipeline.hh`](src/systems/CameraPipeline.hh). At its defaults the image comes out as rendered and the pass is off.
 
 ### How it works
 
@@ -128,16 +104,14 @@ Values out of range are clamped.
 
 ### Topics
 
-- **`<sensor>/pipeline/set`**, a `gz.msgs.Param`: `readout_time`,
-  `vignette`, `exposure`, `noise`, `compression`, `enabled`, and
-  `white_balance_r`, `white_balance_g`, `white_balance_b`, each a number;
-  and `yaw_rate`, `pitch_rate`, `roll_rate`, rad/s, added to the link's
-  own. An unknown key, or a value that is not a number, is skipped with a
-  warning; the rest applies.
-- **`<sensor>/pipeline/state`**, a `gz.msgs.Param`, every 0.2 s of
-  simulation time: the parameters; `yaw_rate`, `pitch_rate` and
-  `roll_rate` as used; `attached` and `drawing`; `plugin_cameras`, how
-  many cameras of gz_sensors_rosidl_buffer have the pass too.
+- **`<sensor>/pipeline/set`**, a `gz.msgs.Param`, changes the pipeline while
+  the world runs, and takes the rates of a camera on a mount the simulation
+  does not move.
+- **`<sensor>/pipeline/state`**, a `gz.msgs.Param`, reports the parameters,
+  how fast the camera turns, and whether the pass is on the camera and
+  drawing.
+
+Their keys are in [`CameraPipeline.hh`](src/systems/CameraPipeline.hh).
 
 ## A pass of your own
 

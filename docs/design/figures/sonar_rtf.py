@@ -3,7 +3,7 @@
 Draw the shipwreck scene's real time factor for each set of sonars, with a GPU and with llvmpipe.
 
 The values are the measurements on the performance page
-(docs/design/sonar-performance.md). Writes ../images/sonar-rtf.{svg,png}.
+(docs/explanation/sonar-sensors.md). Writes ../images/sonar-rtf.{svg,png}.
 """
 
 import os

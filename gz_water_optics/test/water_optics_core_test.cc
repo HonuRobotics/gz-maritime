@@ -18,6 +18,7 @@
 
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -962,61 +963,6 @@ TEST(Params, SameWater)
 }
 
 /////////////////////////////////////////////////
-// Every element the plugin reads, and every preset, is in the reference
-// docs and the README, so the docs cannot fall behind the plugin.
-TEST(Docs, EveryElementAndPresetDocumented)
-{
-  const auto read = [](const std::string &_path)
-  {
-    std::ifstream in(_path);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
-  };
-  const std::string reference = read(DOCS_REFERENCE);
-  const std::string readme = read(PACKAGE_README);
-  ASSERT_FALSE(reference.empty()) << DOCS_REFERENCE;
-  ASSERT_FALSE(readme.empty()) << PACKAGE_README;
-  std::vector<std::string> tags{"jerlov", "publish_rate"};
-  for (const auto &param : water_optics::NumberParams())
-    tags.push_back(param.name);
-  for (const auto &param : water_optics::ColourParams())
-    tags.push_back(param.name);
-  // The set topic's keys, in the reference's "Changing the water" section
-  const auto section = reference.find(
-      "## Changing the water while the simulation runs\n");
-  ASSERT_NE(section, std::string::npos);
-  const std::string topic = reference.substr(section,
-      reference.find("\n## ", section + 1) - section);
-  for (const auto &tag : tags)
-  {
-    if (tag != "publish_rate")
-    {
-      EXPECT_NE(topic.find("`" + tag + "`"), std::string::npos)
-          << "'" << tag << "' is not among the set topic's keys in "
-          << DOCS_REFERENCE;
-    }
-  }
-  for (const auto &tag : tags)
-  {
-    EXPECT_NE(reference.find("`<" + tag + ">`"), std::string::npos)
-        << "<" << tag << "> is not in " << DOCS_REFERENCE;
-    EXPECT_NE(readme.find("`<" + tag + ">`"), std::string::npos)
-        << "<" << tag << "> is not in " << PACKAGE_README;
-  }
-  for (const auto &type : water_optics::JerlovTypes())
-  {
-    EXPECT_NE(reference.find("| `" + type.name + "` |"), std::string::npos)
-        << "type " << type.name << " is not in the reference's table";
-  }
-  for (const std::string topic : {"water_optics/set", "water_optics_info"})
-  {
-    EXPECT_NE(reference.find(topic), std::string::npos) << topic;
-    EXPECT_NE(readme.find(topic), std::string::npos) << topic;
-  }
-}
-
-/////////////////////////////////////////////////
 // Daylight scales the veil, and only the veil; night has none.
 TEST(Sampler, DaylightScalesTheVeil)
 {
@@ -1254,4 +1200,46 @@ TEST(Sunlight, DrawnShaftsAreHanded)
 
   water_optics::SetDrawnShafts({});
   EXPECT_FLOAT_EQ(water_optics::GetDrawnShafts().strength, 0.0f);
+}
+
+/////////////////////////////////////////////////
+// The plugin's header, the reference for its parameters, documents every
+// element the plugin reads, every water type and both topics.
+TEST(Docs, EveryElementAndPresetDocumented)
+{
+  std::ifstream in(SYSTEM_HEADER);
+  std::stringstream ss;
+  ss << in.rdbuf();
+  const std::string header = ss.str();
+  ASSERT_FALSE(header.empty()) << SYSTEM_HEADER;
+
+  std::vector<std::string> tags{"jerlov", "publish_rate"};
+  for (const auto &param : water_optics::NumberParams())
+    tags.push_back(param.name);
+  for (const auto &param : water_optics::ColourParams())
+    tags.push_back(param.name);
+  for (const auto &tag : tags)
+  {
+    EXPECT_NE(header.find("/// * `<" + tag + ">`"), std::string::npos)
+        << "<" << tag << "> is not in " << SYSTEM_HEADER;
+  }
+
+  // The types, in the entry of <jerlov>
+  const auto start = header.find("/// * `<jerlov>`");
+  ASSERT_NE(start, std::string::npos);
+  std::string entry =
+      header.substr(start, header.find("/// * `", start + 1) - start);
+  for (char &c : entry)
+  {
+    if (!std::isalnum(static_cast<unsigned char>(c)))
+      c = ' ';
+  }
+  for (const auto &type : water_optics::JerlovTypes())
+  {
+    EXPECT_NE(entry.find(" " + type.name + " "), std::string::npos)
+        << "type " << type.name << " is not in " << SYSTEM_HEADER;
+  }
+
+  for (const std::string topic : {"water_optics/set", "water_optics_info"})
+    EXPECT_NE(header.find(topic), std::string::npos) << topic;
 }
