@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<!--
+  Wake: vehicles marked as leaving a wake. "catamaran" has two hulls, one
+  turned; "mixed" has a good hull and one with a negative beam, left out;
+  "bare" has the plugin with no hull; "many" has five, one too many;
+  "plain" has no plugin.
+-->
+<sdf version="1.9">
+  <world name="wake">
+    <physics name="fast" type="ignored">
+      <max_step_size>0.01</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <gravity>0 0 0</gravity>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <model name="catamaran">
+      <pose>3 4 0 0 0 0.5</pose>
+      <link name="body"><inertial><mass>15</mass></inertial></link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <hull>
+          <pose>0 0.25 0.02 0.1 0.2 0</pose>
+          <length>1.2</length><beam>0.15</beam><draft>0.08</draft>
+        </hull>
+        <hull>
+          <pose>0 -0.25 0.02 0 0 0.05</pose>
+          <length>1.2</length><beam>0.15</beam><draft>0.08</draft>
+        </hull>
+      </plugin>
+    </model>
+    <model name="mixed">
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <hull><length>2</length><beam>-1</beam><draft>0.1</draft></hull>
+        <hull><length>2</length><beam>1</beam><draft>0.1</draft></hull>
+      </plugin>
+    </model>
+    <model name="bare">
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake"/>
+    </model>
+    <model name="many">
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+      <plugin filename="gz-maritime-wake-system" name="gz::sim::maritime::Wake">
+        <hull><length>1</length><beam>1</beam><draft>0.1</draft></hull>
+        <hull><length>2</length><beam>1</beam><draft>0.1</draft></hull>
+        <hull><length>3</length><beam>1</beam><draft>0.1</draft></hull>
+        <hull><length>4</length><beam>1</beam><draft>0.1</draft></hull>
+        <hull><length>5</length><beam>1</beam><draft>0.1</draft></hull>
+      </plugin>
+    </model>
+    <model name="plain">
+      <link name="body"><inertial><mass>1</mass></inertial></link>
+    </model>
+  </world>
+</sdf>

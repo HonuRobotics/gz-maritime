@@ -16,6 +16,7 @@ What each system reads from a model and from a world, and what it can be told wh
 - [Sonar sensors](sonar.md)
 - [Acoustic locator pingers](locator-pinger.md)
 - [Thruster](thruster.md)
+- [Wake](wake.md)
 
 ```{toctree}
 :hidden:
@@ -35,4 +36,5 @@ camera-pipeline
 sonar
 locator-pinger
 thruster
+wake
 ```
