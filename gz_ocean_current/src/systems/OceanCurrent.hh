@@ -88,13 +88,17 @@ namespace gz::sim::maritime
   /// on `/world/<world>/ocean_current_info`, a gz.msgs.Twist in the world
   /// frame, which ROS can bridge.
   ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
   /// World plugin parameters:
   ///
   /// * `<model>`: ocean current model, default `standard`: a speed and a
   ///   direction, uniform and horizontal.
-  /// * `<speed>`: m/s, the speed of the current.
+  /// * `<speed>`: m/s, the speed of the current, not negative, default 0.
   /// * `<direction>`: degrees clockwise from true north, the direction the
-  ///   current sets towards, as charts draw it: 90 sets east. This is the
+  ///   current sets towards, as charts draw it: 90 sets east; default 0,
+  ///   and kept in [0, 360) whatever turn it is given in. This is the
   ///   opposite convention from the wind, which is given by the direction it
   ///   comes from. North is the world's, from its spherical coordinates, the
   ///   one its GPS uses; with ENU and a zero heading it is +y, so 90 sets
@@ -111,14 +115,20 @@ namespace gz::sim::maritime
   ///   parse. A name that repeats is a list, numbered in order: three
   ///   `<constituent>` elements are `constituent.0`, `constituent.1` and
   ///   `constituent.2`. The standard model takes none.
-  /// * `<seed>`: seed of anything random in a model, default 1 so a run
-  ///   repeats; 0 draws a new one each run. The standard model has nothing
-  ///   random.
+  /// * `<seed>`: seed of anything random in a model, from 0 to 2^32 - 1,
+  ///   default 1 so a run repeats; 0 draws a new one each run. The standard
+  ///   model has nothing random.
   /// * `<publish_rate>`: Hz of simulation time for the ground truth,
   ///   default 10.
   /// * `<water_density>`: kg/m^3 for the load on marked shapes, default 1025.
   /// * `<default_drag_coefficient>`: Cd of the marked shapes without
   ///   `gz:ocean_current_cd`, default 1.
+  ///
+  /// A `<speed>`, `<direction>`, `<water_level>` or `<seed>` out of range is
+  /// warned about and its default kept. A `<water_density>` that is not above
+  /// zero, or a negative `<default_drag_coefficient>`, is an error and the
+  /// default is used. A `<publish_rate>` that is not above zero leaves the
+  /// default.
   ///
   /// Any other element is warned about and ignored, so a typo does not leave
   /// slack water in silence.

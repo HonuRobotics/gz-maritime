@@ -62,7 +62,12 @@ namespace gz::sim::maritime
   /// Without `<speed>` or `<direction>` the wind starts as the world's
   /// `<wind><linear_velocity>`, so a world that sets only that keeps it.
   ///
-  /// World plugin parameters:
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
+  /// World plugin parameters. Each but `<model>`, `<publish_rate>`,
+  /// `<air_density>` and `<default_drag_coefficient>` is also a key of the
+  /// `wind/set` topic, any of them in one message, as a number:
   ///
   /// * `<model>`: wind model, default `standard`.
   /// * `<speed>`: m/s, the mean horizontal wind speed.
@@ -70,14 +75,16 @@ namespace gz::sim::maritime
   ///   wind comes from, as in weather reports: 270 is a wind from the west.
   ///   North is the world's, from its spherical coordinates, the one its GPS
   ///   uses; with ENU and a zero heading it is +y, so 270 blows towards +x.
-  /// * `<vertical>`: m/s, positive up.
+  ///   Kept in [0, 360).
+  /// * `<vertical>`: m/s, positive up; the z of the world's `<wind>` by
+  ///   default.
   /// * `<speed_gust>`, `<speed_gust_time>`: standard deviation (m/s) and
   ///   correlation time (s, default 2) of the gusts on the speed.
   /// * `<direction_gust>`, `<direction_gust_time>`: standard deviation
   ///   (degrees) and correlation time (s, default 10) of the gusts on the
   ///   direction. Each gust is a sum of sinusoids with a Lorentzian
-  ///   spectrum, a function of time that travels with the mean wind; zero
-  ///   turns it off.
+  ///   spectrum, a function of time that travels with the mean wind; zero,
+  ///   the default, turns it off.
   /// * `<reference_height>`: m above the water the speed is given at,
   ///   default 10.
   /// * `<roughness_length>`: m, the roughness of the surface for a

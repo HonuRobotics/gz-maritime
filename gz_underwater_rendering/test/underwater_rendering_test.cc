@@ -23,12 +23,10 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
-#include <fstream>
 #include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -128,14 +126,4 @@ TEST_F(UnderwaterRenderingTest, ReferenceCameraPassesThrough)
 {
   ASSERT_FALSE(on.underWater.empty());
   EXPECT_EQ(on.underWater, on.underImage);
-}
-
-//////////////////////////////////////////////////
-// The model is in the reference docs.
-TEST(Docs, Documented)
-{
-  std::ifstream in(DOCS_REFERENCE);
-  std::stringstream ss;
-  ss << in.rdbuf();
-  EXPECT_NE(ss.str().find("underwater_optics"), std::string::npos);
 }

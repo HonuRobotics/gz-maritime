@@ -22,14 +22,15 @@
   <depend>gz_plugin_vendor</depend>
   <depend>eigen</depend>
   <!-- The Apache-2.0 Ehukai spectral library is a required dependency the
-       FFT engine is built on, consumed via find_package(ehukai). It has no
-       rosdep key: rosdep will report `ehukai` as unresolvable unless it is
+       FFT engine is built on, consumed via find_package(ehukai). Build it as
        a peer in the same workspace, which is the supported arrangement — see
-       https://github.com/HonuRobotics/ehukai. Declaring it here is what
-       gives colcon the topological ordering, so Ehukai is built and its
-       CMake config is on CMAKE_PREFIX_PATH before this package configures.
-       Without it colcon may configure this package first and find_package
-       silently resolves against a stale system install, or fails. -->
+       https://github.com/HonuRobotics/ehukai; rosdep then skips its key,
+       which would install Lyrical's older ros-lyrical-ehukai. Declaring it
+       here is what gives colcon the topological ordering, so Ehukai is built
+       and its CMake config is on CMAKE_PREFIX_PATH before this package
+       configures. Without it colcon may configure this package first and
+       find_package silently resolves against a stale system install, or
+       fails. -->
   <depend>ehukai</depend>
 
   <!-- Ehukai's CMake config transitively requires Eigen / TBB / Imath.

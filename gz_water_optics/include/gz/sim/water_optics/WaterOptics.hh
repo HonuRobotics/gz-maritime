@@ -149,7 +149,7 @@ struct WaterOpticsData
 /// \brief A number of the water: its world file element and set topic
 /// key, how it sets a spec, and where the resolved optics hold it. Every
 /// consumer of the parameters (the system's world file and topic, its
-/// ground truth, the docs test) goes through this table, so a new one is
+/// ground truth) goes through this table, so a new one is
 /// added in one place.
 struct NumberParam
 {

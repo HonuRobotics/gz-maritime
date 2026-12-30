@@ -104,13 +104,27 @@ namespace gz::sim::maritime
   /// It has no rate of its own: one reading per ping heard, so its
   /// `<update_rate>` is ignored.
   ///
-  /// The message's keys: `bearing` (rad, counter clockwise from the sensor's
-  /// x), `elevation` (rad, positive up), `frequency` (Hz), `amplitude` (dB
-  /// relative to 1 m, -20 log10 of the distance, with its noise), `valid`
-  /// (boolean), with `<range>` on, `range` (m) and, with `<emit_time>` on,
-  /// `emit_time` (s of simulation time the pinger sent it). The header
-  /// stamp is when the ping arrived: when it was sent plus the distance
-  /// over the speed of sound, not the step it was noticed in.
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
+  /// The message's keys, doubles but for `valid`:
+  ///
+  /// * `bearing`: rad, counter clockwise from the sensor's x, in (-pi, pi].
+  /// * `elevation`: rad, positive up; a pinger below gives a negative value.
+  /// * `frequency`: Hz of the ping.
+  /// * `amplitude`: dB relative to 1 m, -20 log10 of the distance, with its
+  ///   noise; a distance under 1 m counts as 1 m.
+  /// * `valid`: boolean, false when another ping in band arrived while an
+  ///   earlier one still sounded, for both.
+  /// * `range`: m, only with `<range>` on.
+  /// * `emit_time`: s of simulation time the pinger sent it, only with
+  ///   `<emit_time>` on.
+  ///
+  /// The header stamp is when the ping arrived: when it was sent plus the
+  /// distance over the speed of sound, not the step it was noticed in.
+  ///
+  /// The sensor's `<topic>` defaults to its scoped name with
+  /// `/acoustic_receiver` after it, and its `<frame_id>` to its scoped name.
   ///
   /// Its `<gz:acoustic_receiver>` block:
   ///
@@ -122,26 +136,40 @@ namespace gz::sim::maritime
   ///   the stamp less that time is the range over the speed of sound.
   /// * `<min_elevation>`, `<max_elevation>`: rad, its field of view; a ping
   ///   from below the first or above the second is not heard. Default
-  ///   -pi/2 and pi/2, which hear every direction.
+  ///   -pi/2 and pi/2, which hear every direction. A minimum above the
+  ///   maximum hears nothing, and is an error.
   /// * `<bearing_noise>`, `<elevation_noise>`, `<range_noise>`,
   ///   `<amplitude_noise>`: each a `<noise>` block, gz-sensors' noise model
-  ///   as on any Gazebo sensor (gaussian or gaussian_quantized, with bias
-  ///   and dynamic bias), drawn from gz-math's generator, so it repeats
-  ///   with `gz sim --seed`. The dynamic bias steps with the time between
-  ///   readings. The bearing is wrapped into (-pi, pi], the elevation
+  ///   as on any Gazebo sensor, drawn from gz-math's generator, so it repeats
+  ///   with `gz sim --seed`. The types are gaussian and gaussian_quantized,
+  ///   with `mean`, `stddev`, `bias_mean`, `bias_stddev` and `precision`, and
+  ///   the dynamic bias, `dynamic_bias_stddev` and
+  ///   `dynamic_bias_correlation_time`, which steps with the time between
+  ///   readings. As on gz-sensors' IMU, `dynamic_bias_stddev` is a density:
+  ///   the bias wanders to about
+  ///   dynamic_bias_stddev * sqrt(dynamic_bias_correlation_time / 2).
+  ///   A block that is not valid is an error and the receiver is not created.
+  ///   The bearing is wrapped into (-pi, pi], the elevation
   ///   clamped to [-pi/2, pi/2] and the range kept positive. Without noise
   ///   the amplitude gives the range away exactly, and noise around zero
   ///   averages out over a few pings: a receiver with `<range>` off and no
-  ///   spread or bias on its amplitude warns of it when it loads. A
-  ///   `<bias_stddev>` stands for the source level it does not know.
+  ///   `<stddev>`, `<bias_stddev>` or dynamic bias on its amplitude warns of
+  ///   it when it loads; a fixed `<bias_mean>` does not count, since it can
+  ///   be read in the SDF. One with no `<gz:acoustic_receiver>` block at all
+  ///   loads quietly. A `<bias_stddev>` stands for the source level it does
+  ///   not know.
   /// * `<outlier_probability>`: chance a reading's bearing is uniformly
   ///   random, default 0.
   /// * `<dropout_start>`: fraction of a pinger's reach where its pings start
   ///   to drop, the chance rising in a straight line to certain at the
-  ///   reach; 1 (default) is no dropout.
+  ///   reach; 1 (default) is no dropout. A pinger with no limit on its reach
+  ///   has none either.
+  ///
+  /// `<outlier_probability>` and `<dropout_start>` are clamped to [0, 1].
   ///
   /// It is retuned on `<topic>/set`, a gz.msgs.Param with `frequency` and
-  /// `bandwidth`.
+  /// `bandwidth`, each a double or an integer. Any other key, or a value that
+  /// is negative or not finite, is ignored with a warning.
   class AcousticReceiver : public sensors::Sensor
   {
     /// \brief The measured channels, for noise.
