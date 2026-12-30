@@ -37,22 +37,40 @@ namespace gz::sim::maritime
   /// world's gravity. Above the water it reads the surface pressure. The
   /// water is still: the level is flat and waves are ignored.
   ///
-  /// A reading is published as gz.msgs.FluidPressure on the sensor's
-  /// `<topic>` at its `<update_rate>`, with its `<frame_id>` in the header.
-  /// A `<noise>` block under `<gz:water_pressure>` in the sensor is applied
-  /// to the pressure, and its standard deviation squared is the variance.
-  /// A sensor nobody listens to publishes nothing and costs nothing.
+  /// A reading is published as gz.msgs.FluidPressure: the pressure, its
+  /// variance and a header with the simulation time and the frame id. A
+  /// sensor nobody listens to publishes nothing and costs nothing; a new
+  /// subscriber gets a reading at the next step, then at the sensor's rate.
+  ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
+  /// The sensor's elements:
+  ///
+  /// * `<topic>`: default the sensor's scoped name with `/water_pressure`
+  ///   after it.
+  /// * `<frame_id>`: default `model::link::sensor`.
+  /// * `<update_rate>`: Hz of simulation time; 0, the default, is a reading
+  ///   every step.
+  /// * `<gz:water_pressure><noise>`: the same `<noise>` every Gazebo sensor
+  ///   takes, applied to the pressure in pascals. Its standard deviation
+  ///   squared is the variance, 0 without noise. It draws from the generator
+  ///   `gz sim --seed` seeds. A sensor whose block is not valid is not
+  ///   created, with an error.
+  /// * `<always_on>` changes nothing.
   ///
   /// World plugin parameters:
   ///
-  /// * `<density>`: kg/m^3 of the water, default 1000.
+  /// * `<density>`: kg/m^3 of the water, default 1000. Sea water is about
+  ///   1025.
   /// * `<surface_z>`: world z of the water surface, m, default 0.
   /// * `<surface_pressure>`: Pa, the pressure of the air on the surface,
   ///   default 101325.
   ///
   /// A value that is not a finite number, or a density not above zero, is
   /// an error that names it, and the default stays. The system belongs once
-  /// in a world; a second copy is warned about.
+  /// in a world; a second copy publishes every reading again, on the same
+  /// topic, and is warned about.
   class WaterPressure
     : public System,
       public ISystemConfigure,

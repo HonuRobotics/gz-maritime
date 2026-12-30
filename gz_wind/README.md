@@ -77,26 +77,7 @@ the same world, since both would write the wind, and Gazebo's
 </plugin>
 ```
 
-| Parameter | Default | Meaning |
-|-----------|---------|---------|
-| `<speed>` | the world's `<wind>` | m/s. |
-| `<direction>` | the world's `<wind>` | Degrees clockwise from north the wind comes from: 270 is from the west, blowing towards +x. |
-| `<vertical>` | the world's `<wind>` | m/s, positive up. |
-| `<speed_gust>` | 0 | Standard deviation of the speed gusts, m/s; 0 is a steady speed. |
-| `<speed_gust_time>` | 2 | Their correlation time, s. |
-| `<direction_gust>` | 0 | Standard deviation of the direction gusts, degrees. |
-| `<direction_gust_time>` | 10 | Their correlation time, s. |
-| `<reference_height>` | 10 | m above the water, the height `<speed>` is given at. |
-| `<roughness_length>` | 0 | m, the surface roughness of a logarithmic profile, about 0.0002 over open sea; 0 is a uniform wind. |
-| `<water_level>` | 0 | World z of the water. |
-| `<model>` | standard | The registered wind model. |
-| `<air_density>` | 1.225 | kg/m^3, for the windage. |
-| `<default_drag_coefficient>` | 1 | Cd for shapes without `gz:wind_cd`. |
-| `<seed>` | 0 | Seed of anything random in the model; 0 draws one each run. |
-| `<publish_rate>` | 10 | Hz of simulation time for `wind_info`. |
-
-Every parameter but `<model>` and `<publish_rate>` is also a key of the wind topic, a
-`gz.msgs.Param` with double values, any of them in one message.
+The parameters, their units and defaults, and which of them are keys of the wind topic, are documented in the source, in [`Wind.hh`](src/systems/Wind.hh).
 
 ## Direction and units
 
