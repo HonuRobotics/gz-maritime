@@ -50,17 +50,7 @@ it; a frame that comes while another is processed replaces the one waiting.
 
 ## Parameters
 
-| Element | Default | Meaning |
-|---|---|---|
-| `<output_topic>` | `<topic>/underwater` | Base of the output topics. |
-| `<exposure>` | `1` | A gain on linear light, or `auto`: the mean luminance aimed at 0.18. |
-| `<max_gain>` | `16` | With `auto`, the gain stays within 1/max and max. |
-| `<white_balance>` | `none` | `none`, or `grey_world`: each channel's mean made the mean luminance, so the water's tint is taken out, as a camera's auto white balance does. |
-| `<shot_noise>`, `<read_noise>` | `0` | Gaussian noise on the linear light the sensor caught, of variance shot_noise · signal + read_noise², before the gain, which amplifies it as in a real camera. |
-| `<seed>` | `1` | The noise's seed, mixed with the sensor's scoped name: each camera, say each of a stereo pair, gets its own noise, the same every run. |
-| `<forward_scatter>` | `0` | Forward scatter: a Gaussian blur whose width grows with the range through the water, sigma = forward_scatter · range radians, at most 40 pixels. `0.005` to `0.02` looks like coastal water. |
-| `<port>` | `none` | The port in front of the lens: `flat` refracts (Snell's law: the image is magnified about 1.33 times at the centre, more at the edges), `dome` (centred on the lens) does not. |
-| `<water_index>` | `1.333` | The water's refractive index, for a flat port; 1 or more. |
+The parameters, their units, defaults and ranges are documented in the source, in [`UnderwaterCamera.hh`](src/systems/UnderwaterCamera.hh).
 
 ## What it computes
 
@@ -100,7 +90,7 @@ For each pixel, from the in-air frame's colour J and z-depth:
 6. **The camera.** Noise on the light caught, then exposure and white
    balance; back to sRGB.
 
-With the camera above the water, only step 5 applies: with the default
+With the camera above the water, only step 6 applies: with the default
 response, the image comes out unchanged. Depth comes
 from the world's water optics: below the wave field's local surface.
 
@@ -180,7 +170,7 @@ colcon test --packages-select gz_underwater_camera
   neutralising a tint; the noise's mean and variance; a frame the same
   however many threads run; forward scatter's edge width at 2, 4 and 8 m
   within 10 % of the Gaussian's; a flat port's points within half a pixel
-  of Snell's law, a dome port unchanged; every parameter documented.
+  of Snell's law, a dome port unchanged.
 - `test_chart_validation`: the metric (zero for the same colour, 90 for
   orthogonal ones, brightness not counted), patch means away from the
   edges, a closed loop on synthetic charts drawn by the camera's own model

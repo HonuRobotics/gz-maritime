@@ -67,21 +67,25 @@ namespace gz::sim::maritime_gui
   /// only the pingers that changed since; the list fills in the rest. It
   /// never asks the world's state service.
   ///
+  /// This comment is the reference for the parameters: the docs and the
+  /// package README link here.
+  ///
   /// Configuration, all optional:
   ///
   /// * `<reach>`, `<pings>`, `<readings>`: draw each, default false.
   /// * `<speed_of_sound>`: m/s, the world's, default 1500.
   /// * `<slow_down>`: how many times slower than sound the rings spread,
-  ///   default 50.
+  ///   default 50, so a ring crosses 300 m in 10 s; below 1 is ignored.
   /// * `<max_ring_radius>`: m, the farthest a ring is drawn for a pinger
   ///   with no reach limit, default 200.
-  /// * `<ray_length>`: m, default 30.
+  /// * `<ray_length>`: m, the length of a reading's ray, default 30.
   /// * `<ray_lifetime>`: s of simulation time a reading's ray stays,
-  ///   default 1.5.
+  ///   default 1.5; not positive is ignored.
   /// * `<plane>`: what the reach and the pings are drawn on, `water`
   ///   (default), `depth` or `receiver`; or `3d`, as wireframe spheres cut
   ///   at the water.
-  /// * `<plane_depth>`: m under the water, for `depth`, default 5.
+  /// * `<plane_depth>`: m under the water, for `depth`, default 5; negative is
+  ///   ignored.
   /// * `<plane_receiver>`: the topic of the receiver whose depth `receiver`
   ///   follows; default the first receiver listed. One the acoustics system
   ///   does not list is said so, and the water is drawn on until it is.

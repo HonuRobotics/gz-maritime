@@ -108,6 +108,20 @@ target_link_libraries(gz-maritime-sonar-system
     gz-common::gz-common
     gz-transport::core
     gz-msgs::core)
+# gz-sim's on-demand render events (gz-sim 10 and 8 since late 2026): with
+# them the system asks for the frames its sonars need, instead of making the
+# rendering thread run every step.
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_LIBRARIES gz-sim::gz-sim)
+check_cxx_source_compiles("
+#include <gz/sim/rendering/Events.hh>
+int main() { gz::sim::events::OnDemandRender *e = nullptr; (void)e; return 0; }"
+  GZ_SONAR_HAVE_ON_DEMAND_RENDER)
+unset(CMAKE_REQUIRED_LIBRARIES)
+if(GZ_SONAR_HAVE_ON_DEMAND_RENDER)
+  target_compile_definitions(gz-maritime-sonar-system
+    PRIVATE GZ_SONAR_HAVE_ON_DEMAND_RENDER)
+endif()
 install(TARGETS gz-maritime-sonar-system
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
@@ -181,6 +195,10 @@ if(BUILD_TESTING)
   # its own per run, so none is set here.
   ament_add_gtest(sonar_system_test test/sonar_system_test.cc TIMEOUT 600)
   if(TARGET sonar_system_test)
+    if(GZ_SONAR_HAVE_ON_DEMAND_RENDER)
+      target_compile_definitions(sonar_system_test PRIVATE
+        GZ_SONAR_HAVE_ON_DEMAND_RENDER)
+    endif()
     target_compile_definitions(sonar_system_test PRIVATE
       "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\""
       "BUILD_DIR=\"${CMAKE_CURRENT_BINARY_DIR}/\""

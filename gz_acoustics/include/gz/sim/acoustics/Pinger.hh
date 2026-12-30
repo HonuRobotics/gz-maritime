@@ -33,8 +33,8 @@ namespace gz::sim::acoustics
 /// drives the serialization and the parsing, so there is no second list to
 /// keep in sync. All are doubles.
 ///
-/// * frequency: Hz of the ping, 25 000 to 40 000 on the RoboNation beacons.
-/// * period: s between two pings, 0.5 to 2 on the real beacons.
+/// * frequency: Hz of the ping, 25 000 to 40 000 on the RoboNation pingers.
+/// * period: s between two pings, 0.5 to 2 on the real pingers.
 /// * offset: s into the period at which this pinger pings, so pingers on one
 ///   period ping in turn.
 /// * reach: m, the farthest a receiver hears it; 0 is no limit.

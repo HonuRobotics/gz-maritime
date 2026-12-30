@@ -57,11 +57,18 @@ namespace gz::sim::maritime
   /// system that damps against the water (gz_hydrodynamics) adds the waves'
   /// water velocity.
   ///
+  /// This comment is the reference for the parameters: the package README
+  /// links here.
+  ///
   /// World plugin parameters:
   ///
   /// * `<water_density>`: kg/m^3, default 1025.
   /// * `<air_density>`: kg/m^3, above the water, default 1.
   /// * `<water_level>`: world z of the still water, default 0.
+  ///
+  /// A `<water_density>` that is not above zero, or a negative
+  /// `<air_density>`, is an error and the default is used. A marked mesh does
+  /// not float, and is warned about once.
   class WaveBuoyancy
     : public System,
       public ISystemConfigure,

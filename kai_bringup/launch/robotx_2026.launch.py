@@ -195,15 +195,19 @@ def generate_launch_description():
             description=f'The vehicles to spawn, comma separated, some of {sorted(VEHICLES)}'),
         DeclareLaunchArgument(
             'poses', default_value='',
-            description='Other start poses, <vehicle>:<x>,<y>,<z>,<yaw>;..., as at course a '
-                        '(moved with course:=); empty keeps the pontoon'),
+            description='Other start poses, <vehicle>:<x>,<y>,<z>,<yaw>;..., finite numbers, as '
+                        'at course a (moved with course:=); a vehicle without one starts at the '
+                        'pontoon, and one for a vehicle not in vehicles:= is ignored, with a '
+                        'warning'),
         DeclareLaunchArgument(
             'config_dir', default_value='',
             description='Directory of the <vehicle>.yaml and <vehicle>_accessories.yaml; '
-                        'empty for config/robotx_2026. A vehicle without its accessories file '
-                        'is spawned without them'),
+                        'empty for config/robotx_2026. A vehicle without its <vehicle>.yaml '
+                        'stops the launch; one without its accessories file is spawned '
+                        'without them, with a warning'),
         DeclareLaunchArgument(
             'world', default_value=WORLD,
-            description='The world, a file of the course; the course itself by default'),
+            description='Another file of the course, for measurements; the course itself by '
+                        'default'),
         OpaqueFunction(function=robotx),
     ])

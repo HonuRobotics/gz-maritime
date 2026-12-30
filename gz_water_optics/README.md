@@ -25,24 +25,7 @@ world system:
 </plugin>
 ```
 
-| Element | Meaning |
-|---|---|
-| `<jerlov>` | The Jerlov water type: `I`, `IA`, `IB`, `II`, `III` (open ocean, clearest first) or `1C`, `3C`, `5C`, `7C`, `9C` (coastal). Default `1C`. Case does not matter. Ignored, with a warning, when all four coefficients below are given. |
-| `<visibility>` | How far a black target can be seen horizontally, m. It scales what the type has above pure water, from 0.1 m up to about 100 m. Ignored when all four coefficients are given. Optional. |
-| `<attenuation>`, `<backscatter>`, `<diffuse_attenuation>` | Per red, green, blue, 1/m, as `r g b`: each replaces the value the type gives. Optional. |
-| `<veil>` | Per red, green, blue, the veil's colour just below the surface as a fraction of the daylight there. Optional. |
-| `<water_level>` | World z of the still water, m. Default 0. Under a wave field, depth is measured below the local wave surface. |
-| `<daylight>` | How strong the daylight is, against the renderer's sun: it scales the veil. Default 1; 0 at night, when only the vehicle's lamps light the water. |
-| `<caustics>` | Strength of the caustics on what faces up, 0 to 1, default 0 (off); scaled by the waves' height (none on flat water). |
-| `<marine_snow>` | Fraction of 25 cm cells near the camera holding a speck of marine snow, 0 to 1, default 0. |
-| `<light_shafts>` | Strength of the light shafts the waves cast through the water, 0 to 1, default 0 (off); scaled by the waves' height like the caustics; none without a sun above the horizon. |
-| `<publish_rate>` | Rate of the ground truth, Hz of wall time, so it keeps coming while paused; it is also published on every change. 0 publishes on a change only. Default 1. |
-
-Any other element is warned about. A water type nobody knows, a visibility
-out of range, a negative coefficient or daylight, or a caustics or marine
-snow that is not a number is one error, and the world has clear water until
-a good message comes on the set topic. A caustics or marine snow outside 0
-to 1 is clamped to it, with a warning.
+The parameters, their units, defaults and ranges, and what happens to a bad value, are documented in the source, in [`WaterOptics.hh`](src/systems/WaterOptics.hh).
 
 ### What a water type means
 
@@ -73,8 +56,8 @@ so is one for type `I` itself. With no `<jerlov>`, it scales type `1C`. An expli
 ## Change it while running
 
 Send a `gz.msgs.Param` to `/world/<world>/water_optics/set`. The keys are the
-element names; a type and the per-channel values as strings, the numbers as
-numbers:
+names of the elements but `<publish_rate>`; a type and the per-channel values
+go as strings, the numbers as numbers:
 
 ```bash
 gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
@@ -84,7 +67,8 @@ gz topic -t /world/default/water_optics/set -m gz.msgs.Param \
 ```
 
 An empty string removes a visibility or an explicit value. A message
-applies whole or not at all: one bad key and nothing changes.
+applies whole or not at all: one bad key and nothing changes. The details are
+in [`WaterOptics.hh`](src/systems/WaterOptics.hh).
 
 With `kai_bringup`'s simulation launch, the topic is bridged to ROS as a
 `ros_gz_interfaces/msg/ParamVec`:
@@ -97,9 +81,9 @@ ros2 topic pub --once /world/default/water_optics/set \
 
 ## Ground truth
 
-`/world/<world>/water_optics_info` (`gz.msgs.Param`): the water type, the
-visibility, the four quantities above per channel, the water level and a
-generation that goes up on every change.
+`/world/<world>/water_optics_info` (`gz.msgs.Param`): the water as resolved,
+with the visibility and the four quantities above per channel. The keys are
+in [`WaterOptics.hh`](src/systems/WaterOptics.hh).
 
 ```bash
 gz topic -e -t /world/default/water_optics_info -n 1
@@ -163,8 +147,7 @@ colcon test --packages-select gz_water_optics
   the type has above pure water; explicit values overriding tag by tag, and
   all four ignoring the type; the errors; the sampler's closed forms, its
   copy on a new generation only, and depth below the wave from the recipe
-  alone, as in the GUI; every parameter in the reference and among the set
-  topic's keys; the sun under the water by Snell's law, none from below
+  alone, as in the GUI; the sun under the water by Snell's law, none from below
   the horizon; the pattern's phases wrapped without a jump.
 - `water_optics_test`, in running worlds: the recipe written; the set topic
   and the ground truth; bad messages and messages that change nothing
@@ -173,7 +156,6 @@ colcon test --packages-select gz_water_optics
   paused, and on a change only at a rate of 0; clear water without the
   system, and with a bad world file until a good message; depth below a
   Gerstner wave.
-- `test_figures`: the plan's figures regenerated, byte for byte.
 
 ## Sources
 
