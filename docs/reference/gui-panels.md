@@ -84,13 +84,13 @@ The panel steers the current and the wind to these presets.
 
 What the panel lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
-When turned on, the reach and the pings are drawn on the water, where a boat's
+When turned on, the max range and the pings are drawn on the water, where a boat's
 hydrophone listens. For a vehicle under the water, pick **a depth** or **a
 receiver's depth** in the panel: the circles are then cut at that depth, or
 at the receiver's, following it, which is the slice the vehicle really
-hears in. A pinger 10 m down with a 20 m reach covers 17 m around it at the
+hears in. A pinger 10 m down with a max range of 20 m covers 17 m around it at the
 surface but the full 20 m at its own depth. Pick **spheres, in 3D** to see
-the whole of it: the reach as a wireframe sphere and each ping as a sphere
+the whole of it: the max range as a wireframe sphere and each ping as a sphere
 growing out of the pinger, cut at the water. Drawn under the water, they are
 behind the animated sea: look from an underwater camera, or hide the water.
 

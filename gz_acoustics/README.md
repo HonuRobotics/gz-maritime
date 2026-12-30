@@ -1,11 +1,14 @@
 # gz_acoustics
 
-Underwater acoustics for Gazebo Sim as behaviour, not physics: pingers that
-ping on a schedule at a frequency, and receivers that report the direction
-each ping they hear came from. There is no propagation model: no ray
-bending, no sound speed profile, no reverberation, no waveform. What is
-modelled is the geometry, the delay at the speed of sound and a few rules
-that each can be switched off.
+Acoustic locator beacons for Gazebo Sim: pingers that ping on a schedule at
+a frequency, and receivers that report the direction each ping they hear
+came from. The propagation model is a simple one: a straight ray from pinger to
+receiver, in an infinite, anechoic field, with the delay at the speed of
+sound, spherical spreading and a few rules that each can be switched off.
+There is no ray bending, no sound speed profile, no reverberation and no
+waveform. That suits the short ranges of the VRX scenarios and is enough to
+exercise a vehicle's autonomy; it is not an acoustician's model. See
+[What the model assumes](../docs/explanation/locator-beacon.md#what-the-model-assumes).
 
 It continues VRX's `AcousticPingerPlugin`, which kept the pinger as a
 position inside the receiving boat's plugin. Here a pinger is a thing in
@@ -36,7 +39,7 @@ every model, a model spawned while the world runs included.
     <frequency>30000</frequency>     <!-- Hz -->
     <period>1</period>               <!-- s between pings -->
     <offset>0</offset>               <!-- s into the period -->
-    <reach>300</reach>               <!-- m; 0 is no limit -->
+    <reach>300</reach>               <!-- m, max range; 0 is no limit -->
     <pulse_length>0.004</pulse_length>  <!-- s; 0 turns overlap off -->
     <active>true</active>
   </plugin>
@@ -55,7 +58,7 @@ period, on simulation time, from where it is at that moment. A pinger above
 the water sends nothing. Pingers on one period with different offsets ping
 in turn, as the RoboNation rules have it.
 
-Change its schedule, frequency or reach, or switch it on or off, while the
+Change its schedule, frequency or max range, or switch it on or off, while the
 world runs on `/world/<world>/acoustics/<name>/set`, a `gz.msgs.Param`:
 
 ```bash
@@ -81,7 +84,7 @@ gz topic -t /world/default/acoustics/pinger_green/set -m gz.msgs.Param \
     <range_noise><noise type="gaussian"><mean>0</mean><stddev>1</stddev></noise></range_noise>
     <amplitude_noise><noise type="gaussian"><mean>0</mean><stddev>1</stddev><bias_stddev>6</bias_stddev></noise></amplitude_noise>
     <outlier_probability>0.02</outlier_probability>  <!-- random bearing -->
-    <dropout_start>0.8</dropout_start>  <!-- fraction of a pinger's reach -->
+    <dropout_start>0.8</dropout_start>  <!-- fraction of a pinger's max range -->
   </gz:acoustic_receiver>
 </sensor>
 ```
@@ -125,14 +128,14 @@ A ping reaches a receiver after the distance over the speed of sound, at
 the receiver's position then. The receiver hears it when:
 
 1. both ends are below `<water_level>` (`<underwater_only>`),
-2. the distance is within the pinger's `<reach>`,
+2. the distance is within the pinger's max range, its `<reach>`,
 3. the frequency is in the receiver's band,
 4. it comes from inside the receiver's field of view, from
    `<min_elevation>` to `<max_elevation>` in the sensor's frame (by default
    every direction, straight up through its own hull included),
 5. it is not lost to the receiver's dropout, whose chance rises in a
-   straight line from `<dropout_start>` of the reach to certain at the
-   reach.
+   straight line from `<dropout_start>` of the max range to certain at the
+   max range.
 
 The reading then gets the receiver's noise, per channel, and with
 `<outlier_probability>` a bearing drawn at random. Two pings in the band
@@ -188,7 +191,7 @@ Two seeds make a run repeat:
 | Range | always | optional |
 | Frame | model pose relative to parent | the sensor's world pose |
 | Delay | none | distance / speed of sound |
-| Reach, band, water, overlap | none | each a rule |
+| Max range, band, water, overlap | none | each a rule |
 | Message | `Param`, header grows each publish | `Param`, one header entry |
 
 Not yet: occlusion by hulls or terrain, time differences per hydrophone,
@@ -205,7 +208,7 @@ colcon test --packages-select gz_acoustics && colcon test-result --verbose
 `acoustics_core_test` checks the schedule, the geometry, the rules and the
 serialization without a world; `acoustics_test` runs the systems in
 `test/worlds`: one reading per ping from the right bearing and after the
-right delay, band, reach, water and field of view, the set topics, the
+right delay, band, max range, water and field of view, the set topics, the
 ground truth, the lists on a paused world, a refused second pinger of one
 name, a receiver and a pinger spawned at run time, a pinger and a receiver
 removed, a pinger and a receiver moved (the bearing, the range and the

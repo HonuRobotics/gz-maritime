@@ -2,12 +2,42 @@
 
 An acoustic locator beacon, or pinger, marks a place or a piece of equipment under water with regular pings, and a vehicle finds it by listening. An example is the [Teledyne Benthos ALP-365](https://robonation.org/app/uploads/sites/2/2021/06/Teledyne-Benthos-Locator-RobotX2022.pdf), used in RobotX. Sonar has [a page of its own](sonar.md).
 
-gz-maritime simulates the behavior of these beacons and their receivers, not the acoustics: pingers ping on a schedule at a frequency, and a receiver on a vehicle
-reports the direction each ping it hears came from, after the delay of the
-speed of sound, within a band and a reach, with noise. There is no
-propagation model: no bending, no reverberation, no waveform.
+gz-maritime simulates these beacons and their receivers with a simple ray model: pingers ping on a schedule at a frequency, and a receiver on a vehicle reports the direction each ping it hears came from, after the delay of the speed of sound, within a frequency band and a max range, with noise.
 
 The code is in [gz_acoustics](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/README.md), and the settings are in [Acoustic locator beacons](../reference/plugins/locator-beacon.md) in the Reference.
+
+## What the model assumes
+
+The propagation model is a very simple one. Each ping travels along one straight ray from the pinger to the receiver, in an infinite, anechoic field:
+
+- **Straight rays.** The speed of sound is the same everywhere, so sound does not bend.
+- **No echoes.** Nothing reflects from the surface, the seabed, hulls or walls, and nothing blocks the direct ray. The water level only decides whether a pinger or a receiver is under water.
+- **Spherical spreading only.** The amplitude falls with distance, with no absorption and no background noise. The pinger's max range, its `<reach>` setting, is a fixed cutoff, not calculated from the source level or the noise.
+- **No waveform.** A ping is an event with a time, a frequency and a length.
+
+This suits the short ranges of the VRX scenarios, and is enough to exercise a vehicle's autonomy: listening on a frequency, turning toward a bearing, homing on a beacon. The receiver's noise, wrong bearings and dropouts stand in for the errors of a real one. On a real course, echoes from the surface, the bottom and nearby walls can make a receiver do worse than this.
+
+It is not an acoustician's model, for work such as predicting transmission loss or detection range, or testing the signal processing of a hydrophone array.
+
+## Noise and errors
+
+The receiver starts from the true direction and adds errors to each ping, in its own frame. Each random error is off unless the receiver's settings turn it on. The last column is what the [custom USV](../reference/vehicles/custom-usv.md) uses, from [its model](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_custom_vehicle/models/custom_usv/model.sdf.xacro).
+
+| Error | Model | Custom USV |
+|---|---|---|
+| Bearing and elevation | Gaussian noise, drawn separately for each | 0.03 rad (about 1.7°), no bias |
+| Amplitude | Gaussian noise in dB, on top of the spherical spreading | 1 dB, no bias |
+| Range, when it is reported | Gaussian noise in meters | Not reported |
+| Wrong bearings | With a set probability, the bearing is a random one, standing in for multipath | 2 % of pings |
+| Missed pings | The probability of losing a ping rises linearly, from none at a set fraction of the max range to certain at the max range | From 80 % of the max range |
+| Overlapping pings | Not random: when a ping arrives while another still sounds, both readings are marked invalid | Always on |
+
+The Gaussian noise is Gazebo's own sensor noise, so it can also have a bias, fixed or drifting. The settings are documented in [`AcousticReceiver.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_acoustics/src/systems/AcousticReceiver.hh).
+
+Two simplifications matter when tuning against it:
+
+- **The noise does not depend on distance.** The bearing is as good near the max range as close to the pinger, where a real receiver gets worse as the signal fades.
+- **Wrong bearings are independent.** Each is a new random direction, where real echoes tend to repeat from the same one. A filter that rejects the simulated ones easily may not do as well on a real course.
 
 ## Pingers in the world, receivers on vehicles
 
@@ -20,13 +50,9 @@ buoyancy and wind marks do:
 - **A receiver is a sensor.** A gz-sensors custom sensor on any link, found
   by the world's acoustics system on any model, spawned at any time; its
   reading is in its own frame.
-- **Behavior, not acoustics.** A ping is an event on a schedule, carried at
-  the speed of sound to each receiver, and heard or not by a few rules
-  (water, reach, band, field of view, dropout, overlap), each of which can
-  be switched off.
-  Nothing models how sound bends, echoes or fades beyond spherical
-  spreading; a team testing its own signal processing will need more than
-  this, which is left for later (time differences per hydrophone).
+- **A few rules decide what is heard.** They are the water, the max range, the
+  band, the field of view, the dropout and the overlap, and each can be
+  switched off.
 - **The world owns the switch.** A pinger changes on its own `set` topic;
   choosing which one pings in a task belongs to whoever runs the task, such
   as a competition server, which only has to send `set` messages.
@@ -83,6 +109,6 @@ a buoy did not move with it. It published range, bearing and elevation at a fixe
 - `bearing` and `elevation` keep their names and meaning, measured from the
   sensor's own frame; `range` is there only when the receiver asks for it,
   since a passive receiver cannot measure it;
-- a pinger is switched on or off, and its frequency, period, offset, reach
+- a pinger is switched on or off, and its frequency, period, offset, max range
   and pulse length changed, through its `set` topic. It has no position to
   publish: it moves with its model.

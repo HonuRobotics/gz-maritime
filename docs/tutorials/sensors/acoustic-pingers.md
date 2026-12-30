@@ -2,11 +2,11 @@
 
 Watch a boat find a buoy by the sound of its acoustic pinger, read what its receiver hears, and switch which buoy pings. It starts from [First simulation](../first-simulation.md).
 
-At the end the boat has turned from the green buoy to the red one, and Gazebo draws each pinger's reach, its pings and the bearings the boats heard.
+At the end the boat has turned from the green buoy to the red one, and Gazebo draws each pinger's max range, its pings and the bearings the boats heard.
 
 RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
-pings. The simulation covers the behavior of that, not the acoustics; the model and its limits are in [Acoustic locator beacons](../../explanation/locator-beacon.md).
+pings. The simulation uses a simple ray model, enough to exercise the autonomy; its assumptions are in [What the model assumes](../../explanation/locator-beacon.md#what-the-model-assumes).
 
 Every world in `kai_gazebo` runs the acoustics system, silent until a pinger shows up.
 `marina_bay.sdf` and `marina_bay_lite.sdf` have the two pingers of the
@@ -63,7 +63,7 @@ It lists the pingers, each with a switch to turn it on or off, and the
 receivers, each with its last reading and a field to retune it in kHz. It
 draws, each with its own check box:
 
-- **Reach:** where each pinger's reach meets the water, gray and dashed
+- **Reach:** where each pinger's max range meets the water, gray and dashed
   when the pinger is off, and a lighter dashed ring inside it where the
   receivers start to lose pings;
 - **Pings spreading:** a ring per ping, slowed down 50 times by default so

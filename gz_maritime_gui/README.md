@@ -70,7 +70,7 @@ They need no ROS.
 ## The acoustics panel
 
 `AcousticsPanel` shows `gz_acoustics` in the GUI. It lists the pingers,
-each with its frequency, period, offset and reach and a switch that sends
+each with its frequency, period, offset and max range and a switch that sends
 `active` on its `set` topic. The pingers are those the acoustics system
 lists on `/world/<world>/acoustics/pingers`, each as its `AcousticPinger`
 component in the GUI's ECM has it when the GUI has one, which is newer. A
@@ -82,14 +82,14 @@ world's state: no pinger is the normal case, in every world but the demo. It lis
 loses its `gz:type`, so the panel cannot find them in the ECM), each with its
 last reading and a field to retune it. It draws, each switched on its own:
 
-- **Reach:** the circle where each pinger's reach meets the water, in its
+- **Reach:** the circle where each pinger's max range meets the water, in its
   frequency's colour, grey and dashed when the pinger is off, and inside it
   a lighter dashed ring where pings start to drop, one per dropout start
   the receivers use.
 - **Pings:** a ring per ping where its sound meets the water, spreading at
   the speed of sound slowed down (`<slow_down>`, 50 by default, so a ring
-  crosses 300 m in 10 s), fading out at the reach. `<max_ring_radius>` ends
-  the rings of a pinger with no reach only. Only pings that were sent ring:
+  crosses 300 m in 10 s), fading out at the max range. `<max_ring_radius>` ends
+  the rings of a pinger with no max range only. Only pings that were sent ring:
   none from a pinger above the water, none from before a pinger was last
   switched on or its schedule changed. At most six rings per pinger: slowed
   down further, every second or third ping is drawn, so what is sent stays
@@ -100,15 +100,15 @@ last reading and a field to retune it. It draws, each switched on its own:
   receiver had when the reading came, so it stays on the pinger while the
   boat turns.
 
-The reach and the pings are drawn on a horizontal plane, chosen in the
+The max range and the pings are drawn on a horizontal plane, chosen in the
 panel: the water (default); a depth under it; or a receiver's depth,
 following it, the slice a vehicle under the water listens in. Or in 3D:
-the reach as a wireframe sphere around each pinger and each ping as a
+the max range as a wireframe sphere around each pinger and each ping as a
 sparser one growing out of it, both cut at the water, where sound stops,
 with a ring where they meet it. Under the water any of them lies behind the
 drawn sea, so look from an underwater camera or hide the water.
 
-The reach and the rays are sent when they change, not on a timer: a pinger
+The max range and the rays are sent when they change, not on a timer: a pinger
 switched off or a buoy dragged while the world is paused is redrawn at
 once, and a circle that stays is not sent again. The rings are sent every
 50 ms of simulation time, the heavier 3D shells every 100 ms, and no more
@@ -169,7 +169,7 @@ It never writes into the GUI's ECM.
 | `include/gz/sim/maritime_gui/FieldControl.hh`, `src/FieldControl.cc` | A panel's control of a field: the world's name, the field's topic, the state service, tracking, steering, the status line and number parsing. |
 | `include/gz/sim/maritime_gui/FieldDrawing.hh`, `src/FieldDrawing.cc` | A panel's drawing of a field: arrows or trails, and the vehicles and socks beside them. |
 | `include/gz/sim/maritime_gui/MarkerLayer.hh`, `src/MarkerLayer.cc` | One drawing on the scene: what is drawn, replaced and deleted through MarkerManager, for every panel, and the panels' default marker service. |
-| `include/gz/sim/maritime_gui/Acoustics.hh`, `src/Acoustics.cc` | The acoustics panel's logic: the pingers from the ECM and from the list, the listener, and the reach, rings and rays as markers. |
+| `include/gz/sim/maritime_gui/Acoustics.hh`, `src/Acoustics.cc` | The acoustics panel's logic: the pingers from the ECM and from the list, the listener, and the max range, rings and rays as markers. |
 | `src/OceanCurrentPanel.*`, `src/WindPanel.*`, `src/ScenarioPanel.*`, `src/AcousticsPanel.*` | The four GUI systems and their QML panels. |
 | `src/Compass.qml`, `src/Legend.qml`, `src/NumberField.qml` | The steering compass, the colour legend and the number field both panels use. |
 | `test/fields_test.cc` | gtests on the core. |

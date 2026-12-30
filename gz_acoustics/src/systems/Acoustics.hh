@@ -26,8 +26,9 @@ namespace gz::sim::maritime
   class AcousticsPrivate;
 
   /// \brief The world's underwater acoustics, as behaviour: pingers ping,
-  /// receivers hear them. No propagation model, only geometry, a delay and a
-  /// few rules.
+  /// receivers hear them. The propagation model is a straight ray in an
+  /// infinite, anechoic field, with a delay, spherical spreading and a few
+  /// rules.
   ///
   /// A world system. It finds the pingers (the AcousticPinger component the
   /// `gz-maritime-acoustic-pinger-system` model plugin writes on a link) and
