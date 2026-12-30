@@ -1,6 +1,6 @@
 # Acoustic locator beacons
 
-An acoustic locator beacon, or pinger, marks a place or a piece of equipment under water with regular pings, and a vehicle finds it by listening. An example is the [Teledyne Benthos ALP-365](https://robonation.org/app/uploads/sites/2/2021/06/Teledyne-Benthos-Locator-RobotX2022.pdf), used in RobotX. Sonar has [a page of its own](sonar.md).
+An acoustic locator beacon, or pinger, marks a place or a piece of equipment under water with regular pings, and a vehicle finds it by listening. An example is the [Teledyne Benthos ALP-365](https://robonation.org/app/uploads/sites/2/2021/06/Teledyne-Benthos-Locator-RobotX2022.pdf), used in RobotX. Sonar has [a page of its own](sonar-sensors.md).
 
 gz-maritime simulates these beacons and their receivers with a simple ray model: pingers ping on a schedule at a frequency, and a receiver on a vehicle reports the direction each ping it hears came from, after the delay of the speed of sound, within a frequency band and a max range, with noise.
 

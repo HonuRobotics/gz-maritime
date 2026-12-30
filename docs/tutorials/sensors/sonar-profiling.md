@@ -9,7 +9,7 @@ There are two parts:
 - [Single pass over the undulating seabed with discrete targets](#single-pass-over-the-undulating-seabed-with-discrete-targets): the USV makes one straight pass over a gently undulating sandy seabed about 8 m down, past a steel drum under its track, a concrete block to port and a glass float to starboard.
 - [Map a shipwreck](#map-a-shipwreck): a lawnmower survey over a shipwreck, made into a point cloud of the soundings.
 
-The sonar model is explained in [Sonar](../../explanation/sonar.md).
+The sonar model is explained in [Sonar sensors](../../explanation/sonar-sensors.md).
 
 Run everything from `~/maritime_ws`, with the workspace sourced.
 

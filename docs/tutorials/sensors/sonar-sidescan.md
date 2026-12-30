@@ -4,7 +4,7 @@ See what a sidescan sonar sees from a BlueBoat, and turn its data into a map. It
 
 The sonar's parameters match a Cerulean Omniscan 450 SS. The boat and both surveys are those of [Profiling sonar](sonar-profiling.md): the boat carries both sonars, and each survey gives the data for both.
 
-The sonar model is explained in [Sonar](../../explanation/sonar.md).
+The sonar model is explained in [Sonar sensors](../../explanation/sonar-sensors.md).
 
 Run everything from `~/maritime_ws`, with the workspace sourced.
 

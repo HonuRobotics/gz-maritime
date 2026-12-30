@@ -1,6 +1,6 @@
 # Sonar
 
-What a sonar sensor, the sonar world system and the acoustic marks read, and what the sonars publish. How the model works is in [Sonar](../../explanation/sonar.md).
+What a sonar sensor, the sonar world system and the acoustic marks read, and what the sonars publish. How the model works is in [Sonar sensors](../../explanation/sonar-sensors.md).
 
 The parameters are documented in the source: a sensor's in [`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh), and the world system's and the acoustic marks' in [`Sonar.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/Sonar.hh). This page shows how they are used.
 
@@ -54,7 +54,7 @@ A profiling sonar also has settings for how it finds soundings, such as `detecti
 
 ### Advanced parameters
 
-`rays_per_beam`, `elevation_rays`, `elevation_span` and `threads` set how finely the engine samples the scene, not anything about the sonar, and the defaults are chosen for accuracy. Lowering them is the way to buy speed, at the cost of fidelity. `rays_per_beam` is the largest lever. The trade-off of each is in [`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh), and what a sonar costs is in [Sonar performance](../../explanation/sonar-performance.md).
+`rays_per_beam`, `elevation_rays`, `elevation_span` and `threads` set how finely the engine samples the scene, not anything about the sonar, and the defaults are chosen for accuracy. Lowering them is the way to buy speed, at the cost of fidelity. `rays_per_beam` is the largest lever. The trade-off of each is in [`SonarSdf.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_sonar/src/systems/SonarSdf.hh), and what a sonar costs is in [Sonar performance](../../explanation/sonar-sensors.md#sonar-performance).
 
 ### Limits and errors
 
@@ -122,7 +122,7 @@ Typical values for rock, sand, glass and metal, with their sources, are on `Acou
 | Imaging | `marine_acoustic_msgs/ProjectedSonarImage` | Beam directions, the range of each sample, frequency, sound speed and beam widths, and the uint8 beam × sample data, in one message |
 | Profiling | `marine_acoustic_msgs/SonarDetections` | Per sounding: two-way travel time, across-track angle (`rx_angles`), along-track angle (`tx_angles`), intensity and a flag (OK, or rejected by the sonar or by a filter). The arrays can change length from ping to ping, so a variable number of soundings fits. This mirrors the Surveyor's own angle and time-of-flight packet, and leaves the conversion from travel time to range to the team, as on the real sensor |
 | Profiling water column (optional) | On `<topic>/water_column`, gz-transport only for now | The thin-fan intensity before bottom detection, as levels in dB, when the sensor sets `<water_column>true</water_column>` |
-| Sidescan | `marine_acoustic_msgs/ProjectedSonarImage`, one beam per message | Each side is its own sensor, as each side of the Omniscan's bar is a transducer of its own, and each ping is one beam: its direction, the range of each sample, and the samples as float32 in dB, with time-varied gain for spreading and absorption applied by default, which the gz-transport message carries so it can be removed (see [Sidescan](../../explanation/sonar.md#sidescan)). `marine_acoustic_msgs` has no sidescan message; using the imaging sonar's message means one consumer path, one conversion and one visualization for both. Nothing in the message marks the values as dB, so that is a documented convention |
+| Sidescan | `marine_acoustic_msgs/ProjectedSonarImage`, one beam per message | Each side is its own sensor, as each side of the Omniscan's bar is a transducer of its own, and each ping is one beam: its direction, the range of each sample, and the samples as float32 in dB, with time-varied gain for spreading and absorption applied by default, which the gz-transport message carries so it can be removed (see [Sidescan](../../explanation/sonar-sensors.md#sidescan)). `marine_acoustic_msgs` has no sidescan message; using the imaging sonar's message means one consumer path, one conversion and one visualization for both. Nothing in the message marks the values as dB, so that is a documented convention |
 | Ground truth (optional) | Per-sample label ids and the name of each, on `<topic>/labels` (gz-transport only for now). One id per model and set of acoustic properties, up to 254 at once; a removed model's ids are reused, lowest first, so read the names with each ping | Never on the sensor topic; an imaging sonar cannot resolve elevation, so 3D points from it would be information the real sensor never gives |
 
 The imaging sonar always publishes an 8-bit beam-by-sample image, as the ECHO delivers it.

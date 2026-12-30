@@ -27,7 +27,7 @@ A UUV carries a sonar looking forward, one looking down, or both; the BlueROV2's
 
 Out of scope: single-beam echosounders and altimeters, interferometric sidescan, synthetic aperture sonar, sub-bottom profilers, mechanically scanned sonars (imaging or profiling), 3D sonars with a two-dimensional receive array, acoustic positioning (USBL, LBL) and acoustic communication, which is a separate design.
 
-What each of the three returns, and how they differ, is in [Sonar](../explanation/sonar.md#what-each-sonar-returns).
+What each of the three returns, and how they differ, is in [Sonar sensors](../explanation/sonar-sensors.md#what-each-sonar-returns).
 
 ### Glossary
 
@@ -66,13 +66,13 @@ Three findings carry into this design. Of the perception simulators only POSIM p
 
 ## Theory of operation
 
-This section describes the model component by component, with references for the details. What the model computes, what each sonar returns, the known limits, where it sits among the alternative approaches and why it suits the driving use cases are in [Sonar](../explanation/sonar.md).
+This section describes the model component by component, with references for the details. What the model computes, what each sonar returns, the known limits, where it sits among the alternative approaches and why it suits the driving use cases are in [Sonar sensors](../explanation/sonar-sensors.md).
 
 ### The model and its components
 
 All three sonars use this one engine, also called an incoherent intensity model. It treats every surface the sonar sees as a patch made of many small, independent scatterers, and its result is the echo intensity in every beam and range sample, which is then turned into what the real device delivers: the message the sonar plugin publishes (see Output, below). Coiras and Groen, ["Simulation and 3D reconstruction of side-looking sonar images"](https://doi.org/10.5772/39406) (in *Advances in Sonar Technology*, 2009, open access), derive this model in "Sonar simulation": from the wave equation and point scattering down to the Lambertian, incoherent form used here. Sena and Santos Neto, ["SideScanSim: an open-source side-scan sonar simulator"](https://sol.sbc.org.br/index.php/erbase/article/download/46318/46077/) (2026, with an [open implementation](https://github.com/andreluissena/SideScanSim)), write out the same ingredients in a few lines each: the sonar equation with spreading and Francois–Garrison absorption, Lambert's law for the seabed, time-varied gain, and speckle as an exponentially distributed intensity. Short introduction to the ["SONAR equation"](https://dosits.org/science/advanced-topics/sonar-equation/).
 
-The terms of the sonar equation, and what we model for each, are in the table under [What the model computes](../explanation/sonar.md#what-the-model-computes).
+The terms of the sonar equation, and what we model for each, are in the table under [What the model computes](../explanation/sonar-sensors.md#what-the-model-computes).
 
 The contribution of a ray hitting a surface at range R and incidence θ is proportional to b²(φ, ψ) · σ(θ) · A / R⁴ · 10^(−2αR/10), where b is the one-way beam pattern at the ray's azimuth φ and elevation ψ, A = R² ΔΩ / cos θ is the area the ray's solid angle ΔΩ covers on the surface, and α is the absorption in dB per meter. The source level is a constant, which the gain applied before the levels are published absorbs.
 
@@ -90,7 +90,7 @@ For each ping, a fan of rays covers the sonar's field of view at finer resolutio
 
 #### Transmission loss
 
-Two-way spherical spreading, 1/R⁴ in intensity (40 log R in dB), and absorption over the two-way path. Absorption comes from the Francois–Garrison equations at the configured frequency, temperature and salinity, at the surface, not from a fixed constant. What this leaves out is under [Known limits](../explanation/sonar.md#known-limits).
+Two-way spherical spreading, 1/R⁴ in intensity (40 log R in dB), and absorption over the two-way path. Absorption comes from the Francois–Garrison equations at the configured frequency, temperature and salinity, at the surface, not from a fixed constant. What this leaves out is under [Known limits](../explanation/sonar-sensors.md#known-limits).
 
 #### Backscatter
 
@@ -106,7 +106,7 @@ A noise floor is added to each sample's intensity as a received level, the recei
 
 #### Output
 
-What a real device delivers differs by sonar, so what the sonar plugin publishes does too (in the `SonarImage` and `SonarDetections` messages under [Messages](../reference/plugins/sonar.md#messages)): an 8-bit image for the [imaging sonar](../explanation/sonar.md#imaging-sonar), a line in dB for the [sidescan](../explanation/sonar.md#sidescan), and soundings for the [profiling sonar](../explanation/sonar.md#profiling-sonar).
+What a real device delivers differs by sonar, so what the sonar plugin publishes does too (in the `SonarImage` and `SonarDetections` messages under [Messages](../reference/plugins/sonar.md#messages)): an 8-bit image for the [imaging sonar](../explanation/sonar-sensors.md#imaging-sonar), a line in dB for the [sidescan](../explanation/sonar-sensors.md#sidescan), and soundings for the [profiling sonar](../explanation/sonar-sensors.md#profiling-sonar).
 
 ### Acoustic properties of the scene
 
@@ -120,7 +120,7 @@ The attributes and elements, and how they take precedence, are in the [Sonar ref
 
 ### Comparison with POSIM
 
-The alternatives, from least to most physical, are in [Sonar](../explanation/sonar.md#where-it-sits-among-the-alternatives).
+The alternatives, from least to most physical, are in [Sonar sensors](../explanation/sonar-sensors.md#where-it-sits-among-the-alternatives).
 
 We use POSIM, the continuation of DAVE's multibeam model ([Choi et al. 2021](https://doi.org/10.3389/frobt.2021.706646)), as the principal constraint and comparison for this design: the reference one level up. It samples the scene the same way, with a depth camera, and adds what our model approximates: the phase of each echo, so speckle and sidelobes come out of interference instead of being applied statistically. Our images were compared with POSIM's on the same scenes. That is one simulation against another, both approximations, so POSIM is not taken as truth and does not over-constrain the design. Agreement, as on target ranges, bearings and shadows, says the incoherent approximation is enough for the driving use cases. A difference should trace to a known difference between the models, such as our tapered vertical beam against its hard ±10° edge, our per-surface backscatter against its single reflectivity, or our shaded sidelobes against its beam pattern; where it traces to a deliberate choice of ours, we keep the choice rather than match POSIM. Its backscatter is simpler than ours, the same Lambert form with one reflectivity for every surface and no specular term, so the comparison checks how the image is formed, not the backscatter.
 
@@ -186,7 +186,7 @@ The code is our own. Ideas, structure and test cases came from the open implemen
 
 ### Performance
 
-The assessment, and what to expect, are in [Sonar performance](../explanation/sonar-performance.md).
+The assessment, and what to expect, are in [Sonar performance](../explanation/sonar-sensors.md#sonar-performance).
 
 ## Testing
 
