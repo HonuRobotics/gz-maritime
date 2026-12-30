@@ -40,12 +40,12 @@ The records come from the wave model run on its own. In Gazebo, the same seed gi
 ```{figure} images/wavefield-verification-chosen.png
 :alt: Four panels, sea states 1, 3, 5 and 7. In each, the measured spectrum follows the specified one, with a ripple near the peak.
 
-Measured and specified spectra. The band is the 90% confidence interval of the mean over seeds. The dashed line is the specified spectrum as the tile can hold it: a few separate waves near the peak, which gives the ripple.
+Measured and specified spectra. The band is the 90% confidence interval of the mean over seeds. The dashed line is what the specified spectrum should give on this tile. A repeating tile holds only the waves that fit it a whole number of times. Near the peak those are few, which gives the ripple.
 ```
 
 | Sea state | Tile (m) | Significant wave height (m), measured / specified | Mean period (s), measured / specified |
 |---|---|---|---|
-| 1 | 15 | 0.049 / 0.049 | 0.85 / 0.86 |
+| 1 | 15.5 | 0.049 / 0.049 | 0.85 / 0.86 |
 | 3 | 271 | 0.866 / 0.863 | 3.60 / 3.59 |
 | 5 | 1007 | 3.21 / 3.21 | 6.93 / 6.91 |
 | 7 | 2323 | 7.43 / 7.40 | 10.47 / 10.50 |

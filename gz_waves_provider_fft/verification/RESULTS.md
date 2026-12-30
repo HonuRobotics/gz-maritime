@@ -12,14 +12,16 @@ The engine chooses the PM spectrum, a tile of 8 peak wavelengths and 256 points 
 
 | Sea state | Tile (m) | Hs (m), measured / specified | Peak period (s), measured / specified | Mean period (s), measured / specified |
 |---|---|---|---|---|
-| 1 | 15 | 0.049 ± 0.001 / 0.049 | 1.07 / 1.06 | 0.85 / 0.86 |
+| 1 | 15.5 | 0.049 ± 0.001 / 0.049 | 1.07 / 1.06 | 0.85 / 0.86 |
 | 3 | 271 | 0.866 ± 0.011 / 0.863 | 4.57 / 4.45 | 3.60 / 3.59 |
 | 5 | 1007 | 3.21 ± 0.04 / 3.21 | 8.61 / 8.58 | 6.93 / 6.91 |
 | 7 | 2323 | 7.43 ± 0.08 / 7.40 | 13.00 / 13.04 | 10.47 / 10.50 |
 
 All three numbers are computed the same way from both spectra, between 0.5 and 2.8 times the peak frequency. The specified values are therefore a little below the sea-state table's. The peak period is an energy-weighted average around the peak, steadier than the highest point but slightly shorter. The ± is the 90% confidence interval of the mean over seeds. A single seed's Hs varies by about 4%.
 
-The ripple near the peak is the tile: 8 wavelengths hold few separate waves there, and the dashed line shows the same ripple. On a tile of 16 peak wavelengths, run before the changes, the curves were smooth and within 7% of PM at every frequency.
+The dashed line, "Expected on this tile", is the specified spectrum after two effects that are not errors of the wave model. A repeating tile holds only waves that fit it a whole number of times, and that are at least two grid points long, so the smooth spectrum becomes a set of separate waves. The estimate then spreads each of them over a narrow band of frequencies. The line is computed from the specified spectrum alone, without any measurement. Measured against dashed checks the processing; dashed against black shows what the tile and grid cost.
+
+The ripple near the peak is the tile: 8 wavelengths hold few separate waves there, and the dashed line ripples too. On a tile of 16 peak wavelengths, run before the changes, the curves were smooth and within 7% of PM at every frequency.
 
 Each sea state on its own, with every seed and the ratio: [1](figures/chosen_1.png), [3](figures/chosen_3.png), [5](figures/chosen_5.png), [7](figures/chosen_7.png).
 
@@ -74,7 +76,7 @@ Consequences to know about:
 - **A world without a sea state** keeps TMA on a 200 m tile. With the default period of 5 s that tile holds few waves, and Hs, no longer forced, varies by 26% between seeds.
 - A wave update takes about 1.5 ms instead of 0.4 ms on four cores.
 - At sea states 5 and 7 the shortest waves are now 7.9 m and 18 m, where they were 3.1 m, so the water is smoother up close.
-- At sea state 1 the tile repeats every 15 m, and the drawn water has a point only every 1 m, too few for waves of 1.9 m.
+- At sea state 1 the tile repeats every 15.5 m, and the drawn water has a point only every 1 m, too few for waves of 1.9 m.
 
 The last two are to be looked at in Gazebo.
 

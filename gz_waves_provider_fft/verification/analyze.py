@@ -73,7 +73,16 @@ def interval(x):
     return x.mean(0), student.ppf(0.95, n - 1) * x.std(0, ddof=1) / n ** 0.5
 
 
-def figure(state, w, seeds, grid_s, name, title, out):
+def settings(state, tiles):
+    """Return the tile and grid settings, for a title."""
+    tile, grid = c.tile_grid(state, tiles)
+    size = f'{tile:.1f}' if tile < 100 else f'{tile:.0f}'
+    return (f'{size} m tile, {grid} × {grid} points, '
+            f'{tile / grid:.2g} m apart')
+
+
+def figure(state, w, seeds, grid_s, name, title, out,
+           expected='Expected on this tile'):
     """Draw a sea state's two panels and return a row for the table."""
     wp = 2 * np.pi / c.peak_period(state)
     spec = spectra.pierson_moskowitz(w, c.wind(state))
@@ -104,7 +113,7 @@ def figure(state, w, seeds, grid_s, name, title, out):
              label=f'Measured, mean of {len(seeds)} seeds')
     top.plot(w[show], spec[show], color=INK, lw=1.8, label='Specified')
     top.plot(w[show], grid_s[show], color=ORANGE, lw=1.6, ls='--',
-             label='Specified, as the grid holds it')
+             label=expected)
     limit = 1.25 * max((mean + half)[show].max(), spec.max())
     top.set_ylim(0, limit)
     top.set_ylabel('S(ω), m² s/rad')
@@ -153,12 +162,14 @@ def check(out):
         # irfft divides by n and gives a bin of value c the amplitude 2|c|/n.
         records.append(np.fft.irfft(a * n / 2, n, axis=1)[:, :steps].T)
     for name, gain, title in (
-            ('check_right', 1.0, 'Known record, right height'),
-            ('check_wrong', 1.2, 'Known record, height 20% too high')):
+            ('check_right', 1.0, 'Known record, sea state 3, right height'),
+            ('check_wrong', 1.2,
+             'Known record, sea state 3, height 20% too high')):
         est = [estimate(gain * r, dt) for r in records]
         w_est = est[0][0]
         figure(state, w_est, np.array([e[1] for e in est]),
-               as_measured(w, s * dw, w_est, dt), name, title, out)
+               as_measured(w, s * dw, w_est, dt), name, title, out,
+               'Expected from the estimate')
 
 
 def engine(out, tiles):
@@ -177,7 +188,7 @@ def engine(out, tiles):
         _, _, lw, ahead, back = spectra.lattice(state, tile, grid)
         held = as_measured(lw.ravel(), (ahead + back).ravel(), w, dt)
         figure(state, w, np.array(est), held, f'{tiles}_{state}',
-               f'Sea state {state}: {tile:.0f} m tile, {grid} points', out)
+               f'Sea state {state}: {settings(state, tiles)}', out)
         wp = 2 * np.pi / c.peak_period(state)
         print('      drawn surface: Hs %.3f Tp %.2f Tm02 %.2f' % tuple(
             numbers(w, np.mean(drawn, 0), wp)))
@@ -192,7 +203,7 @@ def engine(out, tiles):
 
 def panels(tiles, draw, name, out):
     """Draw one panel per sea state, with one legend above them."""
-    fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.2))
+    fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.6))
     for ax, state in zip(axes.flat, c.STATES):
         data = np.load(c.path(f'mean_{tiles}_{state}.npz'))
         wp = 2 * np.pi / c.peak_period(state)
@@ -203,7 +214,10 @@ def panels(tiles, draw, name, out):
         spec = spectra.pierson_moskowitz(data['w'][use], c.wind(state))
         draw(ax, x, {k: data[k][use] / unit for k in data if k != 'w'},
              spec / unit)
-        ax.set_title(f'Sea state {state}', loc='left', fontsize=10)
+        ax.set_title(f'Sea state {state}', loc='left', fontsize=10,
+                     fontweight='bold', pad=18)
+        ax.text(0, 1.03, settings(state, tiles), transform=ax.transAxes,
+                fontsize=8.5, color=MUTED)
         ax.set_ylim(0)
     for ax in axes[1]:
         ax.set_xlabel('Frequency / specified peak frequency')
@@ -226,7 +240,7 @@ def overview(out, tiles):
         ax.plot(x, data['mean'], color=BLUE, lw=2, label='Measured')
         ax.plot(x, spec, color=INK, lw=1.6, label='Specified')
         ax.plot(x, data['held'], color=ORANGE, lw=1.4, ls='--',
-                label='Specified, as the grid holds it')
+                label='Expected on this tile')
     panels(tiles, draw, f'overview_{tiles}', out)
 
 
