@@ -210,11 +210,14 @@ the full rationale (its section names are in parentheses below).
   publishes on Gazebo's `/ocean_current` topic. A vehicle feels the current
   only through `gz-maritime-hydrodynamics-system`, with its own Fossen
   coefficients; gz-sim's `gz-sim-hydrodynamics-system` does not see it, and
-  added mass goes in the plugin's coefficients, never `<fluid_added_mass>`,
-  which only DART implements. A change on the topic is a
-  step in the current; a vehicle whose hydrodynamics carries plugin added
-  mass turns that step into a force spike, so keep added mass out of a
-  vehicle that may see one, or add a ramp before relying on it.
+  added mass goes in `<fluid_added_mass>`, never the plugin's coefficients
+  (`<xDotU>` and the like), which are unstable near the vehicle's mass. A
+  link from a URDF cannot hold the element, so it goes on an SDF link fixed
+  to it, such as the displacement link, and the plugin's `<link_name>` names
+  that link, or its correction for the current is lost. Only DART implements
+  the element, and every world here runs DART. A change on the topic is a
+  step in the current, which plugin added mass would turn into a force
+  spike.
 - **The world owns the water's optics.** A world sets what its water does
   to light with `gz-maritime-water-optics-system` (a Jerlov type, a
   `<visibility>`, or explicit coefficients), changed at run time on the
@@ -258,10 +261,10 @@ the full rationale (its section names are in parentheses below).
   per colour; a bin that empties is deleted, since a marker sent with no
   points keeps its old ones. Steering is a rate limit on the controls, so
   the arrows and trails turn smoothly: each `set` message is still a step
-  in the recipe, so it spares a vehicle with plugin added mass nothing, and
-  the rule above (keep added mass out of a vehicle that may see a step)
-  stands. A panel's steering stops when the field moves to a value it did
-  not send, so two controllers never take turns.
+  in the recipe, so it spares a vehicle with plugin added mass nothing: the
+  rule above (added mass goes in `<fluid_added_mass>`) stands. A panel's
+  steering stops when the field moves to a value it did not send, so two
+  controllers never take turns.
 - **The panels draw through the GUI's marker service only.** Every panel
   sends its markers to `/marker` (`/marker_array`), which the GUI's
   MarkerManager serves; a camera sensor never sees them because the

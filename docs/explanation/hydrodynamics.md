@@ -51,19 +51,11 @@ current there and applies the drag there.
 
 ## Added mass
 
-When a hull speeds up it also drags some water along, which makes it feel
-heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
-link's `<inertial>`. A URDF can't express that element, and a merged include
-can't add it to a link that comes from the URDF; the Hydrodynamics plugin takes
-it as `<xDotU>` and the like instead. For a small, slow boat it is
-safe to leave out.
+When a hull speeds up it also drags some water along, which makes it feel heavier than it is. For a small, slow boat it is safe to leave out.
 
-The convention here is the plugin's own coefficients, since only the DART physics
-engine implements `<fluid_added_mass>`. They have a limit: the plugin applies them as a force from the acceleration, which is unstable once the added mass comes near the mass of the vehicle. In a test in a 0.5 m/s current, a 10 kg body agreed with `<fluid_added_mass>` to the millimeter at 5 kg of added mass, and diverged at 12 kg.
+Added mass goes in `<fluid_added_mass>`, inside a link's `<inertial>` ([Hydrodynamic damping](../how-to/own-vehicle/gazebo-composition.md#hydrodynamic-damping) shows where). The physics engine solves it together with the link's own mass, so it is stable however large it is. Of Gazebo's physics engines only DART implements it, and the worlds here run DART. The Hydrodynamics plugin reads it from the link it acts on, and corrects its Coriolis terms for the current.
 
-A measured added mass can be that large, in the heave or sway of an ROV for example. `<fluid_added_mass>` stayed stable in the same test at 12 kg. With DART, which the worlds here run, it is the way to use such a value, on a link described in SDF.
-
-The plugin's Coriolis force from the added mass uses only the diagonal terms.
+The plugin can also take added mass itself, as `<xDotU>` and the like, for the other physics engines. It applies it as a force from the acceleration, which is unstable once the added mass comes near the mass of the vehicle. In a test in a 0.5 m/s current, a 10 kg body agreed with `<fluid_added_mass>` at 5 kg of added mass, and diverged at 12 kg. The added mass of an ROV in heave or sway can be that large.
 
 ## Sources
 

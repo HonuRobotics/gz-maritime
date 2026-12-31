@@ -22,9 +22,9 @@ A vehicle loads the plugin once for the link the water resists, here with the cu
 - `<link_name>` is the link the forces act on. It is the only required setting.
 - `<xU>`, `<xUabsU>` and the like are the [damping coefficients](#damping-coefficients).
 - `<center_of_pressure>` is the point, in the link frame and in meters, that the coefficients are defined about: the velocity is taken there and the forces act there. It defaults to the link's origin.
-- `<xDotU>`, `<yDotV>`, `<zDotW>`, `<kDotP>`, `<mDotQ>` and `<nDotR>` are the added mass, in kg for the first three and kg·m² for the others. The values are negative. Near or above the vehicle's mass they are [unstable](../../explanation/hydrodynamics.md#added-mass).
+- `<xDotU>`, `<yDotV>`, `<zDotW>`, `<kDotP>`, `<mDotQ>` and `<nDotR>` are the added mass for a physics engine other than DART, in kg for the first three and kg·m² for the others. The values are negative.
 
-Set the added mass here or in the link's `<fluid_added_mass>`, not in both: it would count twice, and the plugin logs an error. [Added mass](../../explanation/hydrodynamics.md#added-mass) compares the two.
+With DART, which the worlds here run, [added mass](../../explanation/hydrodynamics.md#added-mass) goes in the `<fluid_added_mass>` of the link that `<link_name>` names, with positive values. Set it in one place, not in both: it would count twice, and the plugin logs an error.
 
 Every parameter, with its unit, is documented in the source, in [`Hydrodynamics.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_hydrodynamics/src/Hydrodynamics.hh).
 

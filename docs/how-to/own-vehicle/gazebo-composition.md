@@ -159,9 +159,22 @@ A boat should resist sideways motion (`yV`, `yVabsV`) much more than forward mot
 slides out of its turns. The custom USV's values are placeholders borrowed
 from the BlueBoat; tune them for your vehicle.
 
-For a small, slow boat it is safe to leave out [added mass](../../explanation/hydrodynamics.md#added-mass). Otherwise put it in the
-plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`, which only DART
-implements, unless it comes near the vehicle's mass: the plugin's is unstable there.
+For a small, slow boat it is safe to leave out [added mass](../../explanation/hydrodynamics.md#added-mass). Otherwise put it in `<fluid_added_mass>`. `base_link` comes from the URDF, which has no such element, so use the displacement link, which is fixed to it:
+
+```xml
+<link name="hull_displacement">
+  <inertial>
+    <!-- mass and inertia as before -->
+    <fluid_added_mass>
+      <xx>5</xx> <yy>30</yy> <zz>30</zz>
+      <pp>2</pp> <qq>4</qq> <rr>4</rr>
+    </fluid_added_mass>
+  </inertial>
+  <!-- ... -->
+</link>
+```
+
+These values are examples, in kg and kg·m². Then set the plugin's `<link_name>` to the same link: the plugin corrects the added mass for the current only on the link it names.
 
 ```{note}
 The damping acts in the air too, so a boat spawned well above the water falls
