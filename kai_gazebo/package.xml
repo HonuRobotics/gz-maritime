@@ -17,8 +17,8 @@
        sees through them. -->
   <exec_depend>gz_water_optics</exec_depend>
   <exec_depend>gz_underwater_camera</exec_depend>
-  <!-- The pingers and the acoustics of the acoustic demo world. -->
-  <exec_depend>gz_acoustics</exec_depend>
+  <!-- The locator pingers of the acoustic demo world. -->
+  <exec_depend>gz_locator_pinger</exec_depend>
   <!-- The depth sensors in the RobotX 2026 world. -->
   <exec_depend>gz_water_pressure</exec_depend>
   <!-- The ocean current and wind panels in every world's GUI. -->

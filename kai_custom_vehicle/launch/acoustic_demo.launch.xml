@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
   The acoustic pinger demo: two custom USVs in kai_gazebo's acoustic_demo
-  world, with three moored pingers (gz_acoustics).
+  world, with three moored pingers (gz_locator_pinger).
 
   custom_usv homes on the pinger it hears: pinger_homing.py reads its
   acoustic receiver, tuned to 30 kHz, turns each bearing into a heading and
@@ -13,16 +13,16 @@
   Switch the course pinger while it runs, and custom_usv turns for the
   other buoy:
 
-      ros2 topic pub -1 /world/default/acoustics/pinger_green/set ros_gz_interfaces/msg/ParamVec \
+      ros2 topic pub -1 /world/default/locator_pinger/pinger_green/set ros_gz_interfaces/msg/ParamVec \
           "{params: [{name: active, value: {type: 1, bool_value: false}}]}"
-      ros2 topic pub -1 /world/default/acoustics/pinger_red/set ros_gz_interfaces/msg/ParamVec \
+      ros2 topic pub -1 /world/default/locator_pinger/pinger_red/set ros_gz_interfaces/msg/ParamVec \
           "{params: [{name: active, value: {type: 1, bool_value: true}}]}"
 
   Watch what a boat hears, and the ground truth:
 
       ros2 topic echo /custom_usv/acoustic_receiver
       ros2 topic echo /boat_b/acoustic_receiver
-      ros2 topic echo /world/default/acoustics/pingers
+      ros2 topic echo /world/default/locator_pinger/pingers
 
       ros2 launch kai_custom_vehicle acoustic_demo.launch.xml
       ros2 launch kai_custom_vehicle acoustic_demo.launch.xml homing:=false gazebo_gui:=false

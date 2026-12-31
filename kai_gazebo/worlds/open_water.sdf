@@ -14,11 +14,11 @@
   * The fluid: gz-maritime's buoyancy, seawater below z = 0 and air above, for
     the collisions a vehicle marks.
   * The environment, all changed while running: still air, slack water, clear
-    open ocean optics, and the acoustics of locator pingers.
+    open ocean optics, and locator pingers.
   * The drawn sea: sea state 1, by the FFT waves, with a Gerstner alternative
     commented out.
   * A landing pad for aerial vehicles at (8, -8).
-  * The ocean current, wind, scenario and acoustics panels in the GUI.
+  * The ocean current, wind, scenario and locator pinger panels in the GUI.
 
   The world's name is "default", as in every world of this package, so topics
   and services are the same in all of them:
@@ -196,15 +196,15 @@
       <jerlov>IB</jerlov>
     </plugin>
 
-    <!-- Acoustics (gz_acoustics): pingers ping, receivers hear them, both
-         found on any model (a pinger is the gz-maritime-acoustic-pinger-system
+    <!-- Locator pingers (gz_locator_pinger): pingers ping, receivers hear them, both
+         found on any model (a pinger is the gz-maritime-locator-pinger-system
          plugin on a link, model://acoustic_pinger is one ready made; a
          receiver is a custom sensor, gz:type="acoustic_receiver"). Silent
          until a pinger shows up; the world names neither. Each ping travels
          at the speed of sound and is heard below the water only. -->
     <plugin
-      filename="gz-maritime-acoustics-system"
-      name="gz::sim::maritime::Acoustics">
+      filename="gz-maritime-locator-pinger-world-system"
+      name="gz::sim::maritime::LocatorPingerWorld">
       <speed_of_sound>1500</speed_of_sound>
       <water_level>0</water_level>
     </plugin>
@@ -488,10 +488,10 @@
         </gz-gui>
       </plugin>
 
-      <!-- Acoustics (gz_maritime_gui): the pingers and the receivers, and what they hear; drawing off until turned on in the panel. -->
-      <plugin filename="AcousticsPanel" name="Acoustics">
+      <!-- Locator pingers (gz_maritime_gui): the pingers and the receivers, and what they hear; drawing off until turned on in the panel. -->
+      <plugin filename="LocatorPingerPanel" name="Locator pingers">
         <gz-gui>
-          <title>Acoustics</title>
+          <title>Locator pingers</title>
           <property type="string" key="state">docked</property>
         </gz-gui>
       </plugin>
