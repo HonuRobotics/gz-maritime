@@ -4,7 +4,7 @@ Put an acoustic pinger in your own world, and give your own vehicle a receiver t
 
 ## Put a pinger in a world
 
-The world needs the `gz-maritime-acoustics-system` plugin, which carries the pings. Every world in `kai_gazebo` has it; in a world without it, copy it from [`open_water.sdf`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_gazebo/worlds/open_water.sdf).
+The world needs the `gz-maritime-locator-pinger-world-system` plugin, which carries the pings. Every world in `kai_gazebo` has it; in a world without it, copy it from [`open_water.sdf`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_gazebo/worlds/open_water.sdf).
 
 `kai_gazebo` ships `model://acoustic_pinger`: a spar buoy with the pinger
 1.5 m under it, 30 kHz once a second with a max range of 300 m. The pinger takes
@@ -36,7 +36,7 @@ vehicle, with the plugin directly; an example and its main settings are in [Ping
 To switch a pinger on or off, or change a setting, while the simulation runs:
 
 ```bash
-gz topic -t /world/default/acoustics/my_pinger/set -m gz.msgs.Param \
+gz topic -t /world/default/locator_pinger/my_pinger/set -m gz.msgs.Param \
   -p 'params {key: "active" value {type: BOOLEAN bool_value: true}}'
 ```
 
@@ -91,7 +91,7 @@ Get the pose of the vehicle and the position of the pinger:
 
 ```bash
 gz model -m my_boat -p
-gz topic -e -n 1 -t /world/default/acoustics/pingers
+gz topic -e -n 1 -t /world/default/locator_pinger/pingers
 ```
 
 For a receiver that faces forward on a level vehicle, the bearing is `atan2(dy, dx) - yaw`, wrapped to ±π, where `dx` and `dy` are the pinger's position minus the vehicle's. With the custom USV at (0, 10) and a yaw of 1.57, and a pinger at (30, 0), that is `atan2(-10, 30) - 1.57 = -1.89`: to starboard and a little behind. A reading in that setup gave -1.90.
@@ -112,11 +112,11 @@ If Gazebo is silent too, look at the pinger list from [Check the bearing](#check
 
 | Cause | Check |
 |---|---|
-| The world has no acoustics system | Neither list is published. Add it, as in [Put a pinger in a world](#put-a-pinger-in-a-world). |
+| The world has no locator pinger system | Neither list is published. Add it, as in [Put a pinger in a world](#put-a-pinger-in-a-world). |
 | The pinger or the receiver did not load | It is missing from its list. |
 | The pinger is inactive | Its `active` is false. [Switch it on](#put-a-pinger-in-a-world). |
 | The frequencies do not match | The pinger's `frequency` is more than half the receiver's `bandwidth` away from the receiver's `frequency`. |
-| Out of max range | The distance is more than the pinger's `reach`. With `<dropout_start>` set, some pings are lost before that. |
+| Out of max range | The distance is more than the pinger's `max_range`. With `<dropout_start>` set, some pings are lost before that. |
 | The receiver or the pinger is out of the water | The pinger's `z` in the list, or the vehicle's `z` plus the height of the receiver on it, is above the world's `<water_level>`, 0 by default. |
 
 The full set of conditions is in [When a ping is heard](../../reference/plugins/locator-pinger.md#when-a-ping-is-heard).
