@@ -1,10 +1,27 @@
 # Wavefield verification
 
-The FFT wave model generates a random sea from a wave spectrum. This verification measures the sea and checks that it has the spectrum that was specified. It covers sea states 0, 1, 3, 5 and 7, for the Pierson-Moskowitz spectrum that `<sea_state>` uses, and for TMA, the default in a world without `<sea_state>`.
+This document records the approach and results to verifying that the realized wavefield are statistically consistent with the oceaographic spectrum specified by the user. 
 
-- In a world that sets only `<sea_state>`, the measured spectrum follows the specified one at every sea state.
-- On a fixed 200 m tile, it does so only at sea state 3.
-- The same holds for the TMA spectrum.
+Currently gz-martime support two main method for the user to specify the characteristics of the wavefield.  For details see the Reference/Plugin/Waves page % CLAUDE: Add link
+
+1. **Specify the sea-state** The high-level interface allows the user to specify the aggregate sea-state as a single value.  Undwr the hood the system then converts that to an FFT Pierson-Moskowitz spectrum with appropriate spectral parameters for the sea-state % CLAUDE: Add comment or link to the mapping.  I think it comes from a Bales paper?
+2. **Specify the details** The low-level interface allows the user to specify the details of the wave model, such as...
+    - Generator engine: FFT or Gerstner
+    - Spectrum type: PM, JONSWAP, TMA
+    - Spectral parameters: % CLAUDE: give examples for the various spectr types.  
+
+To verify that the generated wavefield is consistent with the user specified model, we generate the wavefield and use synthetic measurements to estimate the empirical wave specrum.   The verification shows that the simulation faithfully reproduces the modeled wave field properties to within a few percet.
+
+```{raw} html
+<iframe src="https://www.youtube-nocookie.com/embed/wj2VntNmxJE"
+        title="Simulated sea states 1, 3, 5 and 7"
+        style="width: 100%; aspect-ratio: 16 / 9; border: 0"
+        loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+        allow="encrypted-media; picture-in-picture; web-share"
+        allowfullscreen></iframe>
+```
+
+*Sea states 1, 3, 5 and 7 in Gazebo, in real time and from the same camera. The sphere is 1 m in diameter.* [Watch on YouTube](https://www.youtube.com/watch?v=wj2VntNmxJE)
 
 ## Approach
 
@@ -36,7 +53,7 @@ The records come from the wave model run on its own. In Gazebo, the same seed gi
 
 ## Results
 
-`<sea_state>` picks a tile 8 peak wavelengths wide, with 256 points a side.
+`<sea_state>` picks a tile 8 peak wavelengths wide, with 256 points a side.  This is important that the tile size is linked to the spectral properties.   As shown below, a fixed tile size, applied across the sea state range, introduces significant errors between the desired wavefield and the generated waves. 
 
 ```{figure} images/wavefield-verification-chosen.png
 :alt: Four panels, sea states 1, 3, 5 and 7. In each, the measured spectrum follows the specified one, with a ripple near the peak.
@@ -53,9 +70,9 @@ Measured and specified spectra. The band is the 90% confidence interval of the m
 
 The numbers cover the frequencies from 0.5 to 2.8 times the peak, so the specified heights are slightly below those of the sea-state code. The significant wave height of a single seed varies by about 4%. At sea state 0 the water is exactly flat.
 
-## Choosing the tile
+## Fixed tile size
 
-A world can set `<tile_size>` and `<grid_size>` itself. The tile has to be several times longer than the waves at the peak, and the grid spacing several times shorter. A tile of 200 m with 128 points, which can hold waves between about 3 m and 200 m long, shows what happens otherwise.
+To illustrate why the tile size needs to be chosen to accommodate the wave field parameters, this section illustrates the effect of a fixed tile size to show the gross errors introducted.  A tile of 200 m with 128 points, which can hold waves between about 3 m and 200 m long, illustrates the errors associated with a fixed tile size. 
 
 ```{figure} images/wavefield-verification-fixed.png
 :alt: Four panels, sea states 1, 3, 5 and 7. The measured spectrum follows the specified one at sea state 3, breaks into separate spikes at 5, and misses most of it at 1 and 7.
@@ -95,8 +112,6 @@ The `jonswap` spectrum is TMA without the effect of the water depth. It was chec
 ## Limits
 
 - The direction of the waves is not covered.
-- The heights are those of the wave model before its crests are sharpened. On the surface as drawn, the significant wave height is about 1% lower.
-- The heights are read at the points of the wave grid. Between them the surface is interpolated, and the significant wave height is about 1 to 2% lower.
 
 ## Repeating it
 
