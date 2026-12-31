@@ -1,16 +1,19 @@
 # Wavefield verification
 
-This document records the approach and results to verifying that the realized wavefield are statistically consistent with the oceaographic spectrum specified by the user. 
+This document records the approach and results of verifying that the realized wavefield is statistically consistent with the oceanographic spectrum specified by the user.
 
-Currently gz-martime support two main method for the user to specify the characteristics of the wavefield.  For details see the Reference/Plugin/Waves page % CLAUDE: Add link
+Currently gz-maritime supports two main methods for the user to specify the characteristics of the wavefield. For details see [Waves](waves.md).
 
-1. **Specify the sea-state** The high-level interface allows the user to specify the aggregate sea-state as a single value.  Undwr the hood the system then converts that to an FFT Pierson-Moskowitz spectrum with appropriate spectral parameters for the sea-state % CLAUDE: Add comment or link to the mapping.  I think it comes from a Bales paper?
-2. **Specify the details** The low-level interface allows the user to specify the details of the wave model, such as...
+1. **Specify the sea state.** The high-level interface allows the user to specify the aggregate sea state as a single value. Under the hood, the FFT engine converts that to a Pierson-Moskowitz spectrum with appropriate spectral parameters for the sea state. The significant wave height is the middle of the range that [WMO code table 3700](https://en.wikipedia.org/wiki/Sea_state) gives for the sea state, and the peak period is that of a fully developed Pierson-Moskowitz sea of that height. The mapping is `SeaStateFromCode` in [`Wavefield.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves/include/gz/sim/waves/Wavefield.hh).
+2. **Specify the details.** The low-level interface allows the user to specify the details of the wave model, such as:
     - Generator engine: FFT or Gerstner
-    - Spectrum type: PM, JONSWAP, TMA
-    - Spectral parameters: % CLAUDE: give examples for the various spectr types.  
+    - Spectrum type, for the FFT engine: Pierson-Moskowitz (PM), JONSWAP or TMA
+    - Spectral parameters, for example:
+        - PM: the peak period (`<period>`) and a multiplier on the wave height (`<gain>`)
+        - JONSWAP: the same, and the fetch (`<fetch>`), the distance over which the wind blows
+        - TMA: the same as JONSWAP, and the water depth (`<depth>`)
 
-To verify that the generated wavefield is consistent with the user specified model, we generate the wavefield and use synthetic measurements to estimate the empirical wave specrum.   The verification shows that the simulation faithfully reproduces the modeled wave field properties to within a few percet.
+To verify that the generated wavefield is consistent with the user-specified model, we generate the wavefield and use synthetic measurements to estimate the empirical wave spectrum. The verification covers the FFT engine at sea states 0, 1, 3, 5 and 7. Averaged over many random seeds, the simulation reproduces the specified significant wave height and mean period to within a few percent.
 
 ```{raw} html
 <iframe src="https://www.youtube-nocookie.com/embed/wj2VntNmxJE"
@@ -53,7 +56,7 @@ The records come from the wave model run on its own. In Gazebo, the same seed gi
 
 ## Results
 
-`<sea_state>` picks a tile 8 peak wavelengths wide, with 256 points a side.  This is important that the tile size is linked to the spectral properties.   As shown below, a fixed tile size, applied across the sea state range, introduces significant errors between the desired wavefield and the generated waves. 
+`<sea_state>` picks a tile 8 peak wavelengths wide, with 256 points a side. The tile size is linked to the spectral properties because a fixed tile size, applied across the sea state range, introduces significant errors between the desired wavefield and the generated waves, as shown in [Fixed tile size](#fixed-tile-size).
 
 ```{figure} images/wavefield-verification-chosen.png
 :alt: Four panels, sea states 1, 3, 5 and 7. In each, the measured spectrum follows the specified one, with a ripple near the peak.
@@ -72,7 +75,7 @@ The numbers cover the frequencies from 0.5 to 2.8 times the peak, so the specifi
 
 ## Fixed tile size
 
-To illustrate why the tile size needs to be chosen to accommodate the wave field parameters, this section illustrates the effect of a fixed tile size to show the gross errors introducted.  A tile of 200 m with 128 points, which can hold waves between about 3 m and 200 m long, illustrates the errors associated with a fixed tile size. 
+This section illustrates why the tile size needs to be chosen to accommodate the wavefield parameters. The example is a fixed tile of 200 m with 128 points, which can hold waves between about 3 m and 200 m long.
 
 ```{figure} images/wavefield-verification-fixed.png
 :alt: Four panels, sea states 1, 3, 5 and 7. The measured spectrum follows the specified one at sea state 3, breaks into separate spikes at 5, and misses most of it at 1 and 7.
