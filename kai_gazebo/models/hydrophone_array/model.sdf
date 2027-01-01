@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!--
-  A hydrophone array on a short pole: a gz_acoustics receiver, which reports
+  A hydrophone array on a short pole: a gz_locator_pinger receiver, which reports
   the bearing, elevation and level of each ping it hears from an acoustic
   pinger, as a team's own array and processing would. Tuned to 30 kHz;
   retune it on its set topic. An accessory: it names no vehicle, and its
@@ -8,7 +8,7 @@
   mount_accessories.py). The origin is the top of the pole; the array hangs
   0.3 m under it, so mount it at the waterline or under the hull.
 
-  Needs gz-maritime-acoustics-system in the world.
+  Needs gz-maritime-locator-pinger-world-system in the world.
 -->
 <sdf version="1.12" xmlns:gz="http://gazebosim.org/schema">
   <model name="hydrophone_array">

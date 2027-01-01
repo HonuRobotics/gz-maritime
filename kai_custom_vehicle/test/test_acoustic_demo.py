@@ -180,7 +180,7 @@ def set_pinger(env, name, active):
     value = 'true' if active else 'false'
     code, out, err = ros(
         env, 'topic', 'pub', '--once', '-w', '1',
-        f'/world/{WORLD_NAME}/acoustics/{name}/set', 'ros_gz_interfaces/msg/ParamVec',
+        f'/world/{WORLD_NAME}/locator_pinger/{name}/set', 'ros_gz_interfaces/msg/ParamVec',
         f'{{params: [{{name: active, value: {{type: 1, bool_value: {value}}}}}]}}',
         timeout=30)
     assert code == 0, f'cannot switch {name}:\n{out}\n{err}'
@@ -251,7 +251,7 @@ def test_the_ground_truth_lists_the_pingers(demo):
     """Every pinger, by name, on the world's ground truth topic, bridged to ROS."""
     env, scene = demo
     code, out, err = ros(env, 'topic', 'echo', '--once',
-                         f'/world/{WORLD_NAME}/acoustics/pingers', timeout=30)
+                         f'/world/{WORLD_NAME}/locator_pinger/pingers', timeout=30)
     assert code == 0, f'no ground truth over ROS:\n{out}\n{err}'
     for name in scene['pingers']:
         assert f'string_value: {name}' in out, f'{name} missing:\n{out}'

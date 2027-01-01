@@ -210,13 +210,13 @@
       </sensor>
     </xacro:sensor_link>
 
-    <!-- The acoustic receiver, read by the acoustics system (gz_acoustics)
+    <!-- The acoustic receiver, read by the locator pinger system (gz_locator_pinger)
          at the hydrophone on its pole, 0.3 m below the waterline: one
          reading per ping heard, the
          bearing and elevation of the pinger in the sensor frame, tuned to
          the 30 kHz of a RobotX course pinger with a 1 kHz band, and
          retuned on /<name>/acoustic_receiver/set. The noise and the
-         dropout near a pinger's reach are those of a small hydrophone
+         dropout near a pinger's max range are those of a small hydrophone
          array; no range, which a passive receiver cannot measure, and noise
          on the amplitude, which without it would give the range exactly.
          The amplitude has no bias, so it still gives the range on average:

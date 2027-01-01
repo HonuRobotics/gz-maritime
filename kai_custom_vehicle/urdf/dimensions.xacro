@@ -32,7 +32,7 @@
 
   <!-- Hydrophone: on a pole below the deck centre, this deep below the
        design waterline (base_link is on the waterline), not just under the
-       deck, so it stays in the water as the boat rolls. The acoustics hear
+       deck, so it stays in the water as the boat rolls. The pingers are heard
        below the flat <water_level> only: once a boat follows the waves, a
        hydrophone this shallow will come out of that plane in a rough sea
        and read as dry at times. -->

@@ -25,7 +25,7 @@ find_package(gz_msgs_vendor REQUIRED)
 find_package(gz-msgs REQUIRED)
 find_package(gz_wind REQUIRED)
 find_package(gz_ocean_current REQUIRED)
-find_package(gz_acoustics REQUIRED)
+find_package(gz_locator_pinger REQUIRED)
 
 find_package(tinyxml2 REQUIRED)
 
@@ -37,7 +37,7 @@ find_package(tinyxml2 REQUIRED)
 # its drawing, apart.
 # --------------------------------------------------------------------------
 add_library(${PROJECT_NAME}_core SHARED
-  src/Acoustics.cc
+  src/LocatorPinger.cc
   src/Fields.cc
   src/FieldControl.cc
   src/FieldDrawing.cc
@@ -57,7 +57,7 @@ target_link_libraries(${PROJECT_NAME}_core
     gz-msgs::core
     gz_wind::gz_wind
     gz_ocean_current::gz_ocean_current
-    gz_acoustics::gz_acoustics
+    gz_locator_pinger::gz_locator_pinger
   PRIVATE
     gz-transport::core
     tinyxml2::tinyxml2
@@ -69,7 +69,7 @@ target_link_libraries(${PROJECT_NAME}_core
 # its .qrc under the same name.
 # --------------------------------------------------------------------------
 find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2)
-set(gui_plugins OceanCurrentPanel WindPanel ScenarioPanel AcousticsPanel)
+set(gui_plugins OceanCurrentPanel WindPanel ScenarioPanel LocatorPingerPanel)
 foreach(plugin ${gui_plugins})
   # moc by hand: AUTOMOC does not take .hh files as headers.
   qt6_wrap_cpp(${plugin}_moc src/${plugin}.hh)
@@ -137,12 +137,12 @@ if(BUILD_TESTING)
   endif()
 
   # The plugin in a running GUI, from the build tree.
-  ament_add_gtest(acoustics_drawing_test test/acoustics_drawing_test.cc)
-  if(TARGET acoustics_drawing_test)
-    target_link_libraries(acoustics_drawing_test ${PROJECT_NAME}_core
+  ament_add_gtest(locator_pinger_drawing_test test/locator_pinger_drawing_test.cc)
+  if(TARGET locator_pinger_drawing_test)
+    target_link_libraries(locator_pinger_drawing_test ${PROJECT_NAME}_core
       gz-transport::core)
-    set_tests_properties(acoustics_drawing_test PROPERTIES
-      ENVIRONMENT "GZ_PARTITION=gz_maritime_gui_acoustics_drawing_test")
+    set_tests_properties(locator_pinger_drawing_test PROPERTIES
+      ENVIRONMENT "GZ_PARTITION=gz_maritime_gui_locator_pinger_drawing_test")
   endif()
 
   # A camera never sees the panels' markers. Needs a GPU; skips without one.
@@ -162,8 +162,8 @@ if(BUILD_TESTING)
   # its own, both set by the test (test/panel_test.hh).
   set(field_panels_test_panels WindPanel OceanCurrentPanel)
   set(scenario_panel_test_panels ScenarioPanel WindPanel OceanCurrentPanel)
-  set(acoustics_panel_test_panels AcousticsPanel)
-  foreach(test field_panels_test scenario_panel_test acoustics_panel_test)
+  set(locator_pinger_panel_test_panels LocatorPingerPanel)
+  foreach(test field_panels_test scenario_panel_test locator_pinger_panel_test)
     ament_add_gtest(${test} test/${test}.cc SKIP_LINKING_MAIN_LIBRARIES
       TIMEOUT 120)
     if(TARGET ${test})
@@ -202,6 +202,6 @@ ament_environment_hooks("hooks/hook.sh.in")
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_include_directories(include)
 ament_export_dependencies(gz_sim_vendor gz_msgs_vendor gz_wind gz_ocean_current
-  gz_acoustics)
+  gz_locator_pinger)
 
 ament_package()

@@ -82,7 +82,7 @@ The panel steers the current and the wind to these presets.
 
 ## Acoustic pingers
 
-This panel is titled **Acoustics** in the GUI. What it lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
+This panel is titled **Locator pingers** in the GUI. What it lists and draws is in [See them in the GUI](../tutorials/sensors/acoustic-pingers.md#see-them-in-the-gui).
 
 When turned on, the max range and the pings are drawn on the water, where a boat's
 hydrophone listens. For a vehicle under the water, pick **a depth** or **a
@@ -136,7 +136,7 @@ the `filename` is optional:
 - `<wind_sock>` places a wind sock by its pole's foot; repeat it for more.
 - `<demo>` in the scenarios panel starts the demo with the world.
 
-Every element, with its unit and default, is documented in the source, in [`OceanCurrentPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/OceanCurrentPanel.hh), [`WindPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/WindPanel.hh), [`ScenarioPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/ScenarioPanel.hh) and [`AcousticsPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/AcousticsPanel.hh).
+Every element, with its unit and default, is documented in the source, in [`OceanCurrentPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/OceanCurrentPanel.hh), [`WindPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/WindPanel.hh), [`ScenarioPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/ScenarioPanel.hh) and [`LocatorPingerPanel.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_maritime_gui/src/LocatorPingerPanel.hh).
 
 The drawing goes through Gazebo's `MarkerManager`, which every world in `kai_gazebo` loads;
 a world of your own needs it in its `<gui>` too. All four panels are also in the

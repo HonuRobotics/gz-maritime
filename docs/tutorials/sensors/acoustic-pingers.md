@@ -8,7 +8,7 @@ RoboNation courses hide acoustic pingers under buoys: a RobotX, RoboBoat or
 RoboSub vehicle listens with a hydrophone array and works out which buoy
 pings. The simulation uses a simple ray model, enough to exercise the autonomy; its assumptions are in [What the model assumes](../../explanation/locator-pinger.md#what-the-model-assumes).
 
-Every world in `kai_gazebo` runs the acoustics system, silent until a pinger shows up.
+Every world in `kai_gazebo` runs the locator pinger system, silent until a pinger shows up.
 `marina_bay.sdf` and `marina_bay_lite.sdf` have the two pingers of the
 RobotX 2026 survey task on course B, and `acoustic_demo.sdf` is a world
 built to try them.
@@ -44,26 +44,26 @@ Watch what a boat hears, and the ground truth:
 
 ```bash
 ros2 topic echo /custom_usv/acoustic_receiver
-ros2 topic echo /world/default/acoustics/pingers
+ros2 topic echo /world/default/locator_pinger/pingers
 ```
 
 Switch the course pinger, and `custom_usv` turns for the red buoy:
 
 ```bash
-ros2 topic pub -1 /world/default/acoustics/pinger_green/set ros_gz_interfaces/msg/ParamVec \
+ros2 topic pub -1 /world/default/locator_pinger/pinger_green/set ros_gz_interfaces/msg/ParamVec \
   "{params: [{name: active, value: {type: 1, bool_value: false}}]}"
-ros2 topic pub -1 /world/default/acoustics/pinger_red/set ros_gz_interfaces/msg/ParamVec \
+ros2 topic pub -1 /world/default/locator_pinger/pinger_red/set ros_gz_interfaces/msg/ParamVec \
   "{params: [{name: active, value: {type: 1, bool_value: true}}]}"
 ```
 
 ## See them in the GUI
 
-Every world in `kai_gazebo` docks an **Acoustics** panel on the right of the Gazebo GUI.
+Every world in `kai_gazebo` docks a **Locator pingers** panel on the right of the Gazebo GUI.
 It lists the pingers, each with a switch to turn it on or off, and the
 receivers, each with its last reading and a field to retune it in kHz. It
 draws, each with its own check box:
 
-- **Reach:** where each pinger's max range meets the water, gray and dashed
+- **Max range:** where each pinger's max range meets the water, gray and dashed
   when the pinger is off, and a lighter dashed ring inside it where the
   receivers start to lose pings;
 - **Pings spreading:** a ring per ping, slowed down 50 times by default so

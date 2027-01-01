@@ -261,7 +261,7 @@ def test_five_sensors_at_urdf_frames(boat):
     IMU, magnetometer, NavSat, anemometer and acoustic receiver at URDF frames, prefixed.
 
     The anemometer and the acoustic receiver are custom sensors, known by
-    their gz:type, which the wind and the acoustics systems read.
+    their gz:type, which the wind and the locator pinger systems read.
 
     Every frame_id is <name>/<URDF link>: the frame robot_state_publisher
     publishes when it runs with frame_prefix set to the instance name.

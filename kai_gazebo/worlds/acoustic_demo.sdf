@@ -1,12 +1,12 @@
 <?xml version="1.0"?>
 <!--
   The acoustic pinger demo: the open water world with three moored buoys,
-  each hanging a pinger 1.5 m under it (gz_acoustics), each an include of
+  each hanging a pinger 1.5 m under it (gz_locator_pinger), each an include of
   kai_gazebo's model://acoustic_pinger with its own name, colour and
   settings.
 
   * pinger_green (40, 15) and pinger_red (40, -15) carry the course pingers,
-    both 30 kHz, once a second, 300 m reach. Only one pings at a time, the
+    both 30 kHz, once a second, 300 m max range. Only one pings at a time, the
     green one to start with, as the RobotX 2026 survey task has it.
   * pinger_yellow (-30, 30) carries a decoy at 37 kHz: a receiver tuned to
     30 kHz never hears it.
@@ -14,13 +14,13 @@
   Switch the active pinger while it runs (bridged to ROS by the demo launch
   as ros_gz_interfaces/msg/ParamVec):
 
-      gz topic -t /world/default/acoustics/pinger_green/set -m gz.msgs.Param \
+      gz topic -t /world/default/locator_pinger/pinger_green/set -m gz.msgs.Param \
           -p 'params { key: "active" value { type: BOOLEAN bool_value: false } }'
-      gz topic -t /world/default/acoustics/pinger_red/set -m gz.msgs.Param \
+      gz topic -t /world/default/locator_pinger/pinger_red/set -m gz.msgs.Param \
           -p 'params { key: "active" value { type: BOOLEAN bool_value: true } }'
 
   Every pinger, where it is and how it is set, is published on
-  /world/default/acoustics/pingers. Launch it with a boat that homes on the
+  /world/default/locator_pinger/pingers. Launch it with a boat that homes on the
   pinger: ros2 launch kai_custom_vehicle acoustic_demo.launch.xml
 -->
 <sdf version="1.12" xmlns:gz="http://gazebosim.org/schema" xmlns:experimental="http://sdformat.org/schemas/experimental">
@@ -194,15 +194,15 @@
       <jerlov>IB</jerlov>
     </plugin>
 
-    <!-- Acoustics (gz_acoustics): pingers ping, receivers hear them. The
+    <!-- Locator pingers (gz_locator_pinger): pingers ping, receivers hear them. The
          world names no pinger and no receiver: a pinger is the
-         gz-maritime-acoustic-pinger-system plugin on any model's link, a
+         gz-maritime-locator-pinger-system plugin on any model's link, a
          receiver a custom sensor (gz:type="acoustic_receiver") on any link.
          Each ping travels at the speed of sound from where it was sent and is
          heard below the water only. -->
     <plugin
-      filename="gz-maritime-acoustics-system"
-      name="gz::sim::maritime::Acoustics">
+      filename="gz-maritime-locator-pinger-world-system"
+      name="gz::sim::maritime::LocatorPingerWorld">
       <speed_of_sound>1500</speed_of_sound>
       <water_level>0</water_level>
     </plugin>
@@ -486,13 +486,13 @@
         </gz-gui>
       </plugin>
 
-      <!-- Acoustics (gz_maritime_gui): the pingers and the receivers; this demo draws the reach, the pings and the bearings heard. -->
-      <plugin filename="AcousticsPanel" name="Acoustics">
+      <!-- Locator pingers (gz_maritime_gui): the pingers and the receivers; this demo draws the max range, the pings and the bearings heard. -->
+      <plugin filename="LocatorPingerPanel" name="Locator pingers">
         <gz-gui>
-          <title>Acoustics</title>
+          <title>Locator pingers</title>
           <property type="string" key="state">docked</property>
         </gz-gui>
-        <reach>true</reach>
+        <max_range>true</max_range>
         <pings>true</pings>
         <readings>true</readings>
       </plugin>
@@ -535,7 +535,7 @@
       <name>pinger_red</name>
       <pose>40 -15 0 0 0 0</pose>
       <experimental:params>
-          <plugin element_id="gz::sim::maritime::AcousticPinger" action="modify">
+          <plugin element_id="gz::sim::maritime::LocatorPinger" action="modify">
             <active>false</active>
           </plugin>
           <visual element_id="link::body" action="modify">
@@ -553,7 +553,7 @@
       <name>pinger_yellow</name>
       <pose>-30 30 0 0 0 0</pose>
       <experimental:params>
-          <plugin element_id="gz::sim::maritime::AcousticPinger" action="modify">
+          <plugin element_id="gz::sim::maritime::LocatorPinger" action="modify">
             <frequency>37000</frequency>
           </plugin>
           <visual element_id="link::body" action="modify">
