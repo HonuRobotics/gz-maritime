@@ -253,7 +253,7 @@ ros2 launch kai_bringup robotx_2026.launch.py            # course:=a to d
 
 | Vehicle | From its maker | Mounted as [accessories](../how-to/own-vehicle/accessories.md) |
 |---|---|---|
-| `blueboat` | IMU, compass, GPS at 5 Hz, Ping echosounder | 16 beam lidar on the mast, stereo camera on the payload bracket, hydrophone array |
+| `blueboat` | IMU, compass, GPS at 5 Hz, Ping echosounder | A sensor tower on the crossbars with a 128 beam lidar on top, a stereo camera on its shelf and a case for the computers, and a hydrophone array |
 | `bluerov2` | Camera, IMU, compass, depth (water pressure), DVL at 8 Hz | |
 | `x500` | IMU, barometer, compass, GPS at 10 Hz, gimbal camera looking down | Rangefinder looking down |
 

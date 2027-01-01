@@ -17,9 +17,14 @@ you downloaded, one you wrote. It names no vehicle. These come with
 | Model | What it is | Sensors |
 |---|---|---|
 | `velodyne_vlp16` | 16 beam 3D lidar, 100 m, 10 Hz | `scan` |
+| `ouster_os0_128` | 128 beam 3D lidar over 90 degrees, 75 m, 10 Hz | `scan` |
 | `stereolabs_zed2` | Stereo camera, 1280x720 at 15 Hz | `left` (color and depth), `right`, `imu`, `magnetometer`, `barometer` |
 | `lidar_rangefinder` | One beam, 12 m, 30 Hz | `range` |
 | `hydrophone_array` | Bearing to an [acoustic pinger](../../tutorials/sensors/acoustic-pingers.md) | `pings` |
+| `sensor_tower` | A T-slot tower for a catamaran's crossbars, to stand a lidar and a camera on | none |
+| `electronics_box` | A rugged case for a team's computers, 2.5 kg | none |
+
+All but the rangefinder carry a glTF mesh, built by [`build_accessory_meshes.py`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_gazebo/tools/build_accessory_meshes.py).
 
 ## Say what goes where
 
@@ -38,7 +43,7 @@ A list, one entry per accessory:
 
 - name: hydrophones
   model: model://hydrophone_array
-  xyz: "0.30 0.15 0.10"
+  xyz: "0.328 0.108 0.10"
 ```
 
 - `name` is the mount. Topics and frames carry it, so it is unique on the

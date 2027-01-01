@@ -1,0 +1,94 @@
+# The commission of kai_gazebo's accessory meshes, as gltf-robotics' workflow
+# has it (https://github.com/HonuRobotics/gltf-robotics, docs/workflow.md).
+# build_accessory_meshes.py models the parts; gltf-manifest copies each
+# part's block into its file:
+#
+#     gltf-manifest accessories_commission.yaml ../models/<part>/meshes/<part>_visual.glb
+
+commission: kai_gazebo_accessories
+
+creator: Honu Robotics
+rights: "Copyright 2026 Honu Robotics. Licensed under the Apache License, Version 2.0."
+source: "modeled procedurally by kai_gazebo/tools/build_accessory_meshes.py"
+authoringSource: "https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_gazebo/tools/build_accessory_meshes.py"
+
+toolchain:
+  blender: "5.2.5 LTS"
+  exporter: "io_scene_gltf2 5.2.42"
+
+parts:
+
+  velodyne_vlp16:
+    partRole: component
+    datumPoint: "center of the sensor's mounting face, its underside, on the axis it spins around"
+    dimensionSource: "https://ouster.com/downloads/velodyne-downloads"
+    nominalDimension: "diameter 103.3 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the side away from the connector; the zero of the scan's azimuth"
+    visualRequirement: "viewed from 0.5 m and beyond; the window, the connector and the lettering must be recognizable"
+    materials: "housing: metal, turned aluminum. Window: non-metal, dark tinted polycarbonate. Mast adapter: metal, black anodized aluminum. Cable: non-metal, rubber"
+    openings: "none"
+    notes: "The adapter plate and the socket under the sensor, and the cable, are not Velodyne's: they are how it sits on a mast."
+
+  ouster_os0_128:
+    partRole: component
+    datumPoint: "center of the sensor's mounting face, its underside, on the axis it spins around"
+    dimensionSource: "https://ouster.com/products/hardware/os0-lidar-sensor"
+    nominalDimension: "diameter 87 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the side away from the connector, marked on the cap's edge; the zero of the scan's azimuth"
+    visualRequirement: "viewed from 0.5 m and beyond; the finned base and cap, the window and the connector must be recognizable"
+    materials: "housing: metal, black anodized aluminum. Window: non-metal, dark tinted polycarbonate. Cable: non-metal, rubber"
+    openings: "none"
+    notes: "The cable ends at the mounting face: it goes through what the sensor stands on."
+
+  stereolabs_zed2:
+    partRole: component
+    datumPoint: "center of the tripod thread, on the camera's underside"
+    dimensionSource: "https://www.stereolabs.com/en-fr/products/zed-2"
+    nominalDimension: "width 175 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the glass front the two lenses look through"
+    visualRequirement: "viewed from 0.3 m and beyond; the lenses, the front glass and the status light must be recognizable"
+    materials: "body: metal, bead blasted aluminum. Front: non-metal, black glass. Lenses: non-metal, coated glass. Status light: emissive, blue"
+    openings: "none"
+    notes: ""
+
+  hydrophone_array:
+    partRole: component
+    datumPoint: "the pole's axis at the pole's top end, 36 mm under the flange's mounting face"
+    nominalDimension: "diameter of the head 100 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the side of the head lettered FWD; the zero of the bearings"
+    visualRequirement: "viewed from 0.5 m and beyond; the four elements, the cable and the lettering must be recognizable"
+    materials: "flange: metal, black anodized aluminum. Pole: non-metal, carbon fiber under clear coat. Head: non-metal, orange polymer. Elements: non-metal, black rubber on metal stems. Cable: non-metal, yellow polyurethane"
+    openings: "none"
+    notes: "Not a product: a team's own array."
+
+  sensor_tower:
+    partRole: component
+    datumPoint: "on top of the two crossbars the tower is clamped to, midway between them, on the boat's centerline"
+    nominalDimension: "length 666 mm"
+    dimensionTolerance: 0.002
+
+    forwardFeature: "the end with the camera shelf"
+    visualRequirement: "viewed from 1 m and beyond; the extrusion's slots, the brackets, the deck, the shelf and the light tower must be recognizable"
+    materials: "extrusion: metal, clear anodized aluminum. Plates, brackets and clamps: metal, black anodized aluminum. End caps, box and light tower's body: non-metal, black polymer. Lenses: non-metal, tinted polycarbonate. Cable: non-metal, rubber"
+    openings: "none"
+    notes: "Not a product: a team's own tower, of 20 mm T-slot extrusion. The clamps fit a BlueBoat's crossbars, 597 mm apart."
+
+  electronics_box:
+    partRole: component
+    datumPoint: "center of the case's underside, on the plane its feet stand on"
+    nominalDimension: "height 124 mm"
+    dimensionTolerance: 0.001
+
+    forwardFeature: "the end with the pressure valve, away from the cable glands"
+    visualRequirement: "viewed from 1 m and beyond; the lid's ribs, the latches, the handle and the cable glands must be recognizable"
+    materials: "shell: non-metal, yellow polymer. Latches, handle, hinges and feet: non-metal, black polymer. Pins and gland nuts: metal, steel. Cables: non-metal, rubber"
+    openings: "none"
+    notes: "Not a product: a generic protective case. The cables end at the plane the case stands on."

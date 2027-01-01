@@ -4,7 +4,8 @@
   degrees, 360 degrees around at 0.2 degrees and 10 Hz, 100 m, 3 cm range
   noise. An accessory: it names no vehicle, and its topic and frame are
   given by whoever mounts it (kai_bringup's mount_accessories.py). The
-  origin is the centre of the base; mount it there.
+  origin is the centre of the base; mount it there. The mesh has what holds
+  it on a mast under that: an adapter plate, a 40 mm socket and the cable.
 
   Needs gz-sim-sensors-system in the world (GPU).
 -->
@@ -19,9 +20,11 @@
           <iyy>0.00091</iyy><iyz>0</iyz><izz>0.0011</izz>
         </inertia>
       </inertial>
+      <!-- The mesh's origin is the model's; the file is in glTF's axes, Y up
+           and its front toward +Z. -->
       <visual name="housing">
-        <geometry><cylinder><radius>0.0517</radius><length>0.0717</length></cylinder></geometry>
-        <material><ambient>0.1 0.1 0.12 1</ambient><diffuse>0.1 0.1 0.12 1</diffuse></material>
+        <pose>0 0 -0.0359 1.5708 0 1.5708</pose>
+        <geometry><mesh><uri>model://velodyne_vlp16/meshes/velodyne_vlp16_visual.glb</uri></mesh></geometry>
       </visual>
       <collision name="housing_collision">
         <geometry><cylinder><radius>0.0517</radius><length>0.0717</length></cylinder></geometry>

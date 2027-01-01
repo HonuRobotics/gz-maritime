@@ -78,3 +78,9 @@ kai_gazebo ships worlds built on site models made from open data:
   Attribution 4.0 International License. It is procedural, except the sky
   outside the glass: Poly Haven's kloofendal_38d_partly_cloudy_puresky
   (https://polyhaven.com), CC0.
+- The accessory models' visual meshes (models/velodyne_vlp16,
+  ouster_os0_128, stereolabs_zed2, hydrophone_array, sensor_tower and
+  electronics_box, each in meshes/): by Honu Robotics,
+  under the Apache License 2.0, modeled and textured procedurally by
+  tools/build_accessory_meshes.py from the makers' published dimensions.
+  The product names belong to their owners; the models carry no logo.

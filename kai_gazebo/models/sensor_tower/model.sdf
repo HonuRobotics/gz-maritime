@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+  A sensor tower for a small catamaran: 20 mm T-slot extrusion clamped on
+  the two crossbars, as teams build them. It carries no sensor of its own:
+  it is what a lidar and a camera stand on, each mounted as an accessory of
+  its own (kai_bringup's mount_accessories.py), and it has the light tower
+  a boat on a course carries, unlit.
+
+  The origin is on top of the crossbars, midway between them. The clamps
+  fit a BlueBoat's, 597 mm apart. In the tower's frame:
+
+    the deck, for a lidar:    0.070 0 0.304
+    the shelf, for a camera:  0.250 0 0.113
+    the two low beams, for a box of electronics: -0.090 0 0.020
+
+  The lidar's cable goes down through the deck 58 mm behind the deck's
+  mount point, which suits ouster_os0_128.
+-->
+<sdf version="1.12">
+  <model name="sensor_tower">
+    <link name="frame">
+      <inertial>
+        <pose>0.03 0 0.11 0 0 0</pose>
+        <mass>1.8</mass>
+        <inertia>
+          <ixx>0.036</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.064</iyy><iyz>0</iyz><izz>0.078</izz>
+        </inertia>
+      </inertial>
+      <!-- The mesh's origin is the model's; the file is in glTF's axes, Y up
+           and its front toward +Z. -->
+      <visual name="frame">
+        <pose>0 0 0 1.5708 0 1.5708</pose>
+        <geometry><mesh><uri>model://sensor_tower/meshes/sensor_tower_visual.glb</uri></mesh></geometry>
+      </visual>
+      <collision name="rail_port">
+        <pose>0 0.18 0.01 0 0 0</pose>
+        <geometry><box><size>0.66 0.02 0.02</size></box></geometry>
+      </collision>
+      <collision name="rail_starboard">
+        <pose>0 -0.18 0.01 0 0 0</pose>
+        <geometry><box><size>0.66 0.02 0.02</size></box></geometry>
+      </collision>
+      <collision name="portal">
+        <pose>0.07 0 0.16 0 0 0</pose>
+        <geometry><box><size>0.2 0.38 0.28</size></box></geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

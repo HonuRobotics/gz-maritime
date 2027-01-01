@@ -1,15 +1,29 @@
 # What a RobotX 2026 team bolts onto a BlueBoat: none of it is Blue
 # Robotics equipment, so none of it is in bluerobotics_models. Each is a
 # model of its own, mounted on a frame of the boat (mount_accessories.py).
-- name: lidar                          # on top of the antenna mast
-  model: model://velodyne_vlp16
-  parent: mast
-  xyz: "0 0 0.5"
-- name: zed                            # on the payload bracket, looking ahead
+#
+# The layout is the common one of the BlueBoats at RobotX 2026, from the
+# teams' technical design reports: a sensor tower of T-slot extrusion on
+# the crossbars, a 128 beam lidar on top of it, a stereo camera ahead of
+# and below the lidar, a case for the computers, and four hydrophones under
+# the water. It copies no team's boat.
+- name: tower                          # clamped on the two crossbars, whose top is 154 mm up
+  model: model://sensor_tower
+  parent: base_link
+  xyz: "0 0 0.154"
+- name: lidar                          # on the tower's deck: the tower's pose plus 0.070 0 0.304
+  model: model://ouster_os0_128
+  parent: base_link
+  xyz: "0.070 0 0.458"
+- name: zed                            # on the tower's shelf, looking ahead: plus 0.250 0 0.113
   model: model://stereolabs_zed2
-  parent: payload
-  xyz: "0.016 0 -0.007"
-- name: hydrophones                    # over the side, the array under the water
+  parent: base_link
+  xyz: "0.250 0 0.267"
+- name: computers                      # on the tower's two low beams: plus -0.090 0 0.020
+  model: model://electronics_box
+  parent: base_link
+  xyz: "-0.090 0 0.174"
+- name: hydrophones                    # bolted under the payload bracket, the array under the water
   model: model://hydrophone_array
   parent: base_link
-  xyz: "0.30 0.15 0.10"
+  xyz: "0.328 0.108 0.10"
