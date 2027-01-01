@@ -10,9 +10,11 @@
 
 #include "WaterVisual.hh"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <list>
 #include <mutex>
@@ -27,6 +29,7 @@
 #include <gz/math/Vector2.hh>
 #include <gz/plugin/Register.hh>
 
+#include <gz/rendering/Light.hh>
 #include <gz/rendering/Material.hh>
 #include <gz/rendering/Mesh.hh>
 #include <gz/rendering/MeshDescriptor.hh>
@@ -155,6 +158,8 @@ class WaterVisual::Implementation
   /// \brief Whether the light shafts' buffers hold shafts: they are filled
   /// every frame while they do, and once more to clear them. Render thread.
   public: bool shaftsUploaded{false};
+  /// \brief Whether the sun's buffers have been made. Render thread.
+  public: bool sunUploaded{false};
 
   // Grid/displacement path state (engine + heightmap; its scalar cache is in
   // the 4-byte band). The engine is this visual's private instance, written by
@@ -186,12 +191,22 @@ class WaterVisual::Implementation
   public: float roughness{0.0f};
   public: float foamStrength{0.7f};       ///< Foam blend toward white (grid foam)
   public: float foamThreshold{0.25f};     ///< Foam ramp half-width (grid foam)
+  /// \brief How much of the whitecaps is drawn, 0 to 1: the foam of crests
+  /// that sharpen without folding.
+  public: float whitecaps{1.0f};
   public: float fadeWidth{200.0f};        ///< Edge fade width [m], with fadeEdges
   public: float cachedTau{2.0f};          ///< guarded by mutex_
   public: float cachedTileSize{200.0f};   ///< grid cache, guarded by mutex_
+  /// \brief The wind that raised the sea, m/s. Guarded by mutex_.
+  public: float cachedWind{0.0f};
+  /// \brief The sea's significant wave height, m. Guarded by mutex_.
+  public: float cachedWaveHeight{0.0f};
+  /// \brief The color of the daylight the water scatters back.
+  /// Unset, it is the shallow color, brighter.
+  public: std::optional<gz::math::Color> scatterColor;
   public: int tilesRadius{2};             ///< (2·r+1)² tiles; 0 disables
   public: int cachedGridSize{128};        ///< grid cache, guarded by mutex_
-  // asv_wave_sim's exact default colours.
+  // asv_wave_sim's exact default colors.
   public: gz::math::Color shallowColor{0.0f, 0.1f, 0.3f, 1.0f};
   public: gz::math::Color deepColor{0.0f, 0.05f, 0.2f, 1.0f};
 
@@ -317,6 +332,7 @@ bool WaterVisual::Implementation::ResolveVisual()
     this->material = this->visual->Material();
     // A new material: its buffers are made again
     this->uwUploaded.reset();
+    this->sunUploaded = false;
     if (!this->material)
     {
       gzerr << "[WaterVisual] failed to attach material to visual" << '\n';
@@ -462,7 +478,7 @@ void WaterVisual::Implementation::UploadUniforms()
     (*vsParams)["gridSize"]   = this->cachedGridSize;
   }
 
-  // Fragment shader: colours + lighting params + textures.
+  // Fragment shader: colors + lighting params + textures.
   (*fsParams)["hdrMultiplier"] = this->hdrMultiplier;
   (*fsParams)["fresnelPower"]  = this->fresnelPower;
   (*fsParams)["roughness"]     = this->roughness;
@@ -471,6 +487,24 @@ void WaterVisual::Implementation::UploadUniforms()
   // finite-differencing the displacement. foamThreshold is the smoothstep
   // half-width around J = 0 (Ehukai's MinE; the Phillips path leaves it ≈1).
   (*fsParams)["tileSize"]      = this->cachedTileSize;
+  {
+    // The wind ripples' slopes, by Cox and Munk's measurements of the sun's
+    // glitter: their variance grows with the wind, 0.003 + 0.00512 U.
+    // The waves travel toward +x whatever <direction> says (the FFT engine
+    // does not apply it), so the ripples do too.
+    const float rms = std::sqrt(0.003f + 0.00512f * this->cachedWind);
+    float v[4] = {1.0f, 0.0f, rms, 0.0f};
+    (*fsParams)["rippleWind"].InitializeBuffer(4);
+    (*fsParams)["rippleWind"].UpdateBuffer(v);
+    (*fsParams)["waveHeight"] = this->cachedWaveHeight;
+    const gz::math::Color scatter = this->scatterColor.value_or(
+        gz::math::Color(1.6f * this->shallowColor.R(),
+                        1.6f * this->shallowColor.G(),
+                        1.6f * this->shallowColor.B(), 1.0f));
+    float c[4] = {scatter.R(), scatter.G(), scatter.B(), 1.0f};
+    (*fsParams)["scatterColor"].InitializeBuffer(4);
+    (*fsParams)["scatterColor"].UpdateBuffer(c);
+  }
   // Foam is engine-specific. The analytic Gerstner engine's Jacobian
   // determinant barely leaves 1.0, so it carries no usable folding signal and
   // foam is unsupported for it (foamStrength=0 makes the FS skip the whole foam
@@ -479,6 +513,8 @@ void WaterVisual::Implementation::UploadUniforms()
   const bool gerstner = this->sim && this->sim->Kind() == "gerstner";
   (*fsParams)["foamStrength"]  = gerstner ? 0.0f : this->foamStrength;
   (*fsParams)["foamThreshold"] = this->foamThreshold;
+  // Whitecaps read the same metric, so the Gerstner engine has none either.
+  (*fsParams)["whitecaps"]     = gerstner ? 0.0f : this->whitecaps;
   (*fsParams)["useFoamMap"]    = 1;
   {
     float v[4] = {this->shallowColor.R(), this->shallowColor.G(),
@@ -577,6 +613,57 @@ void WaterVisual::Implementation::OnSceneUpdate()
   {
     auto vsParams = this->material->VertexShaderParams();
     (*vsParams)["t"] = static_cast<float>(sceneTime);
+    // The surface seen from above is lit by the sun: the scene's first
+    // directional light that is on, as everything that draws the sunlight
+    // takes it (Gazebo turns a light off by its intensity). Its ripples
+    // and gusts drift with the scene's time.
+    {
+      auto fsParams = this->material->FragmentShaderParams();
+      float sun[4] = {0.0f, 0.0f, 1.0f, 0.0f};
+      float glitter[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+      for (unsigned int i = 0; i < this->scene->LightCount(); ++i)
+      {
+        const auto light =
+            std::dynamic_pointer_cast<rendering::DirectionalLight>(
+                this->scene->LightByIndex(i));
+        if (!light || !(light->Intensity() > 0.0))
+          continue;
+        const auto to = -(light->WorldRotation() * light->Direction());
+        if (to.Z() > 0.0)
+        {
+          const auto unit = to.Normalized();
+          sun[0] = static_cast<float>(unit.X());
+          sun[1] = static_cast<float>(unit.Y());
+          sun[2] = static_cast<float>(unit.Z());
+          // How bright the day is: the light's diffuse color. How
+          // bright the sun's own mirror image is: its specular color,
+          // which an overcast world turns down. A clear day's sun, of
+          // specular 0.5 or more, glitters in full.
+          const auto diffuse = light->DiffuseColor();
+          const auto specular = light->SpecularColor();
+          const double power = std::min(light->Intensity(), 1.0);
+          sun[3] = static_cast<float>(power * std::min(1.0,
+              0.2126 * diffuse.R() + 0.7152 * diffuse.G() +
+              0.0722 * diffuse.B()));
+          glitter[0] = static_cast<float>(
+              power * std::min(2.0 * specular.R(), 1.0));
+          glitter[1] = static_cast<float>(
+              power * std::min(2.0 * specular.G(), 1.0));
+          glitter[2] = static_cast<float>(
+              power * std::min(2.0 * specular.B(), 1.0));
+        }
+        break;
+      }
+      if (!this->sunUploaded)
+      {
+        (*fsParams)["sunDir"].InitializeBuffer(4);
+        (*fsParams)["sunGlitter"].InitializeBuffer(4);
+      }
+      (*fsParams)["sunDir"].UpdateBuffer(sun);
+      (*fsParams)["sunGlitter"].UpdateBuffer(glitter);
+      (*fsParams)["sceneTime"] = static_cast<float>(sceneTime);
+      this->sunUploaded = true;
+    }
     // The water between an underwater camera and the surface above it:
     // the buffers made once, and filled when the water changes.
     if (!this->uwUploaded || *this->uwUploaded != this->underwater)
@@ -698,6 +785,7 @@ void WaterVisual::Implementation::OnRenderTeardown()
   this->visual.reset();
   this->material.reset();
   this->uwUploaded.reset();
+  this->sunUploaded = false;
   this->scene.reset();
   // Force re-upload after the scene rebuilds.
   const std::lock_guard<std::mutex> lock(this->mutex_);
@@ -788,10 +876,17 @@ void WaterVisual::Configure(
       this->dataPtr->roughness = p->Get<float>("roughness");
     if (p->HasElement("foamStrength"))
       this->dataPtr->foamStrength = p->Get<float>("foamStrength");
+    if (p->HasElement("whitecaps"))
+    {
+      this->dataPtr->whitecaps =
+          std::clamp(p->Get<float>("whitecaps"), 0.0f, 1.0f);
+    }
     if (p->HasElement("foamThreshold"))
       this->dataPtr->foamThreshold = p->Get<float>("foamThreshold");
     if (p->HasElement("shallowColor"))
       this->dataPtr->shallowColor = p->Get<gz::math::Color>("shallowColor");
+    if (p->HasElement("scatterColor"))
+      this->dataPtr->scatterColor = p->Get<gz::math::Color>("scatterColor");
     if (p->HasElement("deepColor"))
       this->dataPtr->deepColor = p->Get<gz::math::Color>("deepColor");
     if (p->HasElement("shelterOrigin"))
@@ -941,6 +1036,21 @@ void WaterVisual::PreUpdate(
     this->dataPtr->cachedGridSize = static_cast<int>(f->n);
   }
   this->dataPtr->cachedTau = static_cast<float>(data->params.tau);
+  {
+    // The wind that raised this sea, from its peak period (the relation of
+    // a fully developed sea, as SeaStateFromCode has it), and the height
+    // it has.
+    const auto sea = gz::sim::waves::WithSeaState(data->params);
+    const double g = sea.gravity > 0.0 ? sea.gravity : 9.8;
+    gz::sim::waves::SeaStateSpec spec;
+    const bool coded = sea.seaState >= 0 &&
+        gz::sim::waves::SeaStateFromCode(sea.seaState, spec, g);
+    const double wind = sea.gain > 0.0 ?
+        0.879 * g * sea.period / (2.0 * GZ_PI) : 0.0;
+    this->dataPtr->cachedWind = static_cast<float>(wind);
+    this->dataPtr->cachedWaveHeight = static_cast<float>(coded ?
+        spec.significantWaveHeight : 0.21 * wind * wind / g * sea.gain);
+  }
   // The world's <tiles_radius>, when it sets one, wins over this visual's:
   // how far the sea is drawn is a property of the site, and worlds include
   // the water model by URI, with no way to override its own setting. The

@@ -27,7 +27,18 @@ Every parameter, with its unit and default, is documented in the source, in the 
 
 ## Drawing the sea
 
-The world includes `model://water_surface`, which draws whichever wave model the world runs. Its settings are documented in [`WaterVisual.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_rendering/src/systems/WaterVisual.hh).
+The world includes `model://water_surface`, which draws whichever wave model the world runs.
+
+Seen from above, the surface shows:
+
+- The waves of the wave model, and wind ripples finer than its grid. The ripples are as strong as the wind that raises the world's sea state.
+- The sky, mirrored by those slopes, and the water's own color.
+- The sun's glitter and its light through steep crests. The sun is the world's first directional light that is on. Its `<diffuse>` color sets how bright the day is and its `<specular>` color how bright the glitter is, so an overcast world turns the glitter down there.
+- Foam where the waves fold, and whitecaps on the sharpest crests, from sea state 4 up with the FFT model's default grid. `<whitecaps>0</whitecaps>` in the model's `<parameters>` draws none.
+
+The ripples, the glitter and the whitecaps are drawn only: no sensor other than a camera sees them, and no vehicle feels them.
+
+Its settings are documented in [`WaterVisual.hh`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/gz_waves_rendering/src/systems/WaterVisual.hh).
 
 ## Changing the waves while the simulation runs
 

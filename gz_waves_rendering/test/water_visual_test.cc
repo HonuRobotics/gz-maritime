@@ -1016,13 +1016,38 @@ TEST(WaterVisual, FoamThresholdSetsWhereFoamStarts)
   double unfolded = 0.0, narrow = 0.0, wide = 0.0;
   if (!FoamGrey("", 1.0, unfolded))
     GTEST_SKIP() << kNoImage;
-  ASSERT_TRUE(FoamGrey("<foamThreshold>0.1</foamThreshold>", 0.2, narrow));
-  ASSERT_TRUE(FoamGrey("<foamThreshold>1.0</foamThreshold>", 0.2, wide));
+  // Without the whitecaps, which are not this ramp's foam.
+  const std::string noCaps = "<whitecaps>0</whitecaps>";
+  ASSERT_TRUE(FoamGrey(
+      noCaps + "<foamThreshold>0.1</foamThreshold>", 0.2, narrow));
+  ASSERT_TRUE(FoamGrey(
+      noCaps + "<foamThreshold>1.0</foamThreshold>", 0.2, wide));
   std::cout << "mean grey: " << unfolded << " folding nowhere; folded to "
             << "0.2, " << narrow << " with a threshold of 0.1, " << wide
             << " with 1.0\n";
   EXPECT_NEAR(unfolded, narrow, 2.0);
   EXPECT_GT(wide, narrow + 20.0);
+}
+
+//////////////////////////////////////////////////
+/// <whitecaps> draws the foam of crests that sharpen without folding: water
+/// at a folding metric of 0.7 is well short of the foam ramp, and still its
+/// crests are white, unless <whitecaps> or <foamStrength> is 0.
+TEST(WaterVisual, WhitecapsFoamTheSharpCrests)
+{
+  double unfolded = 0.0, caps = 0.0, noCaps = 0.0, noFoam = 0.0;
+  if (!FoamGrey("", 1.0, unfolded))
+    GTEST_SKIP() << kNoImage;
+  ASSERT_TRUE(FoamGrey("", 0.7, caps));
+  ASSERT_TRUE(FoamGrey("<whitecaps>0</whitecaps>", 0.7, noCaps));
+  ASSERT_TRUE(FoamGrey("<foamStrength>0</foamStrength>", 0.7, noFoam));
+  std::cout << "mean grey: " << unfolded << " folding nowhere; at 0.7, "
+            << caps << " with whitecaps, " << noCaps << " without, "
+            << noFoam << " at foam strength 0\n";
+  // Only the crests in the picture whiten, so the mean moves little.
+  EXPECT_GT(caps, unfolded + 3.0);
+  EXPECT_NEAR(unfolded, noCaps, 1.0);
+  EXPECT_NEAR(unfolded, noFoam, 1.0);
 }
 
 //////////////////////////////////////////////////

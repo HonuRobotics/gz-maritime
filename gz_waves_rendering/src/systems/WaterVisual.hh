@@ -30,6 +30,11 @@ namespace gz::sim::systems
   ///
   /// ## SDF parameters
   ///
+  /// Seen from above, the surface is lit by the scene's first directional
+  /// light that is on (the sun: its glitter, and its light through the
+  /// crests) and rippled by the wind that raised the sea, taken from the
+  /// wave recipe's peak period; neither has a parameter here.
+  ///
   /// `<shader>` (required) names the GLSL files and tunes the surface look;
   /// `<textures>` supplies the bump/cube maps; the two tile tags control
   /// instanced tiling of the periodic wave field.
@@ -37,15 +42,31 @@ namespace gz::sim::systems
   ///   - `<shader>/<fft_vertex>` (path, required): vertex shader.
   ///   - `<shader>/<fragment>` (path, required): fragment shader.
   ///   - `<shader>/<parameters>/<rescale>` (float, 0.125): displacement/tangent scale.
-  ///   - `<shader>/<parameters>/<bumpScale>` (vec2, 64 64): bumpmap tiling (x16 in the VS).
+  ///   - `<shader>/<parameters>/<bumpScale>` (vec2, 64 64): bumpmap tiling
+  ///     (x16 in the VS). The bump map ripples the surface seen from below
+  ///     only; from above the ripples are computed, see below.
   ///   - `<shader>/<parameters>/<bumpSpeed>` (vec2, 0.01 0.01): bumpmap scroll [uv/s].
-  ///   - `<shader>/<parameters>/<hdrMultiplier>` (float, 0.4): reflected-sky brightness.
+  ///   - `<shader>/<parameters>/<hdrMultiplier>` (float, 0.4): reflected-sky
+  ///     brightness: the darker parts of the sky are mirrored darker still.
   ///   - `<shader>/<parameters>/<fresnelPower>` (float, 5.0): Fresnel exponent.
-  ///   - `<shader>/<parameters>/<roughness>` (float, 0.0): micro-surface roughness.
-  ///   - `<shader>/<parameters>/<foamStrength>` (float, 0.7): whitecap blend amount (grid foam; off for the Gerstner engine).
+  ///   - `<shader>/<parameters>/<roughness>` (float, 0.0): roughness added
+  ///     to what the wind's ripples give the surface.
+  ///   - `<shader>/<parameters>/<foamStrength>` (float, 0.7): how far foam
+  ///     whitens the water, whitecaps included; 0 draws none (grid foam; off
+  ///     for the Gerstner engine).
   ///   - `<shader>/<parameters>/<foamThreshold>` (float, 0.25): half-width of the foam ramp in folding-metric space.
-  ///   - `<shader>/<parameters>/<shallowColor>` (rgba, 0 0.1 0.3 1): shallow-water tint.
-  ///   - `<shader>/<parameters>/<deepColor>` (rgba, 0 0.05 0.2 1): deep-water tint.
+  ///   - `<shader>/<parameters>/<whitecaps>` (float, 1.0): how much of the
+  ///     whitecaps is drawn, 0 to 1. A wave field of cells a meter or two
+  ///     wide never folds, so the ramp above leaves it without foam; the
+  ///     whitecaps are the foam of its sharpest crests, high on a wave, and
+  ///     of the water behind them. They scale with `<foamStrength>`.
+  ///   - `<shader>/<parameters>/<shallowColor>` (rgba, 0 0.1 0.3 1): the
+  ///     water's color where the eye looks down into it.
+  ///   - `<shader>/<parameters>/<deepColor>` (rgba, 0 0.05 0.2 1): the
+  ///     water's color at a grazing angle.
+  ///   - `<shader>/<parameters>/<scatterColor>` (rgba, 1.6 times the shallow
+  ///     color): the color of the sunlight the water scatters back, seen
+  ///     in the crests and through a wave that stands before the sun.
   ///   - `<shader>/<parameters>/<shelterOrigin>` (vec2 [m], 0 0): world XY of the
   ///     shelter map's south west corner.
   ///   - `<shader>/<parameters>/<shelterSize>` (vec2 [m], 1 1): world extent of
