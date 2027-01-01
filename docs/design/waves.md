@@ -246,8 +246,10 @@ field exists degrades gracefully.
 
 **`<sea_state>` precedence (R4):** when `seaState ≥ 0`, `WithSeaState` overrides
 `period` (← peak period) and `gain` (← 1.0, physical Hs); `0` is flat water;
-`-1` (default/omitted) means manual via `<period>` + `<gain>`. Every other knob
-is independent and applies in both modes.
+`-1` (default/omitted) means manual via `<period>` + `<gain>`. The FFT engine
+also picks the spectrum, the tile and the grid from the sea state when the
+world leaves them out ([below](#fft-engine-gz_waves_provider_fft)). Every other knob is independent and
+applies in both modes.
 
 ### `WavesSystemBase`: the source-plugin base
 
@@ -406,7 +408,7 @@ transform (IFFT), the spectra/spreading/dispersion models, the random amplitude
 and uniform phase sampling (with an evenly spaced frequency grid), and the
 horizontal-displacement (Gerstner "chop") kinematics. Kai's `gz_waves_provider_fft` is a **thin wrapper**: it configures
 Ehukai from the `<wave>` recipe, samples the grid, computes particle
-velocity by finite difference (below), calibrates RMS to the target `Hs`, and
+velocity by finite difference (below), scales the spectrum to the target `Hs`, and
 exposes the result through `Field()`/`Elevation()`. The contrast with the
 in-repo Gerstner engine, whose kinematics live in Kai, is deliberate, and
 illustrates that the `IWaveField` boundary lets an engine externalize as much or
@@ -416,9 +418,20 @@ as little of the generation as it likes.
   empirically-modeled directional spectrum from the external **Ehukai**
   library (Horvath 2015, Apache-2.0). `Update` propagates the spectrum and runs
   the IFFT once per tick (cached by time, so multiple consumers share one FFT);
-  output is calibrated so the RMS matches the Pierson–Moskowitz `Hs`. Periodic
+  the spectrum is scaled to the Pierson–Moskowitz `Hs` (a Pierson–Moskowitz
+  sea needs no scale), and the `Hs` of one sea varies with its seed. Periodic
   over `tileSize`; `Elevation` bilinearly samples the grid; `Field()` exposes
   height + x/y displacement + a folding (foam) metric.
+- **Sea state to sea.** A sea state from 1 up picks what the world leaves out:
+  the `pms` spectrum, whose height and period are the sea state's, a tile of
+  8 wavelengths at the spectrum's peak, and 256 points a side. A fixed 200 m
+  tile cannot hold the waves of a high sea state, nor can its grid those of a
+  low one.
+  [Wavefield verification](../reference/plugins/wavefield-verification.md)
+  shows the difference.
+- **Fetch.** The peak of `jonswap` and `tma` comes from the wind and the fetch.
+  Without `<fetch>`, the engine uses the one at which the sea has just finished
+  growing, which puts the peak at `<period>` or at the sea state's period.
 - **Grid layout.** Ehukai pads each of its grids with a wrapped border, N + 1
   cells per row, and runs x along a row. `TileView` reads the N×N tile with
   Ehukai's own row length and transposes it, so cell (i, j) of our grids is
@@ -438,7 +451,7 @@ as little of the generation as it likes.
   `propagateMinE` for that time, on the caller's thread, into the live grid.
   A server world never computes foam. Like the velocity, it fills a grid on
   the caller's thread, so `Jacobian()` is not safe from two threads at once.
-  Needs Ehukai 0.0.4.
+  Needs Ehukai 0.0.5, for the height of its waves.
 - **Particle velocity** is computed by **time finite-difference**: Ehukai
   exposes no analytic velocity field, so a scratch state is propagated a small
   `dt` ahead and the displacement grids differenced (∂Dx/∂t, ∂Dy/∂t, ∂η/∂t).

@@ -39,6 +39,33 @@ constexpr double kVelDt = 0.05;
 /// EhukaiState::Run).
 constexpr int kAheadThreads = 4;
 
+/// The tile and grid when neither the world nor a sea state sets them.
+constexpr double kDefaultTile = 200.0;
+constexpr std::size_t kDefaultGrid = 128;
+
+/// The tile and grid of a sea state: the tile in wavelengths of the
+/// spectrum's peak. gz_waves_provider_fft/verification has the trade-offs.
+constexpr double kSeaStateTileWaves = 8.0;
+constexpr std::size_t kSeaStateGrid = 256;
+
+/// Peak of a fully developed sea (Pierson-Moskowitz): omega_p * V / g, for the
+/// wind V at 19.5 m.
+constexpr double kDevelopedPeak = 0.879;
+
+//////////////////////////////////////////////////
+/// \brief Fetch at which JONSWAP's peak reaches that of a fully developed
+/// sea. Its peak is at omega_p = 2 pi 3.5 (g / U) (g F / U^2)^-0.33, and
+/// beyond this fetch the formula would keep lengthening the waves.
+/// \param[in] _omegaP Peak angular frequency [rad/s].
+/// \param[in] _gravity Gravity [m/s^2].
+/// \return Fetch [km].
+double DevelopedFetch(double _omegaP, double _gravity)
+{
+  const double wind = kDevelopedPeak * _gravity / _omegaP;
+  return std::pow(2.0 * GZ_PI * 3.5 / kDevelopedPeak, 1.0 / 0.33) * wind *
+      wind / _gravity / 1000.0;
+}
+
 /// Row-major float matrix, the layout of Ehukai's spatial buffers (our grids
 /// are column-major double).
 using RowMatF = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic,
@@ -80,10 +107,10 @@ Eigen::Transpose<const TileMap> TileView(
 
 //////////////////////////////////////////////////
 /// \brief Ehukai's propagated state as our grids: float to double, at our
-/// calibrated amplitude. The folding metric is not among them: ToFoamGrid,
+/// amplitude scale. The folding metric is not among them: ToFoamGrid,
 /// on request.
 /// \param[in] _state The propagated state.
-/// \param[in] _scale Amplitude scale: ramp, calibration and gain.
+/// \param[in] _scale Amplitude scale: ramp, scale to Hs and gain.
 /// \param[in] _chopScale The same times the choppiness.
 /// \param[out] _height Surface elevation.
 /// \param[out] _dispX Final horizontal displacement x.
@@ -105,12 +132,12 @@ void ToGrids(const ehukai::PropagatedStatef &_state, double _scale,
 //////////////////////////////////////////////////
 /// \brief Ehukai's folding metric as our grid. Ehukai computes MinE = -(min
 /// eigenvalue of the displacement Jacobian) at its internal amplitude. At
-/// our calibrated amplitude the minimum eigenvalue is 1 - scale*(MinE + 1).
+/// our amplitude the minimum eigenvalue is 1 - scale*(MinE + 1).
 /// Jacobian() bilinear-samples this; Eval::FoamMask turns values below its
 /// threshold into whitecaps. At t=0 (scale=0) the surface is flat ->
 /// eigenvalue 1 -> no foam.
 /// \param[in] _state The propagated state, its MinE filled for this time.
-/// \param[in] _scale Amplitude scale: ramp, calibration and gain.
+/// \param[in] _scale Amplitude scale: ramp, scale to Hs and gain.
 /// \param[out] _minE Folding metric, 1 = flat.
 void ToFoamGrid(const ehukai::PropagatedStatef &_state, double _scale,
                 Eigen::MatrixXd &_minE)
@@ -257,7 +284,7 @@ void ApplyEhukaiParams(ehukai::Parametersf &_ep, const WaveParameters &_p)
   // [filter_min_wl, filter_max_wl] m and roll off outside over filter_soft.
   // filter_min raises the suppression floor (0 = full cut); filter_invert turns
   // the band into a notch. Enabled when a band edge is given. The amplitude
-  // calibration renormalises total energy, so the filter reshapes *which*
+  // scale makes up for the energy removed, so the filter reshapes *which*
   // wavelengths survive rather than the overall sea height.
   if (_p.filterMinWavelength > 0.0 || _p.filterMaxWavelength > 0.0)
   {
@@ -272,6 +299,106 @@ void ApplyEhukaiParams(ehukai::Parametersf &_ep, const WaveParameters &_p)
     _ep.filter.softWidth = (_p.filterSoftWidth > 0.0)
         ? static_cast<float>(_p.filterSoftWidth)
         : std::max(0.25f * _ep.filter.smallWavelength, 1.0f);
+  }
+}
+
+//////////////////////////////////////////////////
+/// \brief Fill in the spectrum, fetch, tile and grid the world leaves open,
+/// from its sea state when it has one.
+/// \param[in] _p Parameters, the sea state applied (WithSeaState).
+/// \return The parameters, complete.
+WaveParameters Complete(const WaveParameters &_p)
+{
+  WaveParameters p = _p;
+  SeaStateSpec sea;
+  const bool hasSea = SeaStateFromCode(p.seaState, sea, p.gravity) &&
+      sea.significantWaveHeight > 0.0;
+  if (p.spectrum.empty())
+    p.spectrum = hasSea ? "pms" : "tma";
+  if (p.gridSize == 0)
+    p.gridSize = hasSea ? kSeaStateGrid : kDefaultGrid;
+  if (p.fetch <= 0.0)
+    p.fetch = DevelopedFetch(2.0 * GZ_PI / p.period, p.gravity);
+  if (p.tileSize <= 0.0)
+  {
+    p.tileSize = kDefaultTile;
+    if (hasSea)
+    {
+      double omegaP = 2.0 * GZ_PI / sea.peakPeriod;
+      // The others peak where the fetch puts them.
+      if (p.spectrum != "pms" && p.spectrum != "pm")
+      {
+        omegaP = ehukai::modalAngularFrequencyJONSWAP<double>(
+            p.gravity, sea.windSpeed, p.fetch);
+      }
+      p.tileSize = kSeaStateTileWaves * 2.0 * GZ_PI * p.gravity /
+          (omegaP * omegaP);
+    }
+  }
+  return p;
+}
+
+//////////////////////////////////////////////////
+/// \brief Variance of the sea a spectrum specifies, the band-pass filter
+/// included: its integral over every wavenumber.
+/// \param[in] _ep Ehukai's parameters, for the filter.
+/// \param[in] _spectrum Spectrum, over angular frequency.
+/// \param[in] _dispersion Dispersion relation.
+/// \return Variance of the elevation [m^2].
+template <typename SpectrumT, typename DispersionT>
+double SpectrumVariance(const ehukai::Parametersf &_ep,
+                        const SpectrumT &_spectrum,
+                        const DispersionT &_dispersion)
+{
+  const ehukai::SmoothInvertibleBandPassFilter<float> filter(_ep);
+  const bool filtered = _ep.filter.type != ehukai::kNullFilter;
+  // Even steps in log k, from waves of 100 km to waves of 1 mm.
+  constexpr int kSteps = 4000;
+  const double low = std::log(2.0 * GZ_PI / 1e5);
+  const double step = (std::log(2.0 * GZ_PI / 1e-3) - low) / kSteps;
+  double sum = 0.0;
+  for (int i = 0; i < kSteps; ++i)
+  {
+    const float k = static_cast<float>(std::exp(low + (i + 0.5) * step));
+    float omega, slope;
+    _dispersion(k, omega, slope);
+    const double gain = filtered ? filter(k) : 1.0;
+    const double density = _spectrum(omega);
+    if (std::isfinite(density))
+      sum += density * gain * gain * slope * k * step;
+  }
+  return sum;
+}
+
+//////////////////////////////////////////////////
+/// \brief SpectrumVariance of the selected spectrum and dispersion.
+/// \param[in] _ep Ehukai's parameters.
+/// \return Variance of the elevation [m^2].
+double SpecifiedVariance(const ehukai::Parametersf &_ep)
+{
+  auto with = [&_ep](const auto &_spectrum)
+  {
+    switch (_ep.dispersion.type)
+    {
+      case ehukai::kDeepDispersion:
+        return SpectrumVariance(_ep, _spectrum,
+                                ehukai::DeepDispersion<float>(_ep));
+      case ehukai::kFiniteDepthDispersion:
+        return SpectrumVariance(_ep, _spectrum,
+                                ehukai::FiniteDepthDispersion<float>(_ep));
+      default:
+        return SpectrumVariance(_ep, _spectrum,
+                                ehukai::CapillaryDispersion<float>(_ep));
+    }
+  };
+  switch (_ep.spectrum.type)
+  {
+    case ehukai::kPiersonMoskowitzSpectrum:
+      return with(ehukai::PiersonMoskowitzSpectrum<float>(_ep));
+    case ehukai::kJONSWAPSpectrum:
+      return with(ehukai::JONSWAPSpectrum<float>(_ep));
+    default:
+      return with(ehukai::TMASpectrum<float>(_ep));
   }
 }
 
@@ -419,8 +546,9 @@ FFTWaveSimulation::FFTWaveSimulation(const WaveParameters &_p,
 //////////////////////////////////////////////////
 void FFTWaveSimulation::SetParameters(const WaveParameters &_params)
 {
-  // Resolve <sea_state> (if set) into period/gain before configuring.
-  const WaveParameters p = WithSeaState(_params);
+  // Resolve <sea_state> (if set) into period/gain before configuring, then
+  // what the world leaves to it.
+  const WaveParameters p = Complete(WithSeaState(_params));
   this->tileSize   = p.tileSize;
   this->gridSize   = p.gridSize;
   this->gain       = p.gain;
@@ -444,7 +572,7 @@ void FFTWaveSimulation::SetParameters(const WaveParameters &_params)
 
   // PMS relation: peak omega <-> wind speed at 19.5 m. period -> omegaP -> V19.
   const double omegaP = 2.0 * GZ_PI / p.period;
-  this->windSpeed = 0.879 * p.gravity / omegaP;
+  this->windSpeed = kDevelopedPeak * p.gravity / omegaP;
 
   const int N = static_cast<int>(this->gridSize);
   this->heightGrid = Eigen::MatrixXd::Zero(N, N);
@@ -457,7 +585,7 @@ void FFTWaveSimulation::SetParameters(const WaveParameters &_params)
 
   // Build the Ehukai spectral state -- the spectral engine the fft system
   // is built on. The <spectrum>/<spreading>/<dispersion> SDF selectors choose
-  // the spectral models (default TMA + Hasselmann + capillary).
+  // the spectral models (Complete picked the spectrum if the world did not).
   this->ehukai = std::make_unique<EhukaiState>();
   auto &ep = this->ehukai->params;
   ep.resolutionPowerOfTwo = Log2Pow2(this->gridSize);
@@ -488,24 +616,23 @@ void FFTWaveSimulation::SetParameters(const WaveParameters &_params)
   this->ehukai->aheadGrids.dispX  = Eigen::MatrixXd::Zero(N, N);
   this->ehukai->aheadGrids.dispY  = Eigen::MatrixXd::Zero(N, N);
 
-  // --- Physics-based amplitude calibration -------------------------------
-  // Ehukai's amplitudeGain only feeds its (here unused) normal computation,
-  // not the height field, and its intrinsic variance does not correspond to a
-  // physical sea state at our wind speeds. Measure the intrinsic RMS once (one
-  // propagation past the ramp) and rescale so the significant wave height
-  // follows the standard fully-developed Pierson-Moskowitz relation
-  // Hs = 0.21 * V19.5^2 / g, i.e. sigma = Hs/4. The selected spectrum still
-  // sets the spectral *shape*; this only fixes the overall energy.
+  // --- Amplitude -----------------------------------------------------------
+  // Ehukai's sea has the height its spectrum specifies. Pierson-Moskowitz is
+  // specified by the wind, so by the height too: Hs = 0.21 * V19.5^2 / g.
+  // The other spectra give another height for the same wind, and a band-pass
+  // takes energy away, so those are scaled to that Hs. The scale comes from
+  // the integral of the spectrum, not from the sea generated: the height
+  // varies with the seed, as between records of one sea, and a tile that
+  // cannot hold the waves shows as a low sea instead of passing unseen.
+  this->ehukaiScale = 1.0;
+  if (ep.spectrum.type != ehukai::kPiersonMoskowitzSpectrum ||
+      ep.filter.type != ehukai::kNullFilter)
   {
-    this->ehukai->Propagate(*this->ehukai->propagation, *this->ehukai->state,
-                            10.0f, /*_foam=*/false);
-    const double sigmaEhukai = std::sqrt(
-        TileView(this->ehukai->state->Height).cast<double>().array()
-            .square().mean());
     const double sigmaTarget =
         0.21 / (4.0 * p.gravity) * this->windSpeed * this->windSpeed;
-    this->ehukaiScale =
-        (sigmaEhukai > 1e-9) ? (sigmaTarget / sigmaEhukai) : 1.0;
+    const double variance = SpecifiedVariance(ep);
+    if (variance > 0.0)
+      this->ehukaiScale = sigmaTarget / std::sqrt(variance);
   }
 
   gzmsg << "[FFTWaveSimulation] Ehukai spectrum library active "
@@ -518,7 +645,7 @@ void FFTWaveSimulation::SetParameters(const WaveParameters &_params)
         << " swell=" << ep.directionalSpreading.swell
         << " troughDamp=" << ep.troughDamping
         << " filter=" << FilterName(ep.filter.type)
-        << " ampCalib=" << this->ehukaiScale
+        << " ampScale=" << this->ehukaiScale
         << " targetHs=" << (4.0 * 0.21 / (4.0 * p.gravity) *
                             this->windSpeed * this->windSpeed)
         << "m)" << '\n';
@@ -587,7 +714,7 @@ double FFTWaveSimulation::AmplitudeScale(double _simTime) const
 {
   // Combined output scale per update:
   //  * ramp         — fade the field in over `tau`;
-  //  * this->ehukaiScale — physics-based amplitude calibration to a PM sea state
+  //  * this->ehukaiScale — amplitude scale to the Hs of a PM sea
   //                   (Ehukai's amplitudeGain doesn't scale the height);
   //  * this->gain        — the SDF <gain> user multiplier (a no-op via Ehukai's
   //                   amplitudeGain, so we apply it here to make it work).

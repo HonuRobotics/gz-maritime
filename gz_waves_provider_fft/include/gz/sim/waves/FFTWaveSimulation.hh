@@ -137,7 +137,7 @@ class FFTWaveSimulation final : public IWaveField
   }
 
   /// \brief The scale from Ehukai's amplitude to ours at a time: the
-  /// startup ramp, the sea state calibration and the user gain.
+  /// startup ramp, the scale to the sea's Hs and the user gain.
   /// \param[in] _simTime Simulation time [s].
   /// \return The scale.
   private: double AmplitudeScale(double _simTime) const;

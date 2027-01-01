@@ -3,6 +3,7 @@
 What each system reads from a model and from a world, and what it can be told while the simulation runs.
 
 - [Waves](waves.md)
+- [Wavefield verification](wavefield-verification.md)
 - [Buoyancy](buoyancy.md)
 - [Wind](wind.md)
 - [Ocean current](ocean-current.md)
@@ -22,6 +23,7 @@ What each system reads from a model and from a world, and what it can be told wh
 :maxdepth: 1
 
 waves
+wavefield-verification
 buoyancy
 wind
 ocean-current
