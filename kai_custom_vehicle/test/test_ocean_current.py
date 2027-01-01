@@ -111,23 +111,39 @@ def ground_velocity(env, name, seconds=5):
     return (x2 - x1) / (t2 - t1), (y2 - y1) / (t2 - t1)
 
 
+def pause(env, paused):
+    """Pause the world, or resume it."""
+    code, out, err = gz(env, 'service', '-s', f'/world/{WORLD_NAME}/control',
+                        '--reqtype', 'gz.msgs.WorldControl', '--reptype', 'gz.msgs.Boolean',
+                        '--timeout', '5000', '--req', f'pause: {str(paused).lower()}',
+                        timeout=15)
+    assert code == 0 and 'data: true' in out, \
+        f'the world did not {"pause" if paused else "resume"}:\n{out}\n{err}'
+
+
 def command_motors(env, name, value, repeats=3):
     """
     Latch one normalized command on both motors of a boat, over ROS.
 
-    Parallel publication matters: commands latch, so staggered onset applies a
-    differential wrench and yaws the boat off its heading. Rounds repeat
-    because a one-shot publication can lose the discovery race.
+    The world is paused meanwhile, so both motors start at the same step,
+    however far apart the two messages arrive: commands latch, and one motor
+    pushing alone, even for a moment, yaws the boat off its heading for good.
+    Rounds repeat because a one-shot publication can lose the discovery race.
     """
-    for _ in range(repeats):
-        procs = [(side, subprocess.Popen(
-            ['ros2', 'topic', 'pub', '--once', f'/{name}/motor_{side}/cmd',
-             'std_msgs/msg/Float64', f'{{data: {value}}}'],
-            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
-            for side in ('port', 'stbd')]
-        for side, proc in procs:
-            _, err = proc.communicate(timeout=30)
-            assert proc.returncode == 0, f'motor {side} command failed ({proc.returncode}): {err}'
+    pause(env, True)
+    try:
+        for _ in range(repeats):
+            procs = [(side, subprocess.Popen(
+                ['ros2', 'topic', 'pub', '--once', f'/{name}/motor_{side}/cmd',
+                 'std_msgs/msg/Float64', f'{{data: {value}}}'],
+                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
+                for side in ('port', 'stbd')]
+            for side, proc in procs:
+                _, err = proc.communicate(timeout=30)
+                assert proc.returncode == 0, \
+                    f'motor {side} command failed ({proc.returncode}): {err}'
+    finally:
+        pause(env, False)
 
 
 def world_with_current(directory):
@@ -205,7 +221,9 @@ def test_a_boat_making_the_currents_speed_upstream_holds_station(sim):
     """
     wait_sim_seconds(sim, 10)
     vx, vy = ground_velocity(sim, 'holder')
-    assert math.hypot(vx, vy) < TOL, f'holder moving at ({vx:+.3f},{vy:+.3f}) m/s'
+    yaw = model_pose(sim, 'holder')[5]
+    assert math.hypot(vx, vy) < TOL, \
+        f'holder moving at ({vx:+.3f},{vy:+.3f}) m/s, heading {math.degrees(yaw):+.1f} deg'
 
 
 def test_a_boat_spawned_later_drifts_the_same(sim):
