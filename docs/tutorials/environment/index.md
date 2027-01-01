@@ -4,7 +4,9 @@ The waves, the wind and the ocean current belong to the world, and every vehicle
 
 - [Waves](waves.md): a BlueBoat on synthetic waves, as the sea gets rougher and calmer.
 - [Wind](wind.md): forces on the custom USV, with the output of its anemometer (wind sensor).
-- [Current](current.md): forces on the custom USV due to water currents.
+- [Current](current.md): a custom USV drifting with the current, beside a moored one.
+
+The water's visibility changes the same way: see [Change the underwater visibility](../../how-to/sensors/underwater-visibility.md).
 
 ```{toctree}
 :hidden:
@@ -51,6 +53,8 @@ Then launch it:
 ```bash
 ros2 launch kai_custom_vehicle sim.launch.xml world:=$HOME/my_world.sdf
 ```
+
+To repeat the same conditions in every run, give a wind with gusts a `<seed>` other than 0, since by default the gusts differ each time. The waves repeat by default.
 
 What else a world needs is in [Bring your own world](../../how-to/own-world.md).
 

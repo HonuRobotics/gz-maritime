@@ -15,7 +15,7 @@ world picks one:
 
 - `gz_waves_provider_fft` is the high fidelity one, and the one
   `open_water.sdf` runs. It draws a random sea from a wave spectrum, computed
-  by the [ehukai](https://github.com/HonuRobotics/ehukai) library. The same
+  by the [ehukai](../reference/ehukai.md) library. The same
   parameters and seed give the same sea.
 - `gz_waves_provider_gerstner` is the fast one: an analytic sum of Gerstner
   waves, with nothing random in it.
@@ -29,6 +29,8 @@ One number, the sea state (WMO code 0 to 9), sets a realistic sea, and it can
   ([Waves and physics today](#waves-and-physics-today)).
 - The FFT sea travels toward +x in every world: its `<direction>` parameter
   is read but not applied yet.
+- With its default spectrum, the FFT sea has the height of its sea state but a longer period
+  ([The period of the FFT sea](../reference/plugins/waves.md#the-period-of-the-fft-sea)).
 - Only the FFT sea has foam.
 - On runs of many hours, the FFT sea's animation gradually degrades.
 

@@ -10,6 +10,7 @@ Start here, in order, from a fresh machine to driving a boat on the ocean:
 
 1. [Set up the workspace](setup.md): the source install, with every repository in one workspace.
 2. [First simulation](first-simulation.md): start the ocean, spawn a USV and teleoperate it.
+3. [Drive a vehicle from ROS 2](drive-from-ros2.md): a small node of your own that holds the USV on a heading.
 
 Then, in any order:
 
@@ -24,6 +25,7 @@ Then, in any order:
 
 setup
 first-simulation
+drive-from-ros2
 Sensors <sensors/index>
 Environmental forcing <environment/index>
 Worlds and fleets <worlds/index>

@@ -30,25 +30,7 @@ Every type: how fast each color fades, the color of the veil, and how far
 you can see.
 ```
 
-## Set how far you can see
-
-Divers and pilots describe water by its visibility. Give it in meters and
-the system scales the water type to it. Clearer water turns bluer, as
-real water does, and none is clearer than pure water, about 100 m:
-
-```xml
-<plugin filename="gz-maritime-water-optics-system"
-        name="gz::sim::maritime::WaterOptics">
-  <jerlov>3C</jerlov>
-  <visibility>8</visibility>
-</plugin>
-```
-
-This is coastal, green water, but clearer than usual: a black target
-disappears at about 8 m.
-
-The water also changes while the world runs, on a
-[topic](../../reference/plugins/water-optics.md#changing-the-water-while-the-simulation-runs).
+To set how far you can see in meters, or change the water while the world runs, see [Change the underwater visibility](underwater-visibility.md).
 
 ## Add the camera
 

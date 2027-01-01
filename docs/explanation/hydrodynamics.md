@@ -3,8 +3,17 @@
 Water resists motion. The Hydrodynamics plugin applies that resistance to one
 link of the vehicle as damping: for each direction of motion, one coefficient
 that grows with speed and one that grows with speed squared.
+[Hydrodynamics](../reference/plugins/hydrodynamics.md) in the Reference lists the coefficients, and
 [Hydrodynamic damping](../how-to/own-vehicle/gazebo-composition.md#hydrodynamic-damping)
-lists the coefficients and how to set them.
+adds them to a vehicle.
+
+The force is the damping term of Fossen's model of a marine craft, per axis and in the link's frame:
+
+```
+F = D(ν_r) · ν_r,    for surge: X = xU · u_r + xUabsU · |u_r| · u_r
+```
+
+where ν_r is the velocity relative to the water, and the coefficients are negative.
 
 The damping does not stop at the surface: it acts in the air too. The
 coefficients are the vehicle's own, and the custom USV's are placeholders, not
@@ -19,6 +28,8 @@ current. The current comes from the
 world and not from a topic, for the reasons in [Why these models](wind-and-current.md#why-these-models). gz-sim's own
 `gz-sim-hydrodynamics-system` takes the same coefficients but doesn't see
 the world's current, so a boat that names it sits still in one.
+
+In a world where the [buoyancy follows the waves](buoyancy.md#buoyancy-that-follows-the-waves), the water's velocity includes that of the waves, so the damping also pushes the vehicle with them.
 
 With linear damping, a drifting boat settles at the current's speed quickly. With quadratic damping alone it only
 approaches it: a boat the size of the custom USV is still about 6 % short after a minute. A test of the drift has
@@ -40,13 +51,13 @@ current there and applies the drag there.
 
 ## Added mass
 
-When a hull speeds up it also drags some water along, which makes it feel
-heavier than it is. Gazebo models this with `<fluid_added_mass>` inside a
-link's `<inertial>`. A URDF can't express that element, and a merged include
-can't add it to a link that comes from the URDF; the Hydrodynamics plugin takes
-it as `<xDotU>` and the like instead. For a small, slow boat it is
-safe to leave out.
+When a hull speeds up it also drags some water along, which makes it feel heavier than it is. For a small, slow boat it is safe to leave out.
 
-The plugin's own coefficients are the better choice of the two: only the DART physics
-engine implements `<fluid_added_mass>`. They become unstable as the added mass approaches the mass of
-the vehicle, so keep them small.
+Added mass goes in `<fluid_added_mass>`, inside a link's `<inertial>` ([Hydrodynamic damping](../how-to/own-vehicle/gazebo-composition.md#hydrodynamic-damping) shows where). The physics engine solves it together with the link's own mass, so it is stable however large it is. Of Gazebo's physics engines only DART implements it, and the worlds here run DART. The Hydrodynamics plugin reads it from the link it acts on, and corrects its Coriolis terms for the current.
+
+The plugin can also take added mass itself, as `<xDotU>` and the like, for the other physics engines. It applies it as a force from the acceleration, which is unstable once the added mass comes near the mass of the vehicle. In a test in a 0.5 m/s current, a 10 kg body agreed with `<fluid_added_mass>` at 5 kg of added mass, and diverged at 12 kg. The added mass of an ROV in heave or sway can be that large.
+
+## Sources
+
+- Fossen, T. I. (1994). *Guidance and Control of Ocean Vehicles*. Wiley.
+- Fossen, T. I. (2011). *Handbook of Marine Craft Hydrodynamics and Motion Control*. Wiley. The model and its notation.

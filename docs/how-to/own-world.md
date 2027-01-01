@@ -60,7 +60,7 @@ in [Buoyancy](../reference/plugins/buoyancy.md#unmarked-collisions).
 Every world in `kai_gazebo` sets its water with a Jerlov type, the site's: `IB`
 for open ocean, `1C` for a clear coast, `3C` for a harbor or a lake, `5C`
 for a murky lake, `I` for a pool. Pick the one closest to yours, or give a
-`<visibility>` in meters:
+[`<visibility>`](sensors/underwater-visibility.md) in meters:
 
 ```xml
 <plugin filename="gz-maritime-water-optics-system"

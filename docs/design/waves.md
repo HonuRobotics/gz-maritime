@@ -37,7 +37,7 @@ choices are coupled:
 - `gz_waves_provider_gerstner`: direct summation, Gerstner kinematics, fully
   deterministic amplitude, frequency, and phase. Implemented in this repository.
 - `gz_waves_provider_fft`: IFFT, Gerstner chop, random amplitude, evenly spaced
-  frequency, random phase (the Gaussian sea). The transform, spectra, sampling,
+  wavenumber, random phase (the Gaussian sea). The transform, spectra, sampling,
   and kinematics all live in the **external Ehukai library**; the Kai package
   is a thin wrapper ([FFT engine](#fft-engine-gz_waves_provider_fft)).
 
@@ -403,7 +403,7 @@ moving waves with no extra setup (R3, R7).
 **Kai vs. Ehukai.** For the FFT engine the external **Ehukai** library
 owns the wave-field *generation* across all five WFE choices: the inverse
 transform (IFFT), the spectra/spreading/dispersion models, the random amplitude
-and uniform phase sampling (with an evenly spaced frequency grid), and the
+and uniform phase sampling (with an evenly spaced wavenumber grid), and the
 horizontal-displacement (Gerstner "chop") kinematics. Kai's `gz_waves_provider_fft` is a **thin wrapper**: it configures
 Ehukai from the `<wave>` recipe, samples the grid, computes particle
 velocity by finite difference (below), calibrates RMS to the target `Hs`, and

@@ -125,6 +125,11 @@ ocean_current::RegisterOceanCurrentModelFactory("my_model",
     [] { return std::make_unique<MyModel>(); });
 ```
 
+The registry is per process, so put the registration in a system plugin of your own
+that the world loads. For the panels to draw the
+model, register it in the GUI too, as `gz_waves_provider_fft/src/FftWavesGui.cc`
+does for a wave model.
+
 A world then names it with `<model>my_model</model>`. The system that owns
 the recipe and every consumer run it unchanged. A model's own parameters
 come from the world's `<parameters>` block, or a key on the topic, as text

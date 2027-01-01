@@ -9,6 +9,7 @@ Details of the launch files, the worlds, the plugins, the services and the vehic
 - [Services and topics](services-and-topics.md)
 - [GUI panels](gui-panels.md)
 - [Vehicles](vehicles/index.md)
+- [ehukai](ehukai.md): the wave library behind the default sea, and where its source documents it.
 
 ```{toctree}
 :hidden:
@@ -21,4 +22,5 @@ Plugins <plugins/index>
 services-and-topics
 gui-panels
 Vehicles <vehicles/index>
+ehukai
 ```

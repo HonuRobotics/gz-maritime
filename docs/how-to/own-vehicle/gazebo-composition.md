@@ -153,35 +153,35 @@ one link:
 :end-at: </plugin>
 ```
 
-Each pair of coefficients resists one kind of motion:
+Each direction of motion has one coefficient that grows with speed and an `abs` one that grows with speed squared, both negative. [Hydrodynamics](../../reference/plugins/hydrodynamics.md#damping-coefficients) in the Reference lists them with their units.
 
-| Coefficients | Motion | |
-|---|---|---|
-| `xU`, `xUabsU` | Surge | forward and backward |
-| `yV`, `yVabsV` | Sway | sideways |
-| `zW`, `zWabsW` | Heave | up and down |
-| `kP`, `kPabsP` | Roll | tipping to the side |
-| `mQ`, `mQabsQ` | Pitch | nose up and down |
-| `nR`, `nRabsR` | Yaw | turning |
-
-The first of each pair grows with speed, the `abs` one with speed squared. A
-boat should resist sideways motion much more than forward motion, or it
+A boat should resist sideways motion (`yV`, `yVabsV`) much more than forward motion (`xU`, `xUabsU`), or it
 slides out of its turns. The custom USV's values are placeholders borrowed
 from the BlueBoat; tune them for your vehicle.
 
-Put [added mass](../../explanation/hydrodynamics.md#added-mass) in the
-plugin's `<xDotU>` and the like, not in `<fluid_added_mass>`, which only DART
-implements. For a small, slow boat it is safe to leave out.
+For a small, slow boat it is safe to leave out [added mass](../../explanation/hydrodynamics.md#added-mass). Otherwise put it in `<fluid_added_mass>`. `base_link` comes from the URDF, which has no such element, so use the displacement link, which is fixed to it:
+
+```xml
+<link name="hull_displacement">
+  <inertial>
+    <!-- mass and inertia as before -->
+    <fluid_added_mass>
+      <xx>5</xx> <yy>30</yy> <zz>30</zz>
+      <pp>2</pp> <qq>4</qq> <rr>4</rr>
+    </fluid_added_mass>
+  </inertial>
+  <!-- ... -->
+</link>
+```
+
+These values are examples, in kg and kg·m². Then set the plugin's `<link_name>` to the same link: the plugin corrects the added mass for the current only on the link it names.
 
 ```{note}
 The damping acts in the air too, so a boat spawned well above the water falls
 slowly. Spawn it at the waterline.
 ```
 
-Name the point the coefficients were defined at, the **center of pressure**,
-in the link frame: where the coefficients were identified or, for
-coefficients without coupling terms, where the drag acts on the hull
-([Hydrodynamics](../../explanation/hydrodynamics.md#where-the-drag-acts) says why).
+If the drag acts away from the link's origin, name the point, the [center of pressure](../../explanation/hydrodynamics.md#where-the-drag-acts), in the link frame:
 
 ```xml
 <center_of_pressure>0 0 -0.07</center_of_pressure>
