@@ -36,6 +36,14 @@ the clock once for every vehicle.
                      the vehicle's frames (see mount_accessories.py), added
                      to the three files whatever the source
 
+  --sensor-transport bridge (default) | cpu | gpu: how the cameras and
+                     lidars reach ROS 2; with cpu or gpu
+                     gz_sensors_rosidl_buffer publishes them (see
+                     sensor_transport.py)
+  --cameras WxH@HZ   every camera's image size and rate, for measurements
+  --camera-plugins FILE  <plugin> elements (camera effects, say) added to
+                     every <sensor type="camera"> of the instance
+
 The launch picks the directory (by default
 $ROS_HOME/kai_bringup/<name>) and passes it as --out-dir. The directory
 belongs to the instance: before a generator runs, its URDFs, model.sdf,
@@ -55,6 +63,7 @@ import subprocess
 import sys
 
 import mount_accessories
+import sensor_transport
 import yaml
 
 TOKEN = '@name@'
@@ -140,6 +149,19 @@ def instantiate(name, out_dir, model, bridge=None, urdf=None):
     return out_dir
 
 
+def require_plugin(transport):
+    """Fail, saying what is missing, unless the transport's packages are installed."""
+    from ament_index_python.packages import get_package_prefix, PackageNotFoundError
+    needed = ['gz_sensors_rosidl_buffer'] + (['cuda_buffer'] if transport == 'gpu' else [])
+    for package in needed:
+        try:
+            get_package_prefix(package)
+        except PackageNotFoundError:
+            fail(f'sensor_transport:={transport} needs {package}, which is not installed'
+                 + ('; the gpu mode needs an NVIDIA GPU and cuda_buffer, use cpu without them'
+                    if package == 'cuda_buffer' else ''))
+
+
 def matches_node(key, node):
     """
     Return whether a key of a ROS 2 parameter file applies to a node.
@@ -194,6 +216,13 @@ def main(argv=None):
     ap.add_argument('--out-dir', required=True,
                     help='directory to write the instance into; a generator run first '
                          'removes its *.urdf, model.sdf, ros_gz_bridge.yaml and sonar_bridge.yaml')
+    ap.add_argument('--sensor-transport', default='bridge', choices=sensor_transport.TRANSPORTS,
+                    help='how the cameras and lidars reach ROS 2: ros_gz_bridge, or '
+                         'gz_sensors_rosidl_buffer in CPU or GPU memory')
+    ap.add_argument('--cameras', default='',
+                    help="every camera's size and rate, <width>x<height>@<hz>")
+    ap.add_argument('--camera-plugins', default='',
+                    help='file of <plugin> elements to add to every camera sensor')
     query = ap.add_mutually_exclusive_group()
     query.add_argument('--has-bridge', action='store_true',
                        help='print whether the instance already produced has a bridge config')
@@ -232,10 +261,34 @@ def main(argv=None):
             mounted = mount_accessories.mount_all(args.name, out_dir, args.accessories)
         except mount_accessories.MountError as e:
             fail(str(e))
+    try:
+        plugins = ''
+        if args.camera_plugins:
+            if not pathlib.Path(args.camera_plugins).is_file():
+                fail(f'no such file: {args.camera_plugins}')
+            plugins = pathlib.Path(args.camera_plugins).read_text()
+        if args.cameras or plugins:
+            sensor_transport.edit_cameras(out_dir / 'model.sdf', args.cameras, plugins)
+        if args.sensor_transport != 'bridge':
+            require_plugin(args.sensor_transport)
+        taken = sensor_transport.apply(out_dir / 'model.sdf', out_dir / 'ros_gz_bridge.yaml',
+                                       args.name, args.sensor_transport)
+    except sensor_transport.TransportError as e:
+        fail(str(e))
+    warning = ''
+    if taken:
+        mounted.append(f'gz_sensors_rosidl_buffer ({args.sensor_transport}) for '
+                       f'{", ".join(taken)}')
+        if sensor_transport.renders_on_demand() is False:
+            # Printed, not sent to stderr: the launch reads this from $(command)
+            warning = (f'\nWARNING: sensor_transport:={args.sensor_transport} is slower than '
+                       "the bridge here: gz_sensors_rosidl_buffer was built without gz-sim's "
+                       'on demand rendering (Gazebo Rotary, gazebosim/gz-sim#4405), so Gazebo '
+                       'updates the scene at every step')
     have = [f for f in ('model.sdf', 'ros_gz_bridge.yaml', 'robot.urdf')
             if (out_dir / f).is_file()]
     print(f'wrote {", ".join(have)} for {args.name} to {out_dir}'
-          + (f', carrying {", ".join(mounted)}' if mounted else ''))
+          + (f', carrying {", ".join(mounted)}' if mounted else '') + warning)
 
 
 if __name__ == '__main__':

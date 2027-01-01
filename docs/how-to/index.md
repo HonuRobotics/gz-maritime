@@ -7,6 +7,7 @@ How-to guides each address one task or feature, for a reader who already has a s
 - [Customize sensing](sensors/index.md): sonar, acoustic pingers, and cameras under water and in weather.
 - [Multiple vehicles](several-vehicles.md): copies of a vehicle, or different vehicles, in one world.
 - [Multiple simulations](multiple-simulations.md): separate simulations side by side on one computer.
+- [Publish cameras and lidars without the bridge](sensor-transport.md): the cameras and lidars in ROS 2 through gz_sensors_rosidl_buffer, in CPU or GPU memory.
 - [Autopilots](autopilot/index.md): install ArduPilot or PX4, and run ArduPilot from the launch.
 - [Troubleshooting](troubleshooting.md): fixes for common failures.
 
@@ -19,6 +20,7 @@ own-world
 sensors/index
 several-vehicles
 multiple-simulations
+sensor-transport
 autopilot/index
 troubleshooting
 ```

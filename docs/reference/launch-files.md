@@ -39,6 +39,9 @@ ros2 launch kai_bringup spawn_vehicle.launch.xml name:=boat_a y:=2 \
 - `xacro`, `bridge` and `urdf` are the vehicle's own files, as in [Spawn an instance](../how-to/own-vehicle/spawn-and-drive.md#spawn-an-instance).
 - `generator` takes the place of those three for a vehicle that writes its files with a script, as in [Other vehicles](../how-to/own-vehicle/spawn-and-drive.md#other-vehicles).
 - `accessories` is a list of models to mount on the vehicle; see [Mount an accessory](../how-to/own-vehicle/accessories.md).
+- `sensor_transport` is how the cameras and lidars reach ROS 2: `bridge` (`ros_gz_bridge`, the default), or `cpu` / `gpu` (gz_sensors_rosidl_buffer, data in CPU or GPU memory); see [Publish cameras and lidars without the bridge](../how-to/sensor-transport.md).
+- `cameras` sets every camera's size and rate, `<width>x<height>@<hz>`, for measurements; empty keeps the vehicle's.
+- `camera_plugins` is a file of `<plugin>` elements (camera effects) added to every camera sensor.
 - `x`, `y`, `z`, `roll`, `pitch` and `yaw` place the vehicle; z = 0 is the waterline.
 
 The instance's files are written to `instance_dir`. With `generator:=`, the vehicle files an earlier run left there are removed first.
@@ -58,6 +61,7 @@ ros2 launch kai_bringup multi_vehicle_demo.launch.py world:=open_water.sdf
 ```
 
 - `world` picks one of the worlds the demo has start poses for, the Sydney regatta lake or the open water.
+- `sensor_transport`, `cameras` and `camera_plugins` do what the spawn launch's arguments of those names do, for every vehicle.
 
 Source: [`multi_vehicle_demo.launch.py`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_bringup/launch/multi_vehicle_demo.launch.py)
 
@@ -78,6 +82,7 @@ ros2 launch kai_bringup robotx_2026.launch.py course:=c vehicles:=blueboat,x500
 - `vehicles` picks which of the three to spawn.
 - `poses` starts vehicles elsewhere than the pontoon.
 - `config_dir` reads the vehicles' configs and accessories from a directory of your own.
+- `sensor_transport`, `cameras` and `camera_plugins` do what the spawn launch's arguments of those names do, for every vehicle.
 
 Source: [`robotx_2026.launch.py`](https://github.com/HonuRobotics/gz-maritime/blob/lyrical/kai_bringup/launch/robotx_2026.launch.py)
 
@@ -133,6 +138,8 @@ ros2 run kai_bringup instantiate_vehicle.py --name NAME --out-dir DIR --generato
 
 It writes `model.sdf` and, when given, `ros_gz_bridge.yaml` (without
 `/clock`) and `robot.urdf` for the instance `NAME` into `DIR`.
+`--sensor-transport cpu|gpu`, `--cameras WxH@HZ` and `--camera-plugins FILE`
+do what the spawn launch's arguments of those names do.
 
 ## `instance_rviz.py`
 

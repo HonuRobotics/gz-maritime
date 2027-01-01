@@ -8,6 +8,7 @@ install(DIRECTORY
   launch
   DESTINATION share/${PROJECT_NAME})
 install(PROGRAMS scripts/instantiate_vehicle.py scripts/mount_accessories.py
+  scripts/sensor_transport.py
   DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
@@ -19,6 +20,8 @@ if(BUILD_TESTING)
     TIMEOUT 120)
   ament_add_pytest_test(test_mount_accessories test/test_mount_accessories.py
     TIMEOUT 120)
+  ament_add_pytest_test(test_sensor_transport test/test_sensor_transport.py
+    TIMEOUT 60)
   # Generating the instances needs the vehicle packages; those tests skip
   # themselves without them.
   ament_add_pytest_test(test_robotx_2026 test/test_robotx_2026.py
