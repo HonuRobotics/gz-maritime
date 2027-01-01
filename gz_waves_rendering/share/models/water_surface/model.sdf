@@ -20,15 +20,21 @@
             <fragment>shaders/water_fs_330.glsl</fragment>
             <parameters>
               <rescale>0.5</rescale>
-              <!-- Effective bumpmap tiling is bumpScale × 16 in the
+              <!-- The bump map ripples the surface seen from below; seen
+                   from above, the shader computes the wind's ripples.
+                   Effective bumpmap tiling is bumpScale × 16 in the
                    VS (see fft_water_vs_330.glsl). 64 × 16 = 1024
                    bumpmap repeats per uv unit. -->
               <bumpScale>64 64</bumpScale>
               <bumpSpeed>0.01 0.01</bumpSpeed>
               <hdrMultiplier>0.4</hdrMultiplier>
               <fresnelPower>5.0</fresnelPower>
-              <shallowColor>0 0.1 0.3 1.0</shallowColor>
-              <deepColor>0 0.05 0.2 1.0</deepColor>
+              <!-- The water's color looking down into it and at a grazing
+                   angle, and the color of the sunlight it scatters back
+                   through its crests. -->
+              <shallowColor>0.02 0.10 0.17 1.0</shallowColor>
+              <deepColor>0.01 0.05 0.11 1.0</deepColor>
+              <scatterColor>0.0 0.16 0.15 1.0</scatterColor>
             </parameters>
           </shader>
           <textures>

@@ -31,12 +31,14 @@
             <parameters>
               <rescale>0.5</rescale>
               <!-- The breeze ripples of the Marina Reservoir, as in the venue
-                   video: too short for the FFT grid, so they are the bump
-                   map's. Effective tiling is bumpScale × 16 repeats per uv
-                   unit (fft_water_vs_330.glsl): 12 × 16 = 192, about 0.8 m a
-                   ripple, drifting some 0.2 m/s. With the sharp reflections
-                   below (roughness 0.10) they break up the mirrored skyline
-                   as the real water does. -->
+                   video, are too short for the FFT grid. Seen from above the
+                   shader computes them from the wind of the world's sea
+                   state, and with the roughness below (0.10) they break up
+                   the mirrored skyline as the real water does. The bump map
+                   ripples the surface seen from below: effective tiling is
+                   bumpScale × 16 repeats per uv unit (fft_water_vs_330.glsl),
+                   12 × 16 = 192, about 0.8 m a ripple, drifting some
+                   0.2 m/s. -->
               <bumpScale>12 12</bumpScale>
               <bumpSpeed>0.20 0.10</bumpSpeed>
               <hdrMultiplier>0.3</hdrMultiplier>
