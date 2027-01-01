@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # The CI image. CI sets the tags, the caches and the output with --set; a
-# local build is: docker buildx bake -f .github/ci/docker-bake.hcl ci --load
+# local build is: docker buildx bake -f docker/ci/docker-bake.hcl ci --load
 
 # Rebuilds the dependency layer when it changes; CI passes the ISO week.
 variable "DEPS_EPOCH" {
@@ -27,7 +27,7 @@ variable "BUILD_JOBS" {
 
 target "ci" {
   context    = "."
-  dockerfile = ".github/ci/Dockerfile"
+  dockerfile = "docker/ci/Dockerfile"
   args = {
     DEPS_EPOCH = DEPS_EPOCH
     BUILD_JOBS = BUILD_JOBS

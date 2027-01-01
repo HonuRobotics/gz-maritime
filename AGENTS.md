@@ -115,13 +115,13 @@ the surface a depth camera sees with the wave field (it has to render too).
 
 ### The CI image
 
-CI builds the workspace in an image, `.github/ci/Dockerfile`, and tests in
+CI builds the workspace in an image, `docker/ci/Dockerfile`, and tests in
 it. To reproduce a CI failure, build the image and run what CI runs,
 `.github/ci/run_tests.sh cpu`: every test without the ctest label `gpu`,
 Ehukai's own tests left out:
 
 ```bash
-docker buildx bake -f .github/ci/docker-bake.hcl ci --load
+docker buildx bake -f docker/ci/docker-bake.hcl ci --load
 mkdir -p results
 docker run --rm -v "$PWD/results:/results" ghcr.io/honurobotics/gz-maritime-ci:local \
   /ws/src/gz-maritime/.github/ci/run_tests.sh cpu

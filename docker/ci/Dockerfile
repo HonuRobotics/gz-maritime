@@ -14,7 +14,7 @@
 # limitations under the License.
 
 # The CI image: the workspace built in /ws, with every dependency installed.
-# Build it with docker buildx bake -f .github/ci/docker-bake.hcl ci --load;
+# Build it with docker buildx bake -f docker/ci/docker-bake.hcl ci --load;
 # AGENTS.md says how to test in it.
 # The syntax line pins the Dockerfile frontend; Dependabot does not read it,
 # so bump it by hand.
