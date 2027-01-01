@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<!--
+  CPU lidars 2 m above one long wave, 0.3 m high, all looking down but the
+  last: over open water; over a deck whose top is 1.1 m up, above every
+  crest; over a seabed 2 m down, below every trough; and one looking up at
+  nothing.
+-->
+<sdf version="1.9">
+  <world name="wave_raycast">
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <!-- Before the CPU lidar on purpose: the system's priority, not the
+         order here, must put it after the lidar's requests. -->
+    <plugin filename="gz-maritime-wave-raycast-system"
+            name="gz::sim::maritime::WaveRaycast">
+      <water_level>0</water_level>
+      <max_wave_height>1</max_wave_height>
+    </plugin>
+    <plugin filename="gz-sim-cpu-lidar-system"
+            name="gz::sim::systems::CpuLidar"/>
+    <!-- One long wave along +x: 4 s, so 25 m long. -->
+    <plugin filename="gz-sim-waves-gerstner-system"
+            name="gz::sim::systems::GerstnerWaves">
+      <update_rate>50</update_rate>
+      <wave>
+        <model>CWR</model>
+        <number>1</number>
+        <amplitude>0.3</amplitude>
+        <period>4</period>
+        <direction>0</direction>
+        <steepness>0</steepness>
+        <tau>0.5</tau>
+      </wave>
+    </plugin>
+    <model name="sea">
+      <static>true</static>
+      <pose>0 0 2 0 0 0</pose>
+      <link name="link">
+        <sensor name="lidar" type="lidar">
+          <pose>0 0 0 0 1.5707963 0</pose>
+          <update_rate>50</update_rate>
+          <always_on>true</always_on>
+          <topic>/wave_raycast_test/sea</topic>
+          <lidar>
+            <scan>
+              <horizontal><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></horizontal>
+              <vertical><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+            </scan>
+            <range><min>0.1</min><max>10</max><resolution>0.001</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+    <model name="deck">
+      <static>true</static>
+      <pose>4 0 2 0 0 0</pose>
+      <link name="link">
+        <sensor name="lidar" type="lidar">
+          <pose>0 0 0 0 1.5707963 0</pose>
+          <update_rate>50</update_rate>
+          <always_on>true</always_on>
+          <topic>/wave_raycast_test/deck</topic>
+          <lidar>
+            <scan>
+              <horizontal><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></horizontal>
+              <vertical><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+            </scan>
+            <range><min>0.1</min><max>10</max><resolution>0.001</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+    <model name="deck_box">
+      <static>true</static>
+      <pose>4 0 1.0 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1 1 0.2</size></box></geometry></collision>
+      </link>
+    </model>
+    <model name="seabed">
+      <static>true</static>
+      <pose>8 0 2 0 0 0</pose>
+      <link name="link">
+        <sensor name="lidar" type="lidar">
+          <pose>0 0 0 0 1.5707963 0</pose>
+          <update_rate>50</update_rate>
+          <always_on>true</always_on>
+          <topic>/wave_raycast_test/seabed</topic>
+          <lidar>
+            <scan>
+              <horizontal><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></horizontal>
+              <vertical><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+            </scan>
+            <range><min>0.1</min><max>10</max><resolution>0.001</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+    <model name="seabed_box">
+      <static>true</static>
+      <pose>8 0 -2.1 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1 1 0.2</size></box></geometry></collision>
+      </link>
+    </model>
+    <model name="sky">
+      <static>true</static>
+      <pose>12 0 2 0 0 0</pose>
+      <link name="link">
+        <sensor name="lidar" type="lidar">
+          <pose>0 0 0 0 -1.5707963 0</pose>
+          <update_rate>50</update_rate>
+          <always_on>true</always_on>
+          <topic>/wave_raycast_test/sky</topic>
+          <lidar>
+            <scan>
+              <horizontal><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></horizontal>
+              <vertical><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+            </scan>
+            <range><min>0.1</min><max>10</max><resolution>0.001</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

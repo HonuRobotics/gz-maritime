@@ -62,6 +62,23 @@ install(TARGETS gz-maritime-wave-buoyancy-system
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
 
+# --------------------------------------------------------------------------
+# The world system: physics rays (CPU lidars) that also hit the water.
+# --------------------------------------------------------------------------
+add_library(gz-maritime-wave-raycast-system SHARED
+  src/systems/WaveRaycast.cc
+)
+target_link_libraries(gz-maritime-wave-raycast-system
+  PRIVATE
+    gz_waves::gz_waves
+    gz-sim::core
+    gz-plugin::register
+    gz-common::gz-common)
+
+install(TARGETS gz-maritime-wave-raycast-system
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin)
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   set(ament_cmake_copyright_FOUND TRUE)
@@ -92,6 +109,19 @@ if(BUILD_TESTING)
     set_tests_properties(wave_buoyancy_test PROPERTIES
       ENVIRONMENT
       "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};GZ_PARTITION=gz_wave_buoyancy_test")
+  endif()
+
+  # CPU lidars that see the water: the ray against the waves, and the system
+  # with the physics and the CPU lidar of gz-sim.
+  ament_add_gtest(wave_raycast_test test/wave_raycast_test.cc TIMEOUT 300)
+  if(TARGET wave_raycast_test)
+    target_compile_definitions(wave_raycast_test PRIVATE
+      "TEST_WORLD_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/test/worlds\"")
+    target_link_libraries(wave_raycast_test
+      gz_waves::gz_waves gz-sim::core gz-common::gz-common)
+    set_tests_properties(wave_raycast_test PROPERTIES
+      ENVIRONMENT
+      "GZ_SIM_SYSTEM_PLUGIN_PATH=${CMAKE_CURRENT_BINARY_DIR}:$ENV{GZ_SIM_SYSTEM_PLUGIN_PATH};GZ_PARTITION=gz_wave_raycast_test")
   endif()
 
   # The water moves with the waves: a damped body is carried by them in a

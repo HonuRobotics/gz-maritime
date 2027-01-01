@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!--
+  A CPU lidar 2 m above still water 0.5 m up, with no wave system: the
+  water is flat at its level.
+-->
+<sdf version="1.9">
+  <world name="wave_raycast_flat">
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-cpu-lidar-system"
+            name="gz::sim::systems::CpuLidar"/>
+    <plugin filename="gz-maritime-wave-raycast-system"
+            name="gz::sim::maritime::WaveRaycast">
+      <water_level>0.5</water_level>
+    </plugin>
+    <model name="sea">
+      <static>true</static>
+      <pose>0 0 2 0 0 0</pose>
+      <link name="link">
+        <sensor name="lidar" type="lidar">
+          <pose>0 0 0 0 1.5707963 0</pose>
+          <update_rate>50</update_rate>
+          <always_on>true</always_on>
+          <topic>/wave_raycast_test/sea</topic>
+          <lidar>
+            <scan>
+              <horizontal><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></horizontal>
+              <vertical><samples>1</samples><min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+            </scan>
+            <range><min>0.1</min><max>10</max><resolution>0.001</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>
